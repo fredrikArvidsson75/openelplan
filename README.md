@@ -1,0 +1,86 @@
+# OpenElplan
+
+Klicka ut uttag, brytare och armaturer på arkitektens plan och få en ritning och förteckningar.
+
+![OpenElplan med det påhittade exempelprojektet: planen till vänster, lösa trådar till höger](bilder/openelplan.png)
+
+*In English: a tool for drawing electrical plans on top of an architect's floor plan and getting drawings and schedules.
+It runs locally. The interface and the built-in rules are in Swedish. Early test version.*
+
+Programmet körs på din egen dator och visas i webbläsaren. Programmet skickar inte din ritning någonstans. **Låter du en
+AI-assistent läsa mappen går det den läser, även ritningen, till företaget bakom assistenten.** Kontrollera att du får dela
+ritningen innan du gör det.
+
+**Status: tidig testversion.** Delar av verktyget saknar data, se [LUCKOR.md](LUCKOR.md).
+OpenElplan är ett hjälpmedel. Den som projekterar ansvarar för resultatet.
+
+## Prova själv (Windows)
+
+Det kostar ingenting och kräver ingen AI.
+
+1. Installera [Python](https://www.python.org/downloads/windows/), 3.12 eller nyare (provat med 3.14). Hämta
+   **Python install manager**, dubbelklicka på filen och välj **Install**. Har du redan Python, hoppa över det här.
+2. Hämta OpenElplan (knappen **Code** → **Download ZIP**). Högerklicka på filen och välj **Extrahera alla**.
+3. Dubbelklicka på `starta.bat` i den uppackade mappen. Windows kan varna för en nedladdad fil: **Mer information** →
+   **Kör ändå**. Första gången hämtas det programmet behöver, i mappen `.venv`.
+
+Webbläsaren öppnar ett påhittat exempelprojekt. En ruta, **Kom igång**, tar dig genom fem steg. Din egen ritning läser du in med knappen
+**Nytt projekt (PDF, DWG eller DXF)**. DWG kräver att LibreDWG installeras separat. Låt det svarta fönstret vara öppet så
+länge du arbetar.
+
+Mac (inte provat) och Linux (bara det automatiska starttestet): `pip install -r requirements.txt` och `python elplan/elplan.py`.
+
+## Låt en AI göra jobbet
+
+En vanlig webbchatt räcker inte: assistenten måste kunna läsa filer och köra kommandon på din dator. Det kan till exempel
+
+- [Claude-appen](https://code.claude.com/docs/en/desktop-quickstart), fliken **Code** (kräver betalt abonnemang),
+- [Codex i ChatGPT-appen](https://developers.openai.com/codex/app/windows) (ingår i betalda abonnemang som Plus).
+
+Bara Claude är provat. Uppgifterna om abonnemang är kontrollerade i december 2026.
+
+Öppna den uppackade mappen i assistenten och skriv:
+
+> Läs AGENTS.md, starta OpenElplan och hjälp mig att lägga upp ett projekt ur min ritning.
+
+Assistenten kan lägga in rum och uttag. Du ser och rättar i webbläsaren.
+
+Det assistenten lär sig om dig sparas i `mitt_trad/` (tom mall: `trad_mall/`). **Mappen säkerhetskopieras inte av sig
+själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina_projekt/`, `elplan/firma.json` och
+`elplan/logotyp.png`.
+
+## Dina uppgifter i namnrutan
+
+Kopiera `elplan/firma.exempel.json` till `elplan/firma.json` och fyll i. Lägg eventuell logotyp
+som `elplan/logotyp.png`. Båda filerna stannar på din dator.
+
+## Vad som fungerar
+
+Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
+
+| Provat | Finns, inte provat | Vilande |
+|---|---|---|
+| Läsa in PDF-underlag | DWG-underlag | TB i Word |
+| Placera och gruppera | Ljus- och nödljusberäkning (kräver rumsmodell) | Mall för nytt uppdrag |
+| Export till PDF, DXF, materiallista | Egenkontroll, krav (kräver projektfiler) | Armaturtyper |
+| IFC-export (`pip install ifcopenshell`) | DIALux-styrning, selektivitet (kräver egna data) | |
+| Kabelberäkning (med egna tabellvärden) | Enlinjeschema, ställverk (katalogen är tom), eldragningsförslag | |
+
+IFC-exporten ger en arbetsmodell: objekt utan höjd tas inte med, och väggarna får en schablonhöjd om projektet inte anger takhöjd.
+
+3D-visaren hämtar ett bibliotek från nätet och kräver internet. Kataloger och ljusfiler: [KATALOGER.md](KATALOGER.md).
+Standarder: [STANDARDER.md](STANDARDER.md).
+
+Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
+
+## Hjälp till
+
+Se [CONTRIBUTING.md](CONTRIBUTING.md). Fel och önskemål lämnas under **Issues**.
+
+## Licens
+
+© 2026 Fredrik Arvidsson, [SBKB – Södra Bohusläns konsultbyrå](https://sbkb.se)
+
+[AGPL-3.0](LICENSE). Du får använda, ändra och sprida OpenElplan, även i betalda uppdrag. Sprider du en
+ändrad version, eller erbjuder den som tjänst över nät, ska du visa din källkod under samma licens.
+Ritningar och förteckningar du gör med OpenElplan är dina.

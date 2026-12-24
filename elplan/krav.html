@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krav och handlingar, OpenElplan</title>
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--line:#d3d7dd;--txt:#1b1f24;--dim:#6b7280;--acc:#0b57d0;--warn:#b45309;--ok:#1a7f37;--faktabg:#eef4ff;--warnbg:#fff4e5}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--panel:#1f2227;--line:#363b43;--txt:#e6e8eb;--dim:#9aa3af;--acc:#7aa7ff;--warn:#f0b36b;--ok:#4cc38a;--faktabg:#1c2740;--warnbg:#3a2a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px}
+h1{margin:0 0 2px;font-size:17px}
+.sub{color:var(--dim);font-size:12px}
+.rad{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+select,input[type=search]{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:6px;padding:4px 8px}
+input[type=search]{min-width:220px}
+label.kryss{display:flex;gap:6px;align-items:center;cursor:pointer}
+main{max-width:1040px;margin:0 auto;padding:12px 16px 80px}
+h2{margin:22px 0 6px;font-size:15px;border-bottom:2px solid var(--line);padding-bottom:3px}
+h2 .n{font-weight:400;color:var(--dim);font-size:12px;margin-left:6px}
+.kort{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
+.kort .topp{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.kort .id{font-weight:600}
+.kort .kalla{color:var(--dim);font-size:12px}
+.kort blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--acc);background:var(--faktabg);border-radius:0 4px 4px 0}
+.kort .rader{font-size:13px;margin-top:2px}
+.kort.fel{border-color:var(--warn)}
+.not{background:var(--warnbg);border-left:3px solid var(--warn);border-radius:4px;padding:5px 9px;font-size:13px;margin-top:4px}
+.ok{color:var(--ok)}
+.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--line);vertical-align:top;font-size:13px}
+th{border-top:0;color:var(--dim);font-weight:600;font-size:12px}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tom,.felruta{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:12px 0;text-align:center}
+.felruta{border-color:var(--warn);color:var(--warn)}
+.dim{color:var(--dim)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:700px){.res{grid-template-columns:1fr}}
+.res .kort b{display:block}
+</style></head><body>
+<header>
+  <h1 id="rubrik">Krav och handlingar</h1>
+  <div class="sub" id="sub"></div>
+  <div class="rad" id="verktyg" style="display:none">
+    <label class="kryss" title="Bara krav med fel i kravfilen, krockar mot regeln eller citat som inte hittats i sidans textlager"><input type="checkbox" id="barafel"> Bara krav med fel, krockar eller ej funnet citat</label>
+    <input type="search" id="sok" placeholder="Sök i kraven">
+  </div>
+</header>
+<main id="huvud"></main>
+<script>
+const $=s=>document.querySelector(s);
+let D=null;
+const ST={bara:false,sok:''};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function las(){
+  try{const r=await fetch('/api/krav');const j=await r.json();D=r.ok?j:{fel:j.fel||('Fel '+r.status)};}catch(e){D={fel:String(e.message||e)};}
+  rita();
+}
+function lageText(k){
+  if(!k.regel)return 'Gäller ingen regel än. Visas bara här.';
+  const v=k.falt?`: kravet säger ${esc(k.falt)} = ${esc(k.varde)}, regeln ${esc(k.bibliotek_varde)}`:'';
+  switch(k.lage){
+    case 'ersatt':return `Ersätter regeln <b>${esc(k.regel)}</b>${v?` (${esc(k.falt)} = ${esc(k.varde)}, regeln hade ${esc(k.bibliotek_varde)})`:''}.`;
+    case 'krock':return `<span class="warn">Krockar med regeln <b>${esc(k.regel)}</b></span>${v} (${esc(k.bibliotek_kalla)}). Ingenting ändras av sig själv.`;
+    case 'samma':return `Samma värde som regeln <b>${esc(k.regel)}</b>.`;
+    case 'bredvid':return `Ligger bredvid regeln <b>${esc(k.regel)}</b>, som inte ändras.`;
+    case 'avslagen':return `Regeln <b>${esc(k.regel)}</b> är avslagen i projektet.`;
+    default:return `Gäller regeln <b>${esc(k.regel)}</b>.`;
+  }
+}
+function citatText(c){
+  if(c==='ok')return '<span class="ok">Citatet står på sidan.</span>';
+  if(c==='ej_funnet')return '<span class="warn">Citatet hittades inte i sidans textlager.</span> Textlagret är inte hela sidan: titta på sidan.';
+  if(c.startsWith('ej_kontrollerad'))return '<span class="dim">Citatet är inte kontrollerat'+esc(c.slice(15))+'.</span>';
+  return '';
+}
+function synlig(k){
+  if(ST.bara&&!(k.fel.length||k.lage==='krock'||k.citatkontroll==='ej_funnet'))return false;
+  if(ST.sok){const q=ST.sok.toLowerCase();if(![k.id,k.handling,k.avsnitt,k.citat,k.regel,k.amne].join(' ').toLowerCase().includes(q))return false;}
+  return true;
+}
+function rita(){
+  const h=$('#huvud');
+  $('#rubrik').textContent='Krav och handlingar'+(D&&D.projekt?' – '+D.projekt:'');
+  if(!D||D.fel){$('#verktyg').style.display='none';$('#sub').textContent='';h.innerHTML='<div class="felruta"><b>Kraven går inte att läsa</b><p>'+esc(D?D.fel:'')+'</p></div>';return;}
+  const s=D.sammanfattning;
+  $('#verktyg').style.display=D.krav.length?'':'none';
+  $('#sub').innerHTML=`${s.handlingar} filer i 33 Underlag, ${s.lasta} markerade som lästa i krav.json. ${s.krav} krav (${s.med_fel} med fel, ${s.krockar} krockar mot regeln, ${s.citat_ej_funna} med citat som inte hittats i textlagret). ${s.avslag} avslag. Sidan läser bara: kraven skrivs i <code>${esc(D.fil.split('\\').slice(-2).join('\\')||'krav.json')}</code>.`;
+  let ut='';
+  if(!D.finns)ut+='<div class="tom dim">Ingen <code>krav.json</code> än: projektet har inga krav eller avslag inlagda. Filen skapas när det första kravet eller avslaget skrivs.</div>';
+
+  ut+=`<h2>Avslag i projektet<span class="n">regler som inte gäller här</span></h2>`;
+  ut+=D.avslag.length?`<table><tr><th>Regel</th><th>Beslut</th></tr>${D.avslag.map(a=>`<tr><td><b>${esc(a.regel)}</b></td><td>${esc((a.av||'')+(a.datum?' '+a.datum:''))}${a.av||a.datum?': ':''}${esc(a.beslut)}</td></tr>`).join('')}</table>`:'<div class="tom dim">Inga avslag.</div>';
+
+  const vis=D.krav.filter(synlig);
+  ut+=`<h2>Krav ur handlingarna<span class="n">${vis.length===D.krav.length?D.krav.length:vis.length+' av '+D.krav.length}</span></h2>`;
+  if(!D.krav.length)ut+='<div class="tom dim">Inga krav inlagda. Ett krav läggs in med handling, PDF-sida, avsnitt och citat ordagrant, när någon läst handlingen.</div>';
+  else if(!vis.length)ut+='<div class="tom dim">Inga krav matchar filtret.</div>';
+  vis.forEach(k=>{
+    ut+=`<div class="kort${k.fel.length?' fel':''}"><div class="topp"><span class="id">${esc(k.id)}</span><span>${esc(k.avsnitt)}</span><span class="kalla">${esc(k.handling)}, sida ${esc(k.sida)}</span></div>`
+      +`<blockquote>${esc(k.citat)}</blockquote>`
+      +(k.fel.length?`<div class="not"><b>Kravet läggs inte på:</b> ${k.fel.map(esc).join('; ')}</div>`:`<div class="rader">${lageText(k)}</div><div class="rader">${citatText(k.citatkontroll)}</div>`)
+      +'</div>';
+  });
+
+  ut+=`<h2>Beställarens handlingar<span class="n">filerna i 33 Underlag</span></h2>`;
+  ut+='<div class="sub" style="margin-bottom:6px">Listan är filerna i mappen. Det som kommit i mejl eller på möten och inte lagts där syns inte här. En fil räknas som läst bara när det står i krav.json.</div>';
+  ut+=D.handlingar.length?`<table><tr><th>Fil</th><th>Läst enligt krav.json</th><th class="r">Krav</th><th>Innehåll (ur KALLOR.md)</th></tr>${D.handlingar.map(x=>`<tr><td>${esc(x.fil)}${x.saknas_i_mappen?' <span class="warn">(ligger inte i mappen)</span>':''}<div class="sub">${x.kb?x.kb+' kB':''}</div></td>`
+    +`<td>${x.last?`<span class="ok">${esc(x.last)}</span>${x.last_av?' '+esc(x.last_av):''}${x.anm?`<div class="sub">${esc(x.anm)}</div>`:''}`:'<span class="dim">inte markerad</span>'}</td>`
+    +`<td class="r">${x.krav}</td><td>${esc(x.beskrivning)}</td></tr>`).join('')}</table>`:'<div class="tom dim">Mappen '+esc(D.handlingsmapp)+' har inga filer, eller finns inte.</div>';
+
+  ut+='<h2>Reserverat för senare<span class="n">ingen funktion än</span></h2><div class="res">'
+    +D.reserverat.map(r=>`<div class="kort"><b>${esc(r.namn)}</b><div class="rader">${esc(r.text)}</div><div class="rader dim">Reserverad. Ingen funktion än.${r.satt?' Projektfilen anger <code>'+esc(r.nyckel)+'</code> = '+esc(r.satt)+'.':' Platsen i projektfilen heter <code>'+esc(r.nyckel)+'</code>.'}</div></div>`).join('')+'</div>';
+  h.innerHTML=ut;
+}
+$('#barafel').onchange=e=>{ST.bara=e.target.checked;rita();};
+$('#sok').oninput=e=>{ST.sok=e.target.value.trim();rita();};
+window.addEventListener('focus',()=>{if(D)las();});
+las();
+</script></body></html>

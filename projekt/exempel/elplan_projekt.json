@@ -1,0 +1,25 @@
+{
+ "namn": "Exempel",
+ "projektnr": "",
+ "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG",
+ "underrubrik": "Exempel",
+ "projekt_rad": "Exempel",
+ "ritning_rad": "El – plan, preliminärt underlag",
+ "underlag_text": "",
+ "pdf": "exempelplan.pdf",
+ "sida": 0,
+ "skala_ark": 50.0,
+ "skala_nominell": 50.0,
+ "ritningsskala": 50.0,
+ "origo": "visa_pt",
+ "visa_pt": [
+  100.0,
+  80.0,
+  600.0,
+  470.0
+ ],
+ "kalibrering": null,
+ "filbas": "Exempel_El_plan_prelim",
+ "papper": "auto",
+ "guide": true
+}

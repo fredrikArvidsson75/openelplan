@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Dina egna projekt, filer och uppgifter stannar hos dig
+mina_projekt/
+projekt_data/
+projekt/*
+!projekt/exempel/
+projekt/exempel/Exempel_El_plan_prelim*
+projekt/exempel/placering.json
+elplan/firma.json
+elplan/logotyp.png
+kabeltabeller_egna.py
+
+# Användarens eget träd
+mitt_trad/

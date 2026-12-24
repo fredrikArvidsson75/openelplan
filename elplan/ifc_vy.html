@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFC-modell</title>
+<style>
+  :root { --bg:#eef1f4; --panel:#ffffff; --ink:#1f2933; --dim:#5f6c7b; --line:#d5dbe1; --warn:#b45309; --acc:#b0007a; --ok:#2f855a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b2026; --panel:#252c34; --ink:#e6eaee; --dim:#9aa7b4; --line:#39434d; --warn:#f0b35a; } }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, "Segoe UI", sans-serif; display:flex; }
+  #vy { position:relative; flex:1; min-width:0; }
+  #vy canvas { display:block; width:100%; height:100%; outline:none; }
+  #hjalp { position:absolute; left:12px; bottom:10px; color:var(--dim); font-size:12px; background:color-mix(in srgb, var(--panel) 82%, transparent); padding:4px 8px; border-radius:5px; pointer-events:none; }
+  #slapp { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(176,0,122,.12); border:3px dashed var(--acc); font-size:18px; pointer-events:none; }
+  #sida { width:370px; max-width:44vw; background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:14px 16px 28px; }
+  h1 { font-size:17px; margin:0 0 2px; }
+  h2 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin:18px 0 6px; font-weight:600; }
+  .sub, .liten { color:var(--dim); font-size:12.5px; }
+  label.rad { display:flex; align-items:center; gap:8px; padding:2px 0; cursor:pointer; }
+  select, input[type=text], input[type=search], input[type=number] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--ink); min-width:0; }
+  input[type=number] { width:78px; }
+  button { font:inherit; padding:4px 9px; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:5px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.pa { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .rad2 { display:flex; gap:6px; align-items:center; margin:4px 0; flex-wrap:wrap; }
+  .kopp { display:flex; gap:6px; margin:4px 0; flex-wrap:wrap; }
+  .kopp button { flex:1; min-width:70px; }
+  #status { margin:8px 0 0; padding:6px 9px; border:1px solid var(--line); border-left:4px solid var(--dim); border-radius:5px; font-size:12.5px; }
+  #status.fel { border-left-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, transparent); }
+  #status.ok { border-left-color:var(--ok); }
+  .modell { border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin:5px 0; }
+  .modell .namn { display:flex; gap:6px; align-items:center; font-weight:600; }
+  .modell .namn span.t { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .modell .gammal { color:var(--warn); }
+  .chip { width:12px; height:12px; border-radius:3px; border:1px solid rgba(0,0,0,.3); flex:none; }
+  .n { margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .lista { max-height:210px; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:3px 7px; }
+  .snitt { display:grid; grid-template-columns:62px 1fr 78px; gap:3px 6px; align-items:center; margin:2px 0; }
+  .snitt input[type=range] { width:100%; accent-color:var(--acc); }
+  .snitt .l { color:var(--dim); font-size:12px; }
+  #valt { border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+  #valt dl { margin:4px 0; display:grid; grid-template-columns:90px 1fr; gap:1px 8px; font-size:12.5px; }
+  #valt dt { color:var(--dim); } #valt dd { margin:0; word-break:break-word; }
+  #valt h3 { font-size:12px; margin:8px 0 2px; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+  #valt .tom { color:var(--dim); font-style:italic; }
+  @media (max-width: 760px) { body { flex-direction:column; } #sida { width:auto; max-width:none; max-height:48vh; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="vy"><div id="slapp">Släpp IFC-filen här</div><div id="hjalp">Vänster musknapp vrider · höger flyttar · hjul zoomar · klick väljer ett objekt · Esc släpper valet</div></div>
+<aside id="sida">
+  <h1>IFC-modell</h1>
+  <div class="sub">Öppnar IFC-filer i webbläsaren, med snittlåda, våningar, klasser och sök. Filerna lämnar inte datorn.</div>
+  <div id="status">Välj en modell nedan, eller släpp en IFC-fil på vyn.</div>
+
+  <h2>Modeller</h2>
+  <div class="rad2"><select id="filval" style="flex:1"></select><button id="oppna">Öppna</button></div>
+  <div class="rad2"><label class="liten">Eller en fil från datorn: <input type="file" id="fildator" accept=".ifc" multiple></label></div>
+  <div id="modeller"></div>
+  <div class="liten">Flera modeller ritas i samma vy. De hamnar rätt mot varandra bara om de har samma koordinatsystem.</div>
+
+  <h2>Snitt</h2>
+  <label class="rad"><input type="checkbox" id="sn-pa"> Snittlåda på (visar bara det som ligger inuti lådan)</label>
+  <label class="rad"><input type="checkbox" id="sn-ram" checked> Rita lådans kanter</label>
+  <div id="snitt"></div>
+  <div class="rad2"><span class="liten">Marginal</span><input type="number" id="marg" value="1" min="0" step="0.5"><span class="liten">m</span></div>
+  <div class="kopp"><button id="sn-vald">Runt valt objekt</button><button id="sn-traff">Runt träffarna</button><button id="sn-synl">Runt det som syns</button><button id="sn-alla">Hela modellen</button></div>
+  <div class="liten">Snittet klipper bara bort det som ligger utanför. Snittytorna fylls inte, så en genomskuren vägg syns ihålig.</div>
+
+  <h2>Valt objekt</h2>
+  <div id="valt"><span class="tom">Klicka på ett objekt i vyn.</span></div>
+
+  <h2>Sök</h2>
+  <div class="rad2"><input type="search" id="sok" placeholder="namn, rumsnamn, typ, klass eller GlobalId" style="flex:1"></div>
+  <div class="rad2"><span id="traffar" class="liten">Skriv för att söka. Flera ord måste alla träffa.</span></div>
+  <div class="kopp"><button id="iso-traff">Isolera träffarna</button><button id="iso-vald">Isolera valt</button><button id="dolj-vald">Dölj valt</button><button id="visa-alla">Visa alla</button></div>
+  <label class="rad"><input type="checkbox" id="spok" checked> Det som inte isolerats syns som spöke (annars dolt)</label>
+  <label class="rad"><input type="checkbox" id="glas"> Se igenom väggar, golv, tak och dörrar</label>
+
+  <h2>Vy</h2>
+  <div class="kopp"><button data-vy="iso">Snett</button><button data-vy="ovan">Ovanifrån</button><button data-vy="soder">Från söder</button><button data-vy="norr">Från norr</button><button data-vy="oster">Från öster</button><button data-vy="vaster">Från väster</button></div>
+  <div class="kopp"><button id="zoom-vald">Zooma till valt</button><button id="zoom-alla">Zooma till allt</button></div>
+
+  <h2>Våningar</h2>
+  <div id="vaningar" class="lista"><span class="liten">Inga modeller öppna.</span></div>
+  <h2>Klasser</h2>
+  <div id="klasser" class="lista"><span class="liten">Inga modeller öppna.</span></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fm = (n, d = 2) => (Math.round(n * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('sv-SE');
+const rent = n => String(Math.round(n * 100) / 100);          // värde i ett talfält (type=number): punkt och vanligt minus
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const GLAS = new Set(['IfcWall','IfcWallStandardCase','IfcCurtainWall','IfcSlab','IfcRoof','IfcCovering','IfcDoor','IfcWindow','IfcFooting']);
+const AV_FRAN_START = new Set(['IfcSpace']);          // volymer som annars skymmer allt
+const K0 = 0.05;
+
+const vy = $('vy');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor);
+const cam = new THREE.PerspectiveCamera(45, 1, .1, 4000);
+const rend = new THREE.WebGLRenderer({antialias:true});
+rend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+vy.appendChild(rend.domElement);
+const ctl = new THREE.OrbitControls(cam, rend.domElement);
+ctl.screenSpacePanning = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, .8));
+const sol = new THREE.DirectionalLight(0xffffff, .55); sol.position.set(60, 120, 80); scene.add(sol);
+const sol2 = new THREE.DirectionalLight(0xffffff, .25); sol2.position.set(-70, 40, -90); scene.add(sol2);
+const spokMat = new THREE.MeshBasicMaterial({color:0x8a99a8, transparent:true, opacity:.07, depthWrite:false, side:THREE.DoubleSide});
+const valtMat = new THREE.MeshBasicMaterial({color:0xff2d95, transparent:true, opacity:.55, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+const traffMat = new THREE.MeshBasicMaterial({color:0xffb020, transparent:true, opacity:.5, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+const ramBox = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()), 0xb0007a);
+ramBox.material.depthTest = false; ramBox.visible = false; ramBox.renderOrder = 999; scene.add(ramBox);
+
+let behov = false;
+function rita() { if (behov) return; behov = true; requestAnimationFrame(() => { behov = false; rend.render(scene, cam); }); }
+ctl.addEventListener('change', rita);
+function storlek() { const w = vy.clientWidth || 800, h = vy.clientHeight || 600; rend.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); rita(); }
+new ResizeObserver(storlek).observe(vy); storlek();
+
+// ------------------------------------------------------------------------------------------------ tillstånd
+const M = [];                 // modeller: {id, namn, info, grp, h, synlig, mats, glas, poster}
+let O = null;                 // origo (IFC-koordinater, m) som allt förskjuts mot: den första modellens
+let alla = [];                // alla objekt i alla öppna modeller
+let aktiva = [];              // objekt som går att peka på (synliga, inte spöke)
+const klassPa = new Map(), vaningPa = new Map();
+const dolda = new Set();
+let isolerade = null, valt = null, traffar = [];
+const overlays = new Map();
+let ram = null;               // [xmin,ymin,zmin,xmax,ymax,zmax] i IFC-koordinater över alla modeller
+const sn = {x:[0,0], y:[0,0], z:[0,0]};
+
+function status(text, klass) { const s = $('status'); s.textContent = text; s.className = klass || ''; }
+
+// ------------------------------------------------------------------------------------------------ läsa in en modell
+async function oppnaFil(fil) {
+  if (M.some(m => m && m.id === fil.id)) { status(fil.namn + ' är redan öppen.'); return; }
+  status('Hämtar ' + fil.namn + '. Är filen ny konverteras den först, och en stor IFC kan ta flera minuter.');
+  let svar;
+  try { svar = await fetch('/api/modell/data?fil=' + encodeURIComponent(fil.id)); }
+  catch (e) { status('Kunde inte nå OpenElplan: ' + e, 'fel'); return; }
+  if (!svar.ok) { let t = ''; try { t = (await svar.json()).fel; } catch (e) {} status('Kunde inte öppna ' + fil.namn + ': ' + t, 'fel'); return; }
+  try { laggTill(fil, await svar.arrayBuffer()); }
+  catch (e) { status('Filen gick inte att läsa in: ' + e, 'fel'); console.error(e); }
+}
+
+function laggTill(fil, buf) {
+  const dv = new DataView(buf), hl = dv.getUint32(0, true);
+  const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  let off = (4 + hl + 3) & ~3;
+  const verts = new Float32Array(buf, off, h.nv * 3); off += h.nv * 12;
+  const idx = new Uint32Array(buf, off, h.ni);
+  if (!O) O = h.origo.slice();
+  const mi = M.length, grp = new THREE.Group();
+  grp.position.set(h.origo[0] - O[0], h.origo[2] - O[2], -(h.origo[1] - O[1]));
+  const mk = (r, g, b, a, glas) => {
+    const aa = glas ? Math.min(a, .22) : a;
+    return new THREE.MeshStandardMaterial({color:new THREE.Color(r, g, b), flatShading:true, side:THREE.DoubleSide, roughness:.85, metalness:0, transparent:aa < 1, opacity:aa, depthWrite:aa >= 1});
+  };
+  const mats = h.material.map(([r, g, b, a]) => mk(r, g, b, a, false));
+  const matsGlas = h.material.map(([r, g, b, a]) => mk(r, g, b, a, true));
+  const mod = {id:fil.id, namn:fil.namn, info:fil, grp, h, synlig:true, poster:[]};
+  for (const p of h.element) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(verts.subarray(p.v0 * 3, (p.v0 + p.vn) * 3), 3));
+    g.setIndex(new THREE.BufferAttribute(idx.subarray(p.i0, p.i0 + p.in), 1));
+    let orig, glasMat;
+    if (p.grupper.length === 1) { orig = mats[p.grupper[0][2]]; glasMat = matsGlas[p.grupper[0][2]]; }
+    else { orig = p.grupper.map(x => mats[x[2]]); glasMat = p.grupper.map(x => matsGlas[x[2]]); p.grupper.forEach((x, k) => g.addGroup(x[0], x[1], k)); }
+    const mesh = new THREE.Mesh(g, orig);
+    const bb = p.bb, o = grp.position;
+    const e = {m:mi, p, mesh, orig, glasMat, vaning:p.vaning || '', tillst:'vis', klass:p.klass,
+               box:new THREE.Box3(new THREE.Vector3(bb[0] + o.x, bb[1] + o.y, bb[2] + o.z), new THREE.Vector3(bb[3] + o.x, bb[4] + o.y, bb[5] + o.z))};
+    mesh.userData.e = e;
+    grp.add(mesh);
+    mod.poster.push(e);
+    if (!klassPa.has(p.klass)) klassPa.set(p.klass, !AV_FRAN_START.has(p.klass));
+    if (!vaningPa.has(e.vaning)) vaningPa.set(e.vaning, true);
+  }
+  M.push(mod); scene.add(grp);
+  efterAndring(true);
+  const bb = [...ram];
+  status(fil.namn + ' öppnad: ' + h.element.length + ' objekt, konverterad på ' + fm(h.konverterad_s, 2) + ' s.', 'ok');
+  if (M.filter(Boolean).length === 1) kamera(boxAvRam(), 'iso');
+  return bb;
+}
+
+function tabortModell(i) {
+  const m = M[i]; if (!m) return;
+  scene.remove(m.grp);
+  m.poster.forEach(e => { e.mesh.geometry.dispose(); dolda.delete(e); if (valt === e) valt = null; });
+  M[i] = null;
+  if (!M.some(Boolean)) { O = null; M.length = 0; klassPa.clear(); vaningPa.clear(); isolerade = null; }
+  efterAndring(true);
+}
+
+function efterAndring(ramNy) {
+  alla = M.filter(Boolean).flatMap(m => m.poster);
+  ram = null;
+  for (const m of M.filter(Boolean)) { const b = m.h.bbox_ifc; ram = ram ? [Math.min(ram[0], b[0]), Math.min(ram[1], b[1]), Math.min(ram[2], b[2]), Math.max(ram[3], b[3]), Math.max(ram[4], b[4]), Math.max(ram[5], b[5])] : b.slice(); }
+  if (ramNy && ram) {
+    const diag = Math.hypot(ram[3] - ram[0], ram[4] - ram[1], ram[5] - ram[2]);
+    cam.near = Math.max(.02, diag / 4000); cam.far = diag * 30; cam.updateProjectionMatrix();
+    if (!$('sn-pa').checked) { sn.x = [ram[0], ram[3]]; sn.y = [ram[1], ram[4]]; sn.z = [ram[2], ram[5]]; }
+    byggSnitt();
+  }
+  byggModeller(); byggVaningar(); byggKlasser(); uppdatera(); tillampaSnitt();
+}
+
+// ------------------------------------------------------------------------------------------------ synlighet, spöke, markering
+function uppdatera() {
+  aktiva = [];
+  const glas = $('glas').checked, spok = $('spok').checked;
+  for (const e of alla) {
+    const m = M[e.m];
+    let t = 'vis';
+    if (!m.synlig || !klassPa.get(e.klass) || !vaningPa.get(e.vaning) || dolda.has(e)) t = 'dold';
+    else if (isolerade && !isolerade.has(e)) t = spok ? 'spok' : 'dold';
+    e.tillst = t;
+    e.mesh.visible = t !== 'dold';
+    const ska = t === 'spok' ? spokMat : (glas && GLAS.has(e.klass) ? e.glasMat : e.orig);
+    if (e.mesh.material !== ska) e.mesh.material = ska;
+    e.mesh.renderOrder = ska === spokMat ? -1 : 0;
+    if (t === 'vis') aktiva.push(e.mesh);
+  }
+  markera();
+  rita();
+}
+
+function markera() {
+  for (const [e, o] of overlays) e.mesh.remove(o);
+  overlays.clear();
+  const sattPa = (e, mat) => { if (!e || e.tillst === 'dold') return; const o = new THREE.Mesh(e.mesh.geometry, mat); o.raycast = () => {}; e.mesh.add(o); overlays.set(e, o); };
+  for (const e of traffar) if (e !== valt) sattPa(e, traffMat);
+  sattPa(valt, valtMat);
+}
+
+// ------------------------------------------------------------------------------------------------ paneler
+function byggModeller() {
+  const el = $('modeller'); el.innerHTML = '';
+  M.forEach((m, i) => {
+    if (!m) return;
+    const d = document.createElement('div'); d.className = 'modell';
+    const mb = (m.info.storlek / 1048576);
+    const idag = new Date().toISOString().slice(0, 10), andrad = (m.info.andrad || '').slice(0, 10);
+    d.innerHTML = '<div class="namn"><input type="checkbox" ' + (m.synlig ? 'checked' : '') + ' title="Visa eller dölj hela modellen"><span class="t" title="' + esc(m.namn) + '">' + esc(m.namn) + '</span><button title="Stäng modellen">×</button></div>'
+      + '<div class="liten">' + esc(m.h.schema) + ' · ' + m.h.element.length + ' objekt av ' + m.h.antal_produkter + ' produkter · ' + (mb < 1 ? fm(m.info.storlek / 1024, 0) + ' kB' : fm(mb, 1) + ' MB') + (m.h.program ? ' · ' + esc(m.h.program) : '') + '</div>'
+      + '<div class="liten' + (andrad && andrad < idag ? ' gammal' : '') + '">Filen ändrad ' + esc(m.info.andrad || 'okänt') + ' (' + esc(m.info.mapp || '') + ')</div>';
+    d.querySelector('input').onchange = ev => { m.synlig = ev.target.checked; uppdatera(); };
+    d.querySelector('button').onclick = () => tabortModell(i);
+    el.appendChild(d);
+  });
+}
+
+function byggKlasser() {
+  const el = $('klasser'); el.innerHTML = '';
+  if (!alla.length) { el.innerHTML = '<span class="liten">Inga modeller öppna.</span>'; return; }
+  const rakn = new Map(), farg = new Map();
+  for (const e of alla) { rakn.set(e.klass, (rakn.get(e.klass) || 0) + 1); if (!farg.has(e.klass)) { const m = M[e.m].h.material[e.p.grupper[0][2]]; farg.set(e.klass, m); } }
+  for (const k of [...rakn.keys()].sort((a, b) => rakn.get(b) - rakn.get(a))) {
+    const l = document.createElement('label'); l.className = 'rad';
+    const f = farg.get(k), c = 'rgb(' + f.slice(0, 3).map(x => Math.round(x * 255)).join(',') + ')';
+    l.innerHTML = '<input type="checkbox" ' + (klassPa.get(k) ? 'checked' : '') + '><span class="chip" style="background:' + c + '"></span>' + esc(k.replace(/^Ifc/, '')) + '<span class="n">' + rakn.get(k) + '</span>';
+    l.querySelector('input').onchange = ev => { klassPa.set(k, ev.target.checked); uppdatera(); };
+    el.appendChild(l);
+  }
+}
+
+function byggVaningar() {
+  const el = $('vaningar'); el.innerHTML = '';
+  if (!alla.length) { el.innerHTML = '<span class="liten">Inga modeller öppna.</span>'; return; }
+  const rakn = new Map(), hojd = new Map();
+  for (const e of alla) rakn.set(e.vaning, (rakn.get(e.vaning) || 0) + 1);
+  for (const m of M.filter(Boolean)) for (const [n, z] of Object.entries(m.h.vaningar)) if (z !== null && !hojd.has(n)) hojd.set(n, z);
+  const namn = [...rakn.keys()].sort((a, b) => (hojd.has(b) ? hojd.get(b) : -1e9) - (hojd.has(a) ? hojd.get(a) : -1e9));
+  for (const k of namn) {
+    const l = document.createElement('div'); l.className = 'rad2'; l.style.flexWrap = 'nowrap';
+    l.innerHTML = '<label class="rad" style="flex:1"><input type="checkbox" ' + (vaningPa.get(k) ? 'checked' : '') + '>' + esc(k || '(ingen våning)')
+      + (hojd.has(k) ? ' <span class="liten">nivå ' + fm(hojd.get(k)) + ' m</span>' : '') + '<span class="n">' + rakn.get(k) + '</span></label>'
+      + (hojd.has(k) ? '<button title="Klipp planet 1,2 m över våningens nivå och titta ovanifrån">Planvy</button>' : '');
+    l.querySelector('input').onchange = ev => { vaningPa.set(k, ev.target.checked); uppdatera(); };
+    const b = l.querySelector('button');
+    if (b) b.onclick = () => { sn.x = [ram[0], ram[3]]; sn.y = [ram[1], ram[4]]; sn.z = [ram[2], hojd.get(k) + 1.2]; $('sn-pa').checked = true; byggSnitt(); tillampaSnitt(); kamera(boxAvRam(), 'ovan'); };
+    el.appendChild(l);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ snittlåda
+const AX = [['x', 'X, väst–öst'], ['y', 'Y, söder–norr'], ['z', 'Z, höjd']];
+function byggSnitt() {
+  const el = $('snitt'); el.innerHTML = '';
+  if (!ram) return;
+  const mar = Math.hypot(ram[3] - ram[0], ram[4] - ram[1], ram[5] - ram[2]) * .02;
+  AX.forEach(([a, namn], k) => {
+    const lo = ram[k] - mar, hi = ram[k + 3] + mar;
+    ['min', 'max'].forEach((sida, s) => {
+      const l = document.createElement('div'); l.className = 'snitt';
+      l.innerHTML = '<span class="l">' + namn.split(',')[0] + ' ' + sida + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="0.01" value="' + sn[a][s] + '"><input type="number" step="0.01" value="' + rent(sn[a][s]) + '">';
+      const [r, n] = [l.children[1], l.children[2]];
+      const satt = v => { v = Number(v); if (!isFinite(v)) return; sn[a][s] = v; if (sn[a][0] > sn[a][1]) sn[a][1 - s] = v; $('sn-pa').checked = true; synkSnitt(); tillampaSnitt(); };
+      r.oninput = () => satt(r.value); n.onchange = () => satt(n.value);
+      l.title = namn;
+      el.appendChild(l);
+    });
+  });
+}
+function synkSnitt() {
+  const rader = $('snitt').querySelectorAll('.snitt');
+  AX.forEach(([a], k) => [0, 1].forEach(s => { const r = rader[k * 2 + s]; if (!r) return; r.children[1].value = sn[a][s]; if (document.activeElement !== r.children[2]) r.children[2].value = rent(sn[a][s]); }));
+}
+function snittPlan() {      // IFC-koordinater -> three-rymd (förskjutna mot O)
+  const [ox, oy, oz] = O;
+  return {X0:sn.x[0] - ox, X1:sn.x[1] - ox, Y0:sn.z[0] - oz, Y1:sn.z[1] - oz, Z0:-(sn.y[1] - oy), Z1:-(sn.y[0] - oy)};
+}
+function tillampaSnitt() {
+  if (!O) { rend.clippingPlanes = []; ramBox.visible = false; rita(); return; }
+  if (!$('sn-pa').checked) { rend.clippingPlanes = []; ramBox.visible = false; rita(); return; }
+  const b = snittPlan(), P = (x, y, z, c) => new THREE.Plane(new THREE.Vector3(x, y, z), c);
+  rend.clippingPlanes = [P(1, 0, 0, -b.X0), P(-1, 0, 0, b.X1), P(0, 1, 0, -b.Y0), P(0, -1, 0, b.Y1), P(0, 0, 1, -b.Z0), P(0, 0, -1, b.Z1)];
+  ramBox.box.set(new THREE.Vector3(b.X0, b.Y0, b.Z0), new THREE.Vector3(b.X1, b.Y1, b.Z1));
+  ramBox.visible = $('sn-ram').checked;
+  rita();
+}
+function snittRunt(box3, marg) {
+  if (!box3 || box3.isEmpty()) { status('Inget att lägga snittet runt.', 'fel'); return; }
+  const [ox, oy, oz] = O, mn = box3.min, mx = box3.max;
+  sn.x = [mn.x + ox - marg, mx.x + ox + marg]; sn.z = [mn.y + oz - marg, mx.y + oz + marg]; sn.y = [-mx.z + oy - marg, -mn.z + oy + marg];
+  $('sn-pa').checked = true; byggSnitt(); tillampaSnitt();
+}
+const marg = () => Math.max(0, Number($('marg').value) || 0);
+function boxAv(lista) { const b = new THREE.Box3(); lista.forEach(e => b.union(e.box)); return b; }
+function boxAvRam() { const [ox, oy, oz] = O; return new THREE.Box3(new THREE.Vector3(ram[0] - ox, ram[2] - oz, -(ram[4] - oy)), new THREE.Vector3(ram[3] - ox, ram[5] - oz, -(ram[1] - oy))); }
+
+// ------------------------------------------------------------------------------------------------ kamera
+function kamera(box, rikt) {
+  if (!box || box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(box.getSize(new THREE.Vector3()).length() / 2, .3);
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)) * .95;
+  const R = {iso:[1, .75, 1.1], ovan:[0, 1, .0001], soder:[0, .12, 1], norr:[0, .12, -1], oster:[1, .12, 0], vaster:[-1, .12, 0]}[rikt || 'iso'];
+  const d = new THREE.Vector3(...R).normalize().multiplyScalar(dist);
+  cam.position.copy(c).add(d); ctl.target.copy(c); cam.updateProjectionMatrix(); ctl.update(); rita();
+}
+
+// ------------------------------------------------------------------------------------------------ välja och söka
+function iSnitt(p) { return !rend.clippingPlanes.length || rend.clippingPlanes.every(pl => pl.distanceToPoint(p) >= -1e-6); }
+let nedX = 0, nedY = 0;
+rend.domElement.addEventListener('pointerdown', ev => { nedX = ev.clientX; nedY = ev.clientY; });
+rend.domElement.addEventListener('pointerup', ev => {
+  if (Math.hypot(ev.clientX - nedX, ev.clientY - nedY) > 4 || ev.button !== 0) return;
+  const r = rend.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
+  const traff = ray.intersectObjects(aktiva, false).find(h => iSnitt(h.point));
+  valj(traff ? traff.object.userData.e : null);
+});
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape') valj(null); });
+
+function valj(e) {
+  valt = e; markera(); rita();
+  const el = $('valt');
+  if (!e) { el.innerHTML = '<span class="tom">Klicka på ett objekt i vyn.</span>'; return; }
+  const p = e.p, m = M[e.m], bb = e.box.getSize(new THREE.Vector3());
+  const rad = (k, v) => v ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : '';
+  el.innerHTML = '<b>' + esc(p.namn || '(utan namn)') + '</b><dl>' + rad('Klass', p.klass) + rad('Typ', p.typ) + rad('Typobjekt', [p.typklass, p.fordef].filter(Boolean).join(' · ')) + rad('Långt namn', p.lang) + rad('Beskrivning', p.besk) + rad('Tagg', p.tag) + rad('Våning', e.vaning || '(ingen)')
+    + rad('Mått', fm(bb.x) + ' × ' + fm(bb.z) + ' × ' + fm(bb.y) + ' m (X × Y × Z)') + rad('Modell', m.namn) + rad('GlobalId', p.guid) + rad('Id', String(p.id)) + '</dl><div id="egen"><span class="tom">Hämtar egenskaper…</span></div>';
+  fetch('/api/modell/egenskaper?fil=' + encodeURIComponent(m.id) + '&id=' + p.id).then(r => r.json()).then(j => {
+    if (valt !== e) return;
+    const ps = j.egenskaper || {}, namn = Object.keys(ps);
+    $('egen').innerHTML = namn.length ? namn.map(n => '<h3>' + esc(n) + '</h3><dl>' + Object.entries(ps[n]).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v === null ? '' : v) + '</dd>').join('') + '</dl>').join('')
+      : '<span class="tom">Objektet har inga egenskapsuppsättningar i filen.</span>';
+  }).catch(() => { if (valt === e) $('egen').innerHTML = '<span class="tom">Egenskaperna gick inte att hämta.</span>'; });
+}
+
+function sok() {
+  const ord = $('sok').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  traffar = ord.length ? alla.filter(e => { const t = [e.p.namn, e.p.lang, e.p.besk, e.p.tag, e.p.typ, e.p.typklass, e.p.fordef, e.p.klass, e.p.guid, e.vaning].join('\u0001').toLowerCase(); return ord.every(o => t.includes(o)); }) : [];
+  $('traffar').textContent = ord.length ? traffar.length + ' träffar' + (traffar.length ? ' (markerade gula)' : '') : 'Skriv för att söka. Flera ord måste alla träffa.';
+  markera(); rita();
+}
+$('sok').addEventListener('input', sok);
+
+// ------------------------------------------------------------------------------------------------ knappar
+$('sn-pa').onchange = () => { if ($('sn-pa').checked && ram) { synkSnitt(); } tillampaSnitt(); };
+$('sn-ram').onchange = tillampaSnitt;
+$('sn-alla').onclick = () => { if (!ram) return; sn.x = [ram[0], ram[3]]; sn.y = [ram[1], ram[4]]; sn.z = [ram[2], ram[5]]; $('sn-pa').checked = false; byggSnitt(); tillampaSnitt(); };
+$('sn-vald').onclick = () => valt ? snittRunt(valt.box, marg()) : status('Välj ett objekt först (klicka på det i vyn).', 'fel');
+$('sn-traff').onclick = () => traffar.length ? snittRunt(boxAv(traffar), marg()) : status('Sök först, så att det finns träffar.', 'fel');
+$('sn-synl').onclick = () => { const s = alla.filter(e => e.tillst === 'vis'); s.length ? snittRunt(boxAv(s), 0) : status('Inget syns.', 'fel'); };
+$('iso-traff').onclick = () => { if (!traffar.length) { status('Sök först, så att det finns träffar.', 'fel'); return; } isolerade = new Set(traffar); uppdatera(); };
+$('iso-vald').onclick = () => { if (!valt) { status('Välj ett objekt först.', 'fel'); return; } isolerade = new Set([valt]); uppdatera(); };
+$('dolj-vald').onclick = () => { if (!valt) { status('Välj ett objekt först.', 'fel'); return; } dolda.add(valt); valj(null); uppdatera(); };
+$('visa-alla').onclick = () => { isolerade = null; dolda.clear(); uppdatera(); };
+$('spok').onchange = uppdatera; $('glas').onchange = uppdatera;
+document.querySelectorAll('[data-vy]').forEach(b => b.onclick = () => ram && kamera($('sn-pa').checked && sn.x[0] <= sn.x[1] ? snittBox() : boxAvRam(), b.dataset.vy));
+function snittBox() { const b = snittPlan(); return new THREE.Box3(new THREE.Vector3(b.X0, b.Y0, b.Z0), new THREE.Vector3(b.X1, b.Y1, b.Z1)); }
+$('zoom-vald').onclick = () => valt ? kamera(valt.box, 'iso') : status('Välj ett objekt först.', 'fel');
+$('zoom-alla').onclick = () => ram && kamera(boxAvRam(), 'iso');
+
+// ------------------------------------------------------------------------------------------------ filer
+let filer = [];
+async function hamtaLista() {
+  try {
+    const j = await (await fetch('/api/modell/lista')).json();
+    filer = j.filer || [];
+    $('filval').innerHTML = filer.length ? filer.map((f, i) => '<option value="' + i + '">' + esc(f.namn) + ' · ' + esc(f.andrad) + ' · ' + esc(f.mapp) + '</option>').join('') : '<option value="">Inga IFC-filer i modellmappen</option>';
+  } catch (e) { status('Kunde inte hämta fillistan: ' + e, 'fel'); }
+}
+$('oppna').onclick = () => { const f = filer[Number($('filval').value)]; if (f) oppnaFil(f); };
+async function laddaUpp(fil) {
+  status('Skickar ' + fil.name + ' till OpenElplan (lokalt) …');
+  let svar;
+  try { svar = await fetch('/api/modell/ladda', {method:'POST', headers:{'X-Filnamn':encodeURIComponent(fil.name)}, body:fil}); }
+  catch (e) { status('Kunde inte skicka filen: ' + e, 'fel'); return; }
+  const j = await svar.json();
+  if (!svar.ok) { status('Kunde inte öppna ' + fil.name + ': ' + (j.fel || svar.status), 'fel'); return; }
+  await hamtaLista();
+  await oppnaFil({id:j.id, namn:j.namn, mapp:'uppladdad', storlek:fil.size, andrad:new Date(fil.lastModified).toISOString().slice(0, 16).replace('T', ' ')});
+}
+$('fildator').onchange = async ev => { for (const f of ev.target.files) await laddaUpp(f); ev.target.value = ''; };
+['dragenter', 'dragover'].forEach(n => vy.addEventListener(n, ev => { ev.preventDefault(); $('slapp').style.display = 'flex'; }));
+['dragleave', 'drop'].forEach(n => vy.addEventListener(n, ev => { ev.preventDefault(); $('slapp').style.display = 'none'; }));
+vy.addEventListener('drop', async ev => { for (const f of ev.dataTransfer.files) { if (/\.ifc$/i.test(f.name)) await laddaUpp(f); else status(f.name + ' är ingen .ifc-fil.', 'fel'); } });
+
+window.IFCVY = {M, get alla() { return alla; }, sn, get ram() { return ram; }, get O() { return O; }, rend, cam, ctl, scene, valj, kamera, oppnaFil, get aktiva() { return aktiva; }, get filer() { return filer; }};
+hamtaLista().then(() => { const f = new URLSearchParams(location.search).get('fil'); const t = f ? filer.find(x => x.id === f || x.namn === f) : filer.find(x => x.namn.endsWith(' arbetsmodell el.ifc')); if (t) oppnaFil(t); });
+</script>
+</body>
+</html>

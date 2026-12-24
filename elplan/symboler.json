@@ -1,0 +1,3293 @@
+{
+ "kategorier": [
+  {
+   "id": "uttag",
+   "namn": "Uttag"
+  },
+  {
+   "id": "belysning",
+   "namn": "Belysning"
+  },
+  {
+   "id": "kraft",
+   "namn": "Kraft"
+  },
+  {
+   "id": "fordelning",
+   "namn": "Central och dosor"
+  },
+  {
+   "id": "tele",
+   "namn": "Tele och data"
+  },
+  {
+   "id": "kanalisation",
+   "namn": "Kanalisation"
+  }
+ ],
+ "symboler": [
+  {
+   "id": "uttag1",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "mot_vagg": true,
+   "fylld_infalld": true,
+   "bip": "XD102",
+   "namn": "Uttag enkelt",
+   "kategori": "uttag",
+   "tangent": "1",
+   "lager": "E-UTTAG",
+   "grupptext": true,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     1
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ],
+    [
+     "t",
+     -3.1,
+     -0.4,
+     1.4,
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "uttag3",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "mot_vagg": true,
+   "fylld_infalld": true,
+   "bip": "XD201",
+   "namn": "Uttag 3-fas, CEE 16 A",
+   "kategori": "uttag",
+   "tangent": "2",
+   "lager": "E-UTTAG",
+   "grupptext": true,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     1
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ],
+    [
+     "t",
+     -3.1,
+     -0.4,
+     1.4,
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "uttag_perilex",
+   "boll_ersatter_forklaring": true,
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "mot_vagg": true,
+   "fylld_infalld": true,
+   "bip": "XD202",
+   "namn": "Uttag 3-fas, perilex",
+   "kategori": "uttag",
+   "lager": "E-UTTAG",
+   "grupptext": true,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     1
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ],
+    [
+     "t",
+     -3.1,
+     -0.4,
+     1.4,
+     "P"
+    ]
+   ]
+  },
+  {
+   "id": "uttag_dubbel",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "mot_vagg": true,
+   "fylld_infalld": true,
+   "bip": "XD101",
+   "namn": "Uttag dubbelt",
+   "kategori": "uttag",
+   "lager": "E-UTTAG",
+   "grupptext": true,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     1
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "uttag_horn",
+   "boll_ersatter_forklaring": true,
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "bip": "XD101",
+   "namn": "Hörnuttag 3-vägs, utanpåliggande",
+   "kategori": "uttag",
+   "lager": "E-UTTAG",
+   "mot_vagg": true,
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     0
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "uttag_tak",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "bip": "XD101",
+   "namn": "Uttag dubbelt, monteras i tak",
+   "kategori": "uttag",
+   "lager": "E-UTTAG",
+   "grupptext": true,
+   "ogranskad": true,
+   "max_per_grupp": 5,
+   "geom": [
+    [
+     "h",
+     0,
+     0,
+     1.5,
+     1
+    ],
+    [
+     "l",
+     -1.5,
+     -1.5,
+     1.5,
+     -1.5
+    ],
+    [
+     "t",
+     -4.4,
+     -0.7,
+     2.2,
+     "T"
+    ]
+   ]
+  },
+  {
+   "id": "armatur",
+   "bip": "EA201",
+   "namn": "Armatur",
+   "kategori": "belysning",
+   "tangent": "3",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "armatur_pir",
+   "over_text": "PIR",
+   "bip": "EA204",
+   "namn": "Armatur med PIR",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "armatur_spegel",
+   "over_text": "PIR",
+   "mot_vagg": true,
+   "bip": "EA205",
+   "namn": "Spegelarmatur med PIR",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "l",
+     -1.06,
+     -1.06,
+     1.06,
+     1.06
+    ],
+    [
+     "l",
+     -1.06,
+     1.06,
+     1.06,
+     -1.06
+    ],
+    [
+     "l",
+     -2.5,
+     -1.5,
+     2.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "armatur_spegel_enkel",
+   "mot_vagg": true,
+   "bip": "EA213",
+   "namn": "Spegelskåp med belysning (byggleverans)",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "l",
+     -1.06,
+     -1.06,
+     1.06,
+     1.06
+    ],
+    [
+     "l",
+     -1.06,
+     1.06,
+     1.06,
+     -1.06
+    ],
+    [
+     "l",
+     -2.5,
+     -1.5,
+     2.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "armatur_kok",
+   "bip": "EA214",
+   "namn": "Armatur, kök",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "armatur_hall",
+   "bip": "EA215",
+   "namn": "Armatur, hall",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "armatur_wcd",
+   "bip": "EA216",
+   "namn": "Armatur, WC/D",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "armatur_bank",
+   "bip": "EA217",
+   "namn": "Bänkarmatur med uttag",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "fotavtryck": {
+    "bredd": 1180,
+    "djup": 75,
+    "text": "",
+    "fram": 1,
+    "punkt": 1.0
+   },
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -0.5,
+     7,
+     1
+    ],
+    [
+     "cf",
+     0,
+     0,
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "lamputtag_vagg",
+   "mot_vagg": true,
+   "bip": null,
+   "id_prefix": "LU",
+   "namn": "Lamputtag på vägg",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "fylld_infalld": true,
+   "geom": [
+    [
+     "l",
+     -1.3,
+     -1.3,
+     1.3,
+     1.3
+    ],
+    [
+     "l",
+     -1.3,
+     1.3,
+     1.3,
+     -1.3
+    ],
+    [
+     "l",
+     -1.5,
+     -1.3,
+     1.5,
+     -1.3
+    ],
+    [
+     "cf",
+     0,
+     0,
+     0.45
+    ],
+    [
+     "t",
+     -2.7,
+     -0.55,
+     1.4,
+     "L"
+    ]
+   ]
+  },
+  {
+   "id": "rorutlopp_vagg",
+   "bip": null,
+   "id_prefix": "LU",
+   "namn": "Rörutlopp i vägg",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "fylld_infalld": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "rorutlopp_kraft",
+   "bip": "ANSL",
+   "namn": "Rörutlopp i vägg",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "ogranskad": true,
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "fylld_infalld": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "lamputtag",
+   "bip": null,
+   "id_prefix": "LU",
+   "namn": "Lamputtag i tak",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "l",
+     -1.3,
+     -1.3,
+     1.3,
+     1.3
+    ],
+    [
+     "l",
+     -1.3,
+     1.3,
+     1.3,
+     -1.3
+    ]
+   ]
+  },
+  {
+   "id": "armatur_vagg",
+   "mot_vagg": true,
+   "bip": "EA206",
+   "namn": "Väggarmatur över port",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "l",
+     -1.06,
+     -1.06,
+     1.06,
+     1.06
+    ],
+    [
+     "l",
+     -1.06,
+     1.06,
+     1.06,
+     -1.06
+    ],
+    [
+     "l",
+     -2.5,
+     -1.5,
+     2.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "armatur_vagg_dorr",
+   "mot_vagg": true,
+   "bip": "EA207",
+   "namn": "Väggarmatur över dörr",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "l",
+     -1.06,
+     -1.06,
+     1.06,
+     1.06
+    ],
+    [
+     "l",
+     -1.06,
+     1.06,
+     1.06,
+     -1.06
+    ],
+    [
+     "l",
+     -2.5,
+     -1.5,
+     2.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "nodbel",
+   "bip": "EA601",
+   "namn": "Nödbelysning",
+   "kategori": "belysning",
+   "tangent": "4",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "nodbel_vagg",
+   "mot_vagg": true,
+   "bip": "EA602",
+   "namn": "Nödbelysning på vägg",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "l",
+     -1.06,
+     -1.06,
+     1.06,
+     1.06
+    ],
+    [
+     "l",
+     -1.06,
+     1.06,
+     1.06,
+     -1.06
+    ],
+    [
+     "l",
+     -2.5,
+     -1.5,
+     2.5,
+     -1.5
+    ]
+   ]
+  },
+  {
+   "id": "armlin",
+   "bip": "EA202",
+   "namn": "Armatur, linjär",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -0.9,
+     7,
+     1.8
+    ],
+    [
+     "l",
+     -3.5,
+     0,
+     3.5,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "armlin_elrum",
+   "bip": "EA208",
+   "namn": "Armatur, linjär, elrum",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -0.9,
+     7,
+     1.8
+    ],
+    [
+     "l",
+     -3.5,
+     0,
+     3.5,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "armpanel",
+   "geom_skala": 100,
+   "textlage": [
+    3.5,
+    -2.8
+   ],
+   "bip": "EA209",
+   "namn": "Armatur, panel 600×600",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3,
+     -3,
+     6,
+     6
+    ],
+    [
+     "l",
+     -3,
+     3,
+     3,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "armpanel_ip65",
+   "geom_skala": 100,
+   "textlage": [
+    3.5,
+    -2.8
+   ],
+   "bip": "EA210",
+   "namn": "Armatur, panel 600×600, IP65",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3,
+     -3,
+     6,
+     6
+    ],
+    [
+     "l",
+     -3,
+     3,
+     3,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "armpanel_ip65_dali",
+   "geom_skala": 100,
+   "textlage": [
+    3.5,
+    -2.8
+   ],
+   "bip": "EA211",
+   "namn": "Armatur, panel 600×600, IP65, DALI",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3,
+     -3,
+     6,
+     6
+    ],
+    [
+     "l",
+     -3,
+     3,
+     3,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "armpanel_pir",
+   "geom_skala": 100,
+   "textlage": [
+    3.5,
+    -2.8
+   ],
+   "over_text": "PIR",
+   "bip": "EA212",
+   "namn": "Armatur, panel 600×600, med PIR",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3,
+     -3,
+     6,
+     6
+    ],
+    [
+     "l",
+     -3,
+     3,
+     3,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "armlin_nod",
+   "bip": "EA203",
+   "namn": "Armatur, linjär, med nödljus",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "anm": "nödljus med batteribackup i armaturen; batteriets drifttid och effekt är inte angivna",
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -0.9,
+     7,
+     1.8
+    ],
+    [
+     "l",
+     -3.5,
+     0,
+     3.5,
+     0
+    ],
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "l",
+     -1.13,
+     -1.13,
+     1.13,
+     1.13
+    ],
+    [
+     "l",
+     -1.13,
+     1.13,
+     1.13,
+     -1.13
+    ]
+   ]
+  },
+  {
+   "id": "skylt",
+   "bip": "EA701",
+   "namn": "Utrymningsskylt",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -2.4,
+     -1.3,
+     4.8,
+     2.6
+    ],
+    [
+     "t",
+     -1.7,
+     -0.5,
+     1.2,
+     "EXIT"
+    ]
+   ]
+  },
+  {
+   "id": "brytare",
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "fylld_infalld": true,
+   "bip": "QA101",
+   "namn": "Brytare",
+   "kategori": "belysning",
+   "tangent": "5",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "l",
+     0.6,
+     0.6,
+     2.2,
+     2.2
+    ],
+    [
+     "l",
+     2.2,
+     2.2,
+     3.05,
+     1.35
+    ]
+   ]
+  },
+  {
+   "id": "vaxelbrytare",
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "fylld_infalld": true,
+   "bip": "QA102",
+   "namn": "Kronbrytare",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "l",
+     0.6,
+     0.6,
+     2.2,
+     2.2
+    ],
+    [
+     "l",
+     2.2,
+     2.2,
+     3.05,
+     1.35
+    ],
+    [
+     "l",
+     -0.6,
+     0.6,
+     -2.2,
+     2.2
+    ],
+    [
+     "l",
+     -2.2,
+     2.2,
+     -3.05,
+     1.35
+    ]
+   ]
+  },
+  {
+   "id": "trappbrytare",
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "fylld_infalld": true,
+   "id_prefix": "TS",
+   "namn": "Trappströmställare",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "l",
+     0.6,
+     0.6,
+     2.2,
+     2.2
+    ],
+    [
+     "l",
+     2.2,
+     2.2,
+     3.05,
+     1.35
+    ],
+    [
+     "l",
+     -0.6,
+     -0.6,
+     -2.2,
+     -2.2
+    ],
+    [
+     "l",
+     -2.2,
+     -2.2,
+     -3.05,
+     -1.35
+    ]
+   ]
+  },
+  {
+   "id": "tryckknapp",
+   "ring": 0.9,
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "id_prefix": "TK",
+   "namn": "Tryckknapp, TK",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "cf",
+     0,
+     0,
+     0.35
+    ]
+   ]
+  },
+  {
+   "id": "tryckknapp4",
+   "ring": 0.9,
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "id_prefix": "TK",
+   "namn": "Tryckknapp 4 knappar, TK",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "cf",
+     0,
+     0,
+     0.35
+    ],
+    [
+     "t",
+     1.3,
+     -0.5,
+     1.4,
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "dimmer",
+   "egenskaper": [
+    {
+     "id": "styr",
+     "namn": "Styr (id på lampan, flera med komma)"
+    }
+   ],
+   "fylld_infalld": true,
+   "bip": "QA103",
+   "namn": "Dimmer",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.9
+    ],
+    [
+     "l",
+     0.6,
+     0.6,
+     2.2,
+     2.2
+    ],
+    [
+     "pf",
+     1.882,
+     1.882,
+     3.05,
+     1.35,
+     2.2,
+     2.2
+    ]
+   ]
+  },
+  {
+   "id": "givare",
+   "bip": "GN301",
+   "namn": "Närvarogivare",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.6
+    ],
+    [
+     "t",
+     -1.2,
+     -0.5,
+     1.1,
+     "PIR"
+    ]
+   ]
+  },
+  {
+   "id": "portmatning",
+   "bip": "ANSL",
+   "namn": "Matning port",
+   "kategori": "kraft",
+   "tangent": "6",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.9
+    ],
+    [
+     "t",
+     -0.7,
+     -0.7,
+     1.9,
+     "M"
+    ]
+   ]
+  },
+  {
+   "id": "lackbox",
+   "bip": "ANSL",
+   "namn": "Anslutning lackbox",
+   "kategori": "kraft",
+   "tangent": "7",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "geom": [
+    [
+     "r",
+     -2.5,
+     -2.5,
+     5,
+     5
+    ],
+    [
+     "l",
+     -2.5,
+     -2.5,
+     2.5,
+     2.5
+    ],
+    [
+     "t",
+     3.2,
+     -0.8,
+     1.6,
+     "LB"
+    ]
+   ]
+  },
+  {
+   "id": "kraftanslutning",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "bip": "ANSL",
+   "namn": "Kraftanslutning",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "id": "sakerhetsbrytare3",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "ring": 1.0,
+   "textlage": [
+    1.3,
+    -0.7
+   ],
+   "bip": "QB201",
+   "namn": "Säkerhetsbrytare 3-fas",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.0
+    ],
+    [
+     "l",
+     -0.71,
+     0.71,
+     -2.84,
+     2.84
+    ],
+    [
+     "l",
+     -2.84,
+     2.84,
+     -1.7,
+     3.94
+    ],
+    [
+     "l",
+     -2.29,
+     2.29,
+     -1.15,
+     3.39
+    ],
+    [
+     "l",
+     -1.74,
+     1.74,
+     -0.6,
+     2.84
+    ]
+   ]
+  },
+  {
+   "id": "sakerhetsbrytare1",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "ring": 1.0,
+   "textlage": [
+    1.3,
+    -0.7
+   ],
+   "bip": "QB101",
+   "namn": "Säkerhetsbrytare 1-fas",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.0
+    ],
+    [
+     "l",
+     -0.71,
+     0.71,
+     -2.84,
+     2.84
+    ],
+    [
+     "l",
+     -2.84,
+     2.84,
+     -1.7,
+     3.94
+    ]
+   ]
+  },
+  {
+   "id": "flakt",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "bip": "ANSL",
+   "namn": "Fläkt",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.9
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.8,
+     "F"
+    ]
+   ]
+  },
+  {
+   "id": "golvvarme",
+   "egenskaper": [
+    {
+     "id": "forbrukare",
+     "namn": "Förbrukare i effektsammanställningen (tabell i belastning.py; «Ingen last» om uttaget inte matar en last)",
+     "val": [
+      "Diskmaskin",
+      "Frys",
+      "Golvvärme",
+      "Handdukstork",
+      "Hårtork",
+      "Kombimaskin",
+      "Kyl",
+      "Kyl/frys",
+      "Mikrovågsugn",
+      "Spisfläkt",
+      "Torktumlare",
+      "Tvättmaskin",
+      "Ugn",
+      "Uttag",
+      "Vattenkokare",
+      "Spis (helspis)",
+      "FTX-aggregat",
+      "Ingen last"
+     ]
+    },
+    {
+     "id": "effekt_kw",
+     "namn": "Effekt per st, kW (bara när den är känd och annan än tabellens)"
+    },
+    {
+     "id": "effekt_kalla",
+     "namn": "Källa till effekten (märkskylt, datablad, antagande)"
+    }
+   ],
+   "bip": "EB501",
+   "namn": "Golvvärmekabel",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "ogranskad": true,
+   "yta_slinga": true,
+   "geom": [
+    [
+     "l",
+     -3.4,
+     -2.3,
+     -3.4,
+     2.3
+    ],
+    [
+     "l",
+     -3.4,
+     2.3,
+     -1.7,
+     2.3
+    ],
+    [
+     "l",
+     -1.7,
+     2.3,
+     -1.7,
+     -2.3
+    ],
+    [
+     "l",
+     -1.7,
+     -2.3,
+     0,
+     -2.3
+    ],
+    [
+     "l",
+     0,
+     -2.3,
+     0,
+     2.3
+    ],
+    [
+     "l",
+     0,
+     2.3,
+     1.7,
+     2.3
+    ],
+    [
+     "l",
+     1.7,
+     2.3,
+     1.7,
+     -2.3
+    ],
+    [
+     "l",
+     1.7,
+     -2.3,
+     3.4,
+     -2.3
+    ],
+    [
+     "l",
+     3.4,
+     -2.3,
+     3.4,
+     2.3
+    ]
+   ]
+  },
+  {
+   "id": "termostat",
+   "bip": "GT101",
+   "namn": "Termostat med golvgivare",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.6,
+     -0.7,
+     1.8,
+     "T"
+    ]
+   ]
+  },
+  {
+   "id": "golvgivare",
+   "bip": null,
+   "id_prefix": "GG",
+   "namn": "Golvgivare",
+   "forklaring_tillagg": ", förläggs i rör 16",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.2
+    ],
+    [
+     "t",
+     -0.55,
+     -0.6,
+     1.5,
+     "T"
+    ]
+   ]
+  },
+  {
+   "id": "vaxelriktare",
+   "bip": "TB401",
+   "namn": "Växelriktare 125 kW",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": false,
+   "ogranskad": true,
+   "anm": "Platshållare i verkligt fotavtryck, bredd 1 020 × djup 360 mm, ritad i verkligt mått oberoende av ritningsskalan: fotavtrycket i planen styrs av fältet fotavtryck, geom är bara den lilla bilden i paletten och teckenförklaringen). Mått ur Sungrows datablad SG125CX-P2 (info-support.sungrowpower.com, DS_20240709_SG125CX-P2_Datasheet_V6_EN.pdf, läst 2026-11-27): 1020 × 795 × 360 mm (B×H×D), ≤ 93 kg, IP66. Väggmonterad; höjden 795 mm syns inte i planen. Fabrikat är inte valt, Sungrow är ett representativt exemplar. Strecket inne i rutan markerar framsidan. Egen enkel geometri, ogranskad.",
+   "fotavtryck": {
+    "bredd": 1020,
+    "djup": 360,
+    "text": "WR 125",
+    "fram": 1
+   },
+   "egenskaper": [
+    {
+     "id": "montage",
+     "namn": "Montage",
+     "val": [
+      "vägg",
+      "golv"
+     ]
+    },
+    {
+     "id": "ip",
+     "namn": "IP-klass"
+    },
+    {
+     "id": "matt",
+     "namn": "Mått B×H×D, mm"
+    },
+    {
+     "id": "vikt",
+     "namn": "Vikt, kg"
+    },
+    {
+     "id": "kylning",
+     "namn": "Kylning och ventilation"
+    },
+    {
+     "id": "miljo",
+     "namn": "Miljö (inne eller ute, temperatur)"
+    },
+    {
+     "id": "ac_kabel",
+     "namn": "AC-kabel och plats för den (upp och ned)"
+    },
+    {
+     "id": "ac_sakring",
+     "namn": "Säkring för AC-kabeln (t.ex. 200 A)"
+    },
+    {
+     "id": "ac_langd_m",
+     "namn": "AC-kabelns längd, m"
+    },
+    {
+     "id": "kanalisation",
+     "namn": "Kanalisation till växelriktaren"
+    },
+    {
+     "id": "kalla",
+     "namn": "Källa"
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -5.1,
+     -1.8,
+     10.2,
+     3.6
+    ],
+    [
+     "l",
+     -5.1,
+     1.0,
+     5.1,
+     1.0
+    ],
+    [
+     "t",
+     -3.0,
+     -0.9,
+     1.8,
+     "WR 125"
+    ]
+   ]
+  },
+  {
+   "id": "batterilager",
+   "bip": "CC201",
+   "namn": "Batterilager 625 kW (platshållare)",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": false,
+   "ogranskad": true,
+   "fotavtryck": {
+    "bredd": 9800,
+    "djup": 1700,
+    "text": "BATTERILAGER",
+    "fram": 1
+   },
+   "egenskaper": [
+    {
+     "id": "montage",
+     "namn": "Montage och underlag"
+    },
+    {
+     "id": "ip",
+     "namn": "IP-klass"
+    },
+    {
+     "id": "matt",
+     "namn": "Mått B×H×D, mm"
+    },
+    {
+     "id": "vikt",
+     "namn": "Vikt, kg"
+    },
+    {
+     "id": "kapacitet",
+     "namn": "Kapacitet, kWh"
+    },
+    {
+     "id": "kylning",
+     "namn": "Kylning och ventilation"
+    },
+    {
+     "id": "miljo",
+     "namn": "Miljö (inne eller ute, temperatur)"
+    },
+    {
+     "id": "kabel",
+     "namn": "Kabelanslutningar och plats för dem"
+    },
+    {
+     "id": "kanalisation",
+     "namn": "Kanalisation till batterilagret"
+    },
+    {
+     "id": "kalla",
+     "namn": "Källa"
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -4.9,
+     -0.85,
+     9.8,
+     1.7
+    ],
+    [
+     "l",
+     -4.9,
+     0.55,
+     4.9,
+     0.55
+    ],
+    [
+     "t",
+     -1.2,
+     -0.35,
+     1.0,
+     "BAT"
+    ]
+   ]
+  },
+  {
+   "id": "central",
+   "bip": "AC201",
+   "namn": "Elcentral",
+   "kategori": "fordelning",
+   "tangent": "8",
+   "lager": "E-CENTRAL",
+   "grupptext": false,
+   "matning_ring": [
+    0,
+    -2.35,
+    1.1
+   ],
+   "egenskaper": [
+    {
+     "id": "beteckning",
+     "namn": "Beteckning i enlinjeschemat (t.ex. A1)"
+    },
+    {
+     "id": "bilaga",
+     "namn": "Bilaga nr"
+    },
+    {
+     "id": "huvudsakring",
+     "namn": "Huvudsäkring, A"
+    },
+    {
+     "id": "matning",
+     "namn": "Matande kabel (t.ex. 4x50/25)"
+    },
+    {
+     "id": "matning_sakring",
+     "namn": "Säkring för matande kabel (t.ex. 250 A)"
+    },
+    {
+     "id": "matning_langd_m",
+     "namn": "Matande kabelns längd, m"
+    },
+    {
+     "id": "belastning",
+     "namn": "Förbrukare i belastningsuppskattningen (namnet på raden, t.ex. Befintlig byggnad)"
+    },
+    {
+     "id": "belastning_a",
+     "namn": "Ström som matande kabel valdes för, A"
+    },
+    {
+     "id": "ik",
+     "namn": "Max kortslutningsström (t.ex. 25 kA)"
+    },
+    {
+     "id": "kapsling",
+     "namn": "Skyddsform / kapslingsklass (t.ex. IP21)"
+    },
+    {
+     "id": "vaning",
+     "namn": "Våning i huvudledningsschemat (t.ex. PLAN 2)"
+    },
+    {
+     "id": "kraftslag",
+     "namn": "Kraftslag i huvudledningsschemat",
+     "val": [
+      "ÖL",
+      "VL",
+      "MVL"
+     ]
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -4,
+     -1.25,
+     8,
+     2.5
+    ],
+    [
+     "c",
+     0,
+     -2.35,
+     1.1
+    ],
+    [
+     "l",
+     1.1,
+     -2.35,
+     5.6,
+     -2.35
+    ],
+    [
+     "l",
+     3.2,
+     -2.35,
+     3.2,
+     -3.85
+    ],
+    [
+     "l",
+     4.3,
+     -2.35,
+     4.3,
+     -3.85
+    ],
+    [
+     "l",
+     5.4,
+     -2.35,
+     5.4,
+     -3.85
+    ]
+   ]
+  },
+  {
+   "id": "markfordelare",
+   "namn": "Nedgrävd fördelare",
+   "kategori": "fordelning",
+   "lager": "E-CENTRAL",
+   "grupptext": false,
+   "ogranskad": true,
+   "anm": "Nedgrävd fördelare. Ramen ritas i verkligt mått 1 238 × 1 288 mm; GIFAS CAMPETTO XXL har lock 1 010 × 1 060 mm och monteringsdjup 760 mm (katalog 02 s. 20). Djupet syns inte i planen. Fabrikat och storlek är inte valda, och innehållets plats i lådan är inte kontrollerad: katalogen anger inga inre mått. Ingen BIP-kod är vald (id-prefixet blir MARKFORDELARE). Egen enkel geometri, ogranskad.",
+   "fotavtryck": {
+    "bredd": 1238,
+    "djup": 1288,
+    "text": "FÖRDELARE",
+    "fram": 1
+   },
+   "geom": [
+    [
+     "r",
+     -3,
+     -3,
+     6,
+     6
+    ],
+    [
+     "l",
+     -3,
+     -3,
+     3,
+     3
+    ],
+    [
+     "l",
+     -3,
+     3,
+     3,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "ucentral",
+   "bip": "AC401",
+   "namn": "Undercentral",
+   "kategori": "fordelning",
+   "lager": "E-CENTRAL",
+   "grupptext": true,
+   "ogranskad": true,
+   "egenskaper": [
+    {
+     "id": "beteckning",
+     "namn": "Beteckning i enlinjeschemat (t.ex. A1)"
+    },
+    {
+     "id": "bilaga",
+     "namn": "Bilaga nr"
+    },
+    {
+     "id": "huvudsakring",
+     "namn": "Huvudsäkring, A"
+    },
+    {
+     "id": "matning",
+     "namn": "Matande kabel (t.ex. 4x50/25)"
+    },
+    {
+     "id": "matning_sakring",
+     "namn": "Säkring för matande kabel (t.ex. 250 A)"
+    },
+    {
+     "id": "matning_langd_m",
+     "namn": "Matande kabelns längd, m"
+    },
+    {
+     "id": "belastning",
+     "namn": "Förbrukare i belastningsuppskattningen (namnet på raden, t.ex. Befintlig byggnad)"
+    },
+    {
+     "id": "belastning_a",
+     "namn": "Ström som matande kabel valdes för, A"
+    },
+    {
+     "id": "ik",
+     "namn": "Max kortslutningsström (t.ex. 25 kA)"
+    },
+    {
+     "id": "kapsling",
+     "namn": "Skyddsform / kapslingsklass (t.ex. IP21)"
+    },
+    {
+     "id": "vaning",
+     "namn": "Våning i huvudledningsschemat (t.ex. PLAN 2)"
+    },
+    {
+     "id": "kraftslag",
+     "namn": "Kraftslag i huvudledningsschemat",
+     "val": [
+      "ÖL",
+      "VL",
+      "MVL"
+     ]
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -2,
+     -3,
+     4,
+     6
+    ],
+    [
+     "l",
+     -2,
+     -3,
+     2,
+     3
+    ],
+    [
+     "t",
+     2.8,
+     -0.8,
+     1.6,
+     "UC"
+    ]
+   ]
+  },
+  {
+   "id": "matarskap",
+   "bip": "AD301",
+   "namn": "Mätarskåp",
+   "kategori": "fordelning",
+   "lager": "E-CENTRAL",
+   "grupptext": true,
+   "ogranskad": true,
+   "egenskaper": [
+    {
+     "id": "vaning",
+     "namn": "Våning i huvudledningsschemat (t.ex. PLAN 2)"
+    },
+    {
+     "id": "kraftslag",
+     "namn": "Kraftslag i huvudledningsschemat",
+     "val": [
+      "ÖL",
+      "VL",
+      "MVL"
+     ]
+    }
+   ],
+   "geom": [
+    [
+     "r",
+     -2.5,
+     -3,
+     5,
+     6
+    ],
+    [
+     "t",
+     -1.4,
+     -0.7,
+     1.5,
+     "MÄT"
+    ]
+   ]
+  },
+  {
+   "id": "stallverk",
+   "bip": "AB301",
+   "namn": "Ställverk",
+   "kategori": "fordelning",
+   "lager": "E-CENTRAL",
+   "grupptext": false,
+   "ogranskad": true,
+   "egenskaper": [
+    {
+     "id": "beteckning",
+     "namn": "Beteckning i enlinjeschemat (t.ex. A1)"
+    },
+    {
+     "id": "bilaga",
+     "namn": "Bilaga nr"
+    },
+    {
+     "id": "huvudsakring",
+     "namn": "Huvudsäkring, A"
+    },
+    {
+     "id": "matning",
+     "namn": "Matande kabel (t.ex. 4x50/25)"
+    },
+    {
+     "id": "matning_sakring",
+     "namn": "Säkring för matande kabel (t.ex. 250 A)"
+    },
+    {
+     "id": "matning_langd_m",
+     "namn": "Matande kabelns längd, m"
+    },
+    {
+     "id": "ik",
+     "namn": "Max kortslutningsström (t.ex. 25 kA)"
+    },
+    {
+     "id": "kapsling",
+     "namn": "Skyddsform / kapslingsklass (t.ex. IP21)"
+    },
+    {
+     "id": "vaning",
+     "namn": "Våning i huvudledningsschemat (t.ex. PLAN 2)"
+    },
+    {
+     "id": "kraftslag",
+     "namn": "Kraftslag i huvudledningsschemat",
+     "val": [
+      "ÖL",
+      "VL",
+      "MVL"
+     ]
+    }
+   ],
+   "anm": "Ritas i verklig storlek (sektionernas bredd, summerad, gånger djupet) ur meta.stallverk när där finns sektioner. Annars, och i teckenförklaringen, denna lilla symbol.",
+   "geom": [
+    [
+     "r",
+     -3,
+     -1.5,
+     6,
+     3
+    ],
+    [
+     "l",
+     -1,
+     -1.5,
+     -1,
+     1.5
+    ],
+    [
+     "l",
+     1,
+     -1.5,
+     1,
+     1.5
+    ],
+    [
+     "t",
+     -2.5,
+     -0.45,
+     1.2,
+     "STV"
+    ]
+   ]
+  },
+  {
+   "id": "vaning_upp",
+   "namn": "Ledning uppåt till annat våningsplan",
+   "bip": null,
+   "id_prefix": "VK",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": false,
+   "utan_id": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     1.3
+    ],
+    [
+     "l",
+     0,
+     0,
+     6.06,
+     3.5
+    ],
+    [
+     "pf",
+     6.06,
+     3.5,
+     4.18,
+     3.16,
+     4.83,
+     2.04
+    ],
+    [
+     "pf",
+     4.5,
+     2.6,
+     2.62,
+     2.26,
+     3.27,
+     1.14
+    ]
+   ],
+   "ogranskad": true,
+   "anslutning": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "vaning_ned",
+   "namn": "Ledning nedåt till annat våningsplan",
+   "bip": null,
+   "id_prefix": "VK",
+   "kategori": "kraft",
+   "lager": "E-KRAFT",
+   "grupptext": false,
+   "utan_id": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     1.3
+    ],
+    [
+     "l",
+     0,
+     0,
+     6.06,
+     -3.5
+    ],
+    [
+     "pf",
+     6.06,
+     -3.5,
+     4.83,
+     -2.04,
+     4.18,
+     -3.16
+    ]
+   ],
+   "ogranskad": true,
+   "anslutning": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "dosa",
+   "bip": "UC101",
+   "namn": "Kopplingsdosa",
+   "kategori": "fordelning",
+   "lager": "E-CENTRAL",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "datauttag",
+   "bip": "B3X101",
+   "namn": "Datauttag",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "geom": [
+    [
+     "l",
+     -1.6,
+     0.6,
+     -1.6,
+     -0.6
+    ],
+    [
+     "l",
+     -1.6,
+     -0.6,
+     1.6,
+     -0.6
+    ],
+    [
+     "l",
+     1.6,
+     -0.6,
+     1.6,
+     0.6
+    ]
+   ],
+   "anslutning": [
+    0,
+    -0.6
+   ]
+  },
+  {
+   "id": "datauttag_tak",
+   "bip": "B3X101",
+   "namn": "Datauttag, monteras i tak",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "l",
+     -1.6,
+     0.6,
+     -1.6,
+     -0.6
+    ],
+    [
+     "l",
+     -1.6,
+     -0.6,
+     1.6,
+     -0.6
+    ],
+    [
+     "l",
+     1.6,
+     -0.6,
+     1.6,
+     0.6
+    ],
+    [
+     "t",
+     -4.6,
+     -0.7,
+     2.2,
+     "T"
+    ]
+   ],
+   "anslutning": [
+    0,
+    -0.6
+   ]
+  },
+  {
+   "id": "modbus_imd",
+   "bip": null,
+   "id_prefix": "MB",
+   "namn": "Apparatdosa infälld, IMD",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "geom": [
+    [
+     "cf",
+     0,
+     0,
+     1.0
+    ]
+   ],
+   "anslutning": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "matare_el_imd",
+   "bip": null,
+   "id_prefix": "EM",
+   "namn": "Elmätare IMD, i elcentralen",
+   "text_upratt": true,
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.5
+    ],
+    [
+     "t",
+     -0.85,
+     -0.5,
+     1.2,
+     "EL"
+    ]
+   ],
+   "anslutning": [
+    0,
+    -1.5
+   ]
+  },
+  {
+   "id": "tempgivare_imd",
+   "bip": null,
+   "id_prefix": "TG",
+   "namn": "Temperaturgivare IMD",
+   "text_vrids_helt": true,
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.9,
+     "T"
+    ]
+   ],
+   "anslutning": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "id": "matare_vv_imd",
+   "bip": null,
+   "id_prefix": "VM",
+   "namn": "Varmvattenmätare IMD",
+   "text_upratt": true,
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.8
+    ],
+    [
+     "t",
+     -1.05,
+     -0.55,
+     1.3,
+     "VV"
+    ]
+   ],
+   "anslutning": [
+    0,
+    -1.8
+   ]
+  },
+  {
+   "id": "tomdosa",
+   "ring": 0.8,
+   "bip": null,
+   "id_prefix": "TD",
+   "namn": "Tom dosa",
+   "kategori": "kanalisation",
+   "lager": "E-KANAL",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     0.8
+    ]
+   ],
+   "anslutning": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "telestativ",
+   "bip": "KK",
+   "id_sep": "",
+   "namn": "Datastativ",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "geom": [
+    [
+     "r",
+     -2,
+     -2,
+     4,
+     4
+    ],
+    [
+     "l",
+     -2,
+     -2,
+     2,
+     2
+    ],
+    [
+     "l",
+     -2,
+     2,
+     2,
+     -2
+    ],
+    [
+     "c",
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "gateway",
+   "bip": null,
+   "id_prefix": "GW",
+   "namn": "Gateway",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "boll_ersatter_forklaring": true,
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -2.0,
+     7.0,
+     4.0
+    ],
+    [
+     "t",
+     -1.7,
+     -0.7,
+     1.4,
+     "GW"
+    ]
+   ]
+  },
+  {
+   "id": "insamlingsenhet_imd",
+   "bip": null,
+   "id_prefix": "HE",
+   "namn": "Insamlingsenhet IMD (huvudenhet)",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "boll_ersatter_forklaring": true,
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -2.0,
+     7.0,
+     4.0
+    ],
+    [
+     "t",
+     -2.0,
+     -0.7,
+     1.4,
+     "IMD"
+    ]
+   ]
+  },
+  {
+   "id": "wifi",
+   "namn": "WiFi-accesspunkt",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.8
+    ],
+    [
+     "t",
+     -1.0,
+     -0.55,
+     1.2,
+     "AP"
+    ]
+   ]
+  },
+  {
+   "id": "kamera",
+   "bip": "F3B101",
+   "namn": "Kamera",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.6,
+     -1,
+     3.2,
+     2
+    ],
+    [
+     "l",
+     1.6,
+     -1,
+     2.6,
+     -1.8
+    ],
+    [
+     "l",
+     1.6,
+     1,
+     2.6,
+     1.8
+    ],
+    [
+     "l",
+     2.6,
+     -1.8,
+     2.6,
+     1.8
+    ]
+   ]
+  },
+  {
+   "id": "hogtalare",
+   "bip": "F1P201",
+   "namn": "Högtalare",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1,
+     -1,
+     2,
+     2
+    ],
+    [
+     "l",
+     1,
+     -1,
+     2.4,
+     -2
+    ],
+    [
+     "l",
+     1,
+     1,
+     2.4,
+     2
+    ],
+    [
+     "l",
+     2.4,
+     -2,
+     2.4,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "tv",
+   "bip": "F3P101",
+   "namn": "Skärm / TV",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -2,
+     -1.2,
+     4,
+     2.4
+    ],
+    [
+     "t",
+     -1.1,
+     -0.5,
+     1.1,
+     "TV"
+    ]
+   ]
+  },
+  {
+   "id": "nodsignal_lampa",
+   "bip": null,
+   "id_prefix": "NS",
+   "namn": "Nödsignal: rumslampa med summer",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.9,
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "nodsignal_aterstall",
+   "bip": null,
+   "id_prefix": "NS",
+   "namn": "Nödsignal: återställningsapparat",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.9,
+     "2"
+    ]
+   ]
+  },
+  {
+   "id": "nodsignal_knapp",
+   "bip": null,
+   "id_prefix": "NS",
+   "namn": "Nödsignal: anropsknapp",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.9,
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "nodsignal_parontryck",
+   "bip": null,
+   "id_prefix": "NS",
+   "namn": "Nödsignal: anrop med pärontryck",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -1.5,
+     -1.5,
+     3,
+     3
+    ],
+    [
+     "t",
+     -0.55,
+     -0.7,
+     1.9,
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "belysningsmast",
+   "bip": "UJ201",
+   "namn": "Belysningsmast",
+   "kategori": "kanalisation",
+   "lager": "E-KANAL",
+   "grupptext": false,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     2
+    ],
+    [
+     "l",
+     -1.41,
+     -1.41,
+     1.41,
+     1.41
+    ],
+    [
+     "l",
+     -1.41,
+     1.41,
+     1.41,
+     -1.41
+    ]
+   ]
+  },
+  {
+   "id": "ljussignal",
+   "etikettlage": "ovan",
+   "bip": null,
+   "id_prefix": "SL",
+   "namn": "Ljussignal, röd",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "geom": [
+    [
+     "c",
+     0,
+     0,
+     1.4
+    ],
+    [
+     "l",
+     -0.99,
+     -0.99,
+     0.99,
+     0.99
+    ],
+    [
+     "l",
+     -0.99,
+     0.99,
+     0.99,
+     -0.99
+    ]
+   ]
+  },
+  {
+   "id": "drivdon",
+   "bip": null,
+   "id_prefix": "DD",
+   "namn": "Drivdon för LED-list",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "ring": [
+    2.75,
+    1.65
+   ],
+   "geom": [
+    [
+     "c",
+     -1.1,
+     0,
+     1.6
+    ],
+    [
+     "c",
+     1.1,
+     0,
+     1.6
+    ]
+   ]
+  },
+  {
+   "id": "daliaktor",
+   "bip": null,
+   "id_prefix": "DAL",
+   "namn": "DALI-styrenhet",
+   "kategori": "belysning",
+   "lager": "E-BELYSNING",
+   "grupptext": true,
+   "ogranskad": true,
+   "ring": [
+    3.55,
+    2.05
+   ],
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -2.0,
+     7.0,
+     4.0
+    ],
+    [
+     "t",
+     -1.7,
+     -0.7,
+     1.4,
+     "DALI"
+    ]
+   ]
+  }
+ ]
+}

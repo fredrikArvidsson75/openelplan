@@ -1,0 +1,12 @@
+# Krävs
+# 2.x drar med sig tilläggspaket vars licenser inte är genomgångna
+PyMuPDF>=1.27,<2
+
+# Valfritt: installera det du behöver
+# ifcopenshell      IFC-visare och IFC-modell
+# numpy             ljus- och nödljusberäkning
+# openpyxl          effektsammanställning till Excel
+# pyradiance        reflexer i ljusberäkningen
+# lxml, python-docx  handlingsförteckning i Word
+# shapely, ezdxf     export till DIALux (STF) och DXF-arbete
+# pillow, pywinauto  styrning av DIALux (bara Windows)

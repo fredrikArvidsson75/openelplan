@@ -1,0 +1,492 @@
+{
+ "_om": "Upphovspersonens egna regler. Punkter som bygger på standarder eller kunders anvisningar ingår inte.",
+ "version": 1,
+ "statusforklaring": {
+  "last": "texten är läst i källan i den utgåva som anges",
+  "forebild": "egen text att utgå från, pröva den i ditt projekt",
+  "parameter": "inget krav, ett eget val som går att ändra",
+  "ingen_kalla": "ingen regel funnen i det som hittills lästs; frågan är öppen",
+  "bindande_kontrolleras": "BBR är bindande och går före standarden vid strängare krav; aktuell BBR-version är inte kontrollerad",
+  "avslagen": "projektets krav.json avslår regeln (beslutet står där, med datum); generatorn lägger ingenting enligt den. Statusen sätts i projektet, aldrig i den här filen, som alla projekt delar",
+  "kundkrav": "beställarens handling anger kravet (handling, sida och avsnitt i projektets krav.json); regelns text och källa är ersatta i det projektet. Sätts bara över status forebild, parameter och ingen_kalla, aldrig över en bindande regel"
+ },
+ "kallor": {},
+ "regler": [
+  {
+   "id": "NOD-UTGANG",
+   "amne": "nödbelysning",
+   "text": "Nödbelysning ska finnas vid varje utrymningsutgång. 'Vid' är inom 2 m horisontellt.",
+   "kalla": "EN1838 kl. 4.2 a) och noten under 4.2",
+   "inom_mm": 2000,
+   "status": "last",
+   "bindande": "bindande_kontrolleras",
+   "symbol": "nodbel"
+  },
+  {
+   "id": "NOD-UTOMHUS",
+   "amne": "nödbelysning",
+   "text": "Nödbelysning ska finnas utanför byggnaden vid varje slutlig utrymningsutgång och till en säker plats.",
+   "kalla": "EN1838 kl. 4.2 f)",
+   "status": "last",
+   "bindande": "bindande_kontrolleras",
+   "symbol": "nodbel"
+  },
+  {
+   "id": "NOD-OPPEN-YTA",
+   "amne": "nödbelysning",
+   "text": "Öppen yta (antipanik): ytor över 60 m2 ska riskbedömas för belysning av öppen yta. Där den ska finnas: minst 0,5 lx horisontellt på golvet i kärnytan (0,5 m kant undantagen), Ud inte sämre än 1:40, brinntid minst 1 h, 50 % inom 5 s och full nivå inom 60 s. Går en utrymningsväg genom ytan utan att vara tydligt markerad ska den kortaste uppenbara vägen, minst 2 m bred, ha minst 1 lx.",
+   "kalla": "EN1838 kl. 5.2.1, 5.2.2, 5.2.5, 5.2.6",
+   "troskel_m2": 60,
+   "lx_golv_min": 0.5,
+   "ud_min": "1:40",
+   "status": "last",
+   "bindande": "bindande_kontrolleras",
+   "symbol": "nodbel"
+  },
+  {
+   "id": "NOD-VAG",
+   "amne": "nödbelysning",
+   "text": "Utrymningsväg: minst 1 lx på golvet (0,5 m kant undantagen på vägar bredare än 2 m), Ud inte sämre än 1:40, belysning från två eller fler armaturer, så att en armatur som faller bort inte lämnar vägen mörk.",
+   "kalla": "EN1838 kl. 5.1.1, 5.1.2, 5.1.8",
+   "status": "last",
+   "bindande": "bindande_kontrolleras",
+   "anm": "Utrymningsvägarnas sträckning är inte angiven i underlaget (ingen brandskyddsritning). Generatorn lägger inga vägbelysningsarmaturer."
+  },
+  {
+   "id": "NOD-SKYLT",
+   "amne": "utrymningsskyltar",
+   "text": "En skylt som visar utrymningsutgång eller utrymningsväg ska vara synlig i alla punkter längs vägen. Synavstånd l = z x h, där h är skyltens höjd och z är 200 för invändigt belysta skyltar och 100 för utvändigt belysta. Skyltar bör sitta 2-3 m över golv, mätt till skyltens underkant. Skyltar ska vara belysta (invändigt eller utvändigt).",
+   "kalla": "EN1838 kl. 6.1, 6.3.1, 6.4",
+   "status": "last",
+   "bindande": "bindande_kontrolleras",
+   "symbol": "skylt",
+   "anm": "Generatorn lägger en skylt vid varje utgång. Att skylten syns från alla punkter i hallen är inte kontrollerat; lackboxen skymmer."
+  },
+  {
+   "id": "NOD-RISKYTA",
+   "amne": "nödbelysning",
+   "text": "Riskyta (högriskarbetsplats): minst 10 % av erforderlig underhållen belysningsstyrka för uppgiften och minst 15 lx; full nivå permanent eller inom 0,5 s; brinntid så länge risken finns, fastställd av arbetsgivaren.",
+   "kalla": "EN1838 kl. 5.3.2, 5.3.6, 5.3.7",
+   "status": "last",
+   "anm": "Lackboxen kan vara en riskyta. Det avgörs av riskbedömning som inte finns i underlaget. Inget placeras i lackboxen. Marginalen runt den är okänd och satt till 0 (parametern lackbox_marginal_mm), så objekt kan ligga tätt intill boxen; minsta avstånd redovisas i varje körning."
+  },
+  {
+   "id": "NOD-ELRUM",
+   "amne": "nödbelysning",
+   "text": "Nödbelysning ska finnas i ställverks-, kontroll- och elrum och intill huvudcentral för belysning: minst 0,5 lx på golvet och minst 5 lx i synuppgiftens plan på huvudcentralen.",
+   "kalla": "EN1838 kl. 5.4.3",
+   "status": "last",
+   "anm": "Elcentralens placering är inte känd. Inget placeras."
+  },
+  {
+   "id": "NOD-VERKAN",
+   "amne": "nödbelysning",
+   "text": "Efter bortfall av normal belysning ska nödbelysningen nå 50 % av erforderlig nivå inom 5 s och full nivå inom 60 s; brinntid minst 1 h.",
+   "kalla": "EN1838 kl. 5.1.5, 5.1.6, 6.3.6, 6.3.7",
+   "status": "last",
+   "anm": "Krav på produkten och systemet, inte på placeringen. Går till armaturförteckningen."
+  },
+  {
+   "id": "UTTAG-DORR",
+   "amne": "uttag",
+   "text": "Uttag monteras i kombination med strömställare.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "forebild",
+   "symbol": "uttag_dubbel"
+  },
+  {
+   "id": "UTTAG-VAGG",
+   "amne": "uttag",
+   "text": "Antal och avstånd för uttag längs väggar: SS 437 01 02 7.1.2 anger antal för standardens huvudområde (se ALLA-UTT-1 i rumschecklistor.json). För industri- och lagerlokaler finns ingen skriftlig regel i SS 437 avsnitt 7 (sökt på lager, industri, verkstad och 20 m), e-boken Installationskonsultens uppdrag El (sökt på 20 m och uttag). Avståndet beror på användningen: upphovspersonen 2026-11-20 anger lager högst 1 uttag per 20 m och arbetsstationer tätare (hans erfarenhet, inget värde satt för arbetsstationer). Generatorn lägger uttag med ett avstånd som är en parameter.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "parameter",
+   "symbol": "uttag_dubbel",
+   "anm": "Industrilokal med bussar: behov av 3-fasuttag och tryckluft är inte känt. Inga 3-fasuttag läggs."
+  },
+  {
+   "id": "STYR-DORR",
+   "amne": "belysningsstyrning",
+   "text": "Strömställare vid dörr. byråns förebild för teknikrum, elrum, fläktrum, apparatrum, hissmaskinrum och vindsutrymmen. Styrtyp 1 i TB:s typlista: Strömställare.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "forebild",
+   "symbol": "brytare"
+  },
+  {
+   "id": "STYR-UTE",
+   "amne": "belysningsstyrning",
+   "text": "Ytterbelysning styrs via gemensam automatik med astronomiskt tidur och Hand-0-Auto-omkopplare i elcentral, en per kanal.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "forebild",
+   "anm": "Placeras i elcentral; ingen symbol i planen."
+  },
+  {
+   "id": "LJUS-INNE",
+   "amne": "belysning inne",
+   "text": "Allmänbelysning i hallen utanför lackboxen. Nivå, armatur och avstånd är inte fastställda.",
+   "kalla": "EN12464-1 tabell 32, se belysningsnivaer nedan; avstånd saknar källa",
+   "status": "parameter",
+   "symbol": "armlin"
+  },
+  {
+   "id": "KANAL-STEGE",
+   "amne": "kanalisation",
+   "text": "Kabelstege längs hallens väggar och en stege på tvären i hallen, vänster till höger. Höjd enligt upphovspersonen: över portarna och högst cirka 1 m under tak. Höjden i mm är inte fastställd: portens överhöjd (rulle, skena, motor) är okänd.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "parameter",
+   "symbol": "kabelstege"
+  },
+  {
+   "id": "ARM-RANNA",
+   "amne": "kanalisation",
+   "text": "Armaturränna i taket för allmänbelysningen: en rak ränna per rad av armaturer, i armaturernas längdriktning (portarnas körriktning), från den yttersta armaturen i raden till den andra yttersta, med ett utstick åt vardera hållet. Rännan följer armaturernas läge och går därför aldrig in i lackboxen. En rad som fortsätter förbi lackboxen genom flera fria golvytor är en ränna i hela sin längd, inte en per yta; ligger lackboxen i vägen för raden blir det två rännor. För att raderna ska kunna hänga ihop läggs kolumnerna i de smala ytorna längs lackboxen i linje med kolumnerna i den bredare ytan de gränsar mot.",
+   "kalla": "upphovspersonens erfarenhet",
+   "status": "parameter",
+   "symbol": "armranna"
+  }
+ ],
+ "belysningsnivaer": {
+  "_om": "Se gällande standard.",
+  "kandidater": [
+   {
+    "ref": "32.11",
+    "benamning": "Fordonsservice (allmän), reparation och provning",
+    "em_lx_erforderlig": 500,
+    "em_lx_anpassad": 750,
+    "uo": 0.6,
+    "ra": 80,
+    "rugl": 22,
+    "em_z_lx": 100,
+    "em_vagg_lx": 50,
+    "em_tak_lx": 30,
+    "specifikt": "Beakta lokaliserad belysning.",
+    "kalla": "EN12464-1 tabell 32, rad 32.11",
+    "passar_for": "hallen utanför lackboxen om arbetet där är fordonsservice; om bussarna bara står uppställda kan en annan rad passa bättre"
+   },
+   {
+    "ref": "12.1",
+    "benamning": "Se SS-EN 12464-1 tabell 12, rad 12.1",
+    "em_lx_erforderlig": 100,
+    "em_lx_anpassad": 150,
+    "uo": 0.4,
+    "ra": 80,
+    "rugl": 25,
+    "em_z_lx": 50,
+    "em_vagg_lx": 50,
+    "em_tak_lx": 30,
+    "specifikt": "Se SS-EN 12464-1 tabell 12, rad 12.1 (sidbild PDF s. 42 kontrollerad). Tabellen hänvisar till tabell 13 för materialadministration och lager..",
+    "kalla": "EN12464-1 tabell 12, rad 12.1",
+    "passar_for": "förrådsrum; för materialadministration och lager hänvisar standarden till tabell 13 (raderna nedan)"
+   },
+   {
+    "ref": "13.1",
+    "benamning": "Urlastnings-/lastningsområde",
+    "em_lx_erforderlig": 200,
+    "em_lx_anpassad": 300,
+    "uo": 0.4,
+    "ra": 80,
+    "rugl": 25,
+    "em_z_lx": 50,
+    "em_vagg_lx": 50,
+    "em_tak_lx": 30,
+    "specifikt": "Se SS-EN 12464-1 tabell 13, rad 13.1 (sidbild PDF s. 43 kontrollerad).",
+    "kalla": "EN12464-1 tabell 13, rad 13.1",
+    "passar_for": "ytor för urlastning och lastning"
+   },
+   {
+    "ref": "13.4",
+    "benamning": "Öppen lagring av varor",
+    "em_lx_erforderlig": 200,
+    "em_lx_anpassad": 300,
+    "uo": 0.4,
+    "ra": 80,
+    "rugl": 25,
+    "em_z_lx": 50,
+    "em_vagg_lx": 50,
+    "em_tak_lx": 30,
+    "specifikt": "",
+    "kalla": "EN12464-1 tabell 13, rad 13.4",
+    "passar_for": "öppna lagerytor"
+   },
+   {
+    "ref": "13.5",
+    "benamning": "Hyllfackslagring, pallställslagring – golv",
+    "em_lx_erforderlig": 150,
+    "em_lx_anpassad": 200,
+    "uo": 0.5,
+    "ra": 80,
+    "rugl": 25,
+    "em_tak_lx": 30,
+    "specifikt": "Se SS-EN 12464-1 tabell 13, rad 13.5 (sidbild PDF s. 43 kontrollerad; tomma och streckade fält i tabellen är null).",
+    "kalla": "EN12464-1 tabell 13, rad 13.5",
+    "passar_for": "gångar mellan hyllor och pallställ"
+   },
+   {
+    "ref": "13.7",
+    "benamning": "Central lagerkorridor (intensiv trafik)",
+    "em_lx_erforderlig": 300,
+    "em_lx_anpassad": 500,
+    "uo": 0.6,
+    "ra": 80,
+    "rugl": 25,
+    "em_z_lx": 100,
+    "em_vagg_lx": 100,
+    "em_tak_lx": 30,
+    "specifikt": "",
+    "kalla": "EN12464-1 tabell 13, rad 13.7",
+    "passar_for": "huvudgång genom lager med intensiv trafik"
+   },
+   {
+    "ref": "11.1",
+    "benamning": "Se SS-EN 12464-1 tabell 11, rad 11.1",
+    "em_lx_erforderlig": 200,
+    "em_lx_anpassad": 300,
+    "uo": 0.4,
+    "ra": 80,
+    "rugl": 25,
+    "em_z_lx": 50,
+    "em_vagg_lx": 50,
+    "em_tak_lx": 30,
+    "specifikt": "",
+    "kalla": "EN12464-1 tabell 11, rad 11.1",
+    "passar_for": "elrum med huvudcentral och ställverk (ett tidigare projekt, elrummet); föreslagen av CC 2026-12-07 efter upphovspersonens fråga om luxkrav för teknikrum, inte vald"
+   }
+  ],
+  "inne_i_lackbox": {
+   "_om": "Utanför generatorns omfattning. Ur samma tabell, för vetskap: 32.5 lackering, sprutmålningsrum och poleringsrum 750 lx erforderlig / 1 000 anpassad; 32.6 lackering, kontroll 1 000 / 1 500. Lackboxen levereras med egen belysning av lackanläggningens leverantör.",
+   "kalla": "EN12464-1 tabell 32, rad 32.5 och 32.6 (sidbild PDF s. 62)"
+  },
+  "utomhus": {
+   "status": "ingen_kalla",
+   "anm": "SS-EN 12464-2:2024 är inte läst."
+  }
+ },
+ "rumstyper": {
+  "_om": "Nycklat på klasskod (CC004_001_001_Utrymme). Bara det som har källa. Nivåer för kök, toalett, korridor m.fl. ur tabell 36-37 i SS-EN 12464-1 är inte kontrollerade mot sidbild och står därför inte här.",
+  "VERK": {
+   "namn": "Verkstad / hall",
+   "styrning": [
+    "STYR-DORR"
+   ],
+   "nod": [
+    "NOD-UTGANG",
+    "NOD-UTOMHUS",
+    "NOD-OPPEN-YTA",
+    "NOD-SKYLT"
+   ],
+   "uttag": [
+    "UTTAG-DORR",
+    "UTTAG-VAGG"
+   ],
+   "ljus": [
+    "LJUS-INNE",
+    "LJUS-UTE"
+   ]
+  },
+  "HALL": {
+   "namn": "Hall (entré, kapprum, passage, trapphus)",
+   "styrning": [
+    {
+     "text": "Närvarostyrning med reglering mellan ljusnivåer: vid närvaro tänder belysningen till inställbar nivå, efter cirka 5 min utan närvaro regleras den ned till cirka 10 %, och släcks efter ytterligare cirka 20 min.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ]
+  },
+  "KORR": {
+   "namn": "Korridor",
+   "styrning": [
+    {
+     "text": "Närvarodetektering, nedsläckning i två steg: efter 15 min utan närvaro regleras belysningen till cirka 10 % och släcks efter ytterligare 15 min.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ]
+  },
+  "KONT": {
+   "namn": "Kontor",
+   "styrning": [
+    {
+     "text": "Närvarostyrning. Pendlad armatur vid arbetsplats med separat ljusreglering. Kompletterande infällda armaturer ljusregleras med tryckknapp vid dörr.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ]
+  },
+  "WC": {
+   "namn": "Toalett",
+   "styrning": [
+    {
+     "text": "Närvarostyrning. I förskolor: inbyggd närvarodetektor, efterlystid 15 min; där närvarodetektering beskrivs ska PIR-detektorer användas.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ],
+   "nod": [
+    {
+     "text": "Toalett och omklädningsrum över 8 m2 golvarea ska ha belysning av öppen yta. Förrum ska ha nödbelysning på utrymningsvägsnivå. I tillgängliga toaletter minst 1 lx på golvet från en eller flera armaturer.",
+     "kalla": "EN1838 kl. 5.4.1",
+     "status": "last"
+    }
+   ]
+  },
+  "FRD": {
+   "namn": "Förråd, städ, data",
+   "styrning": [
+    {
+     "text": "Styrning via i armaturen inbyggd närvarosensor (PIR).",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ]
+  },
+  "ELC": {
+   "namn": "Elcentral, teknikrum, fläktrum, apparatrum",
+   "styrning": [
+    {
+     "text": "Strömställare vid dörr. Belysning i apparatskåp matas via allmänbelysning i rummet.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ],
+   "nod": [
+    {
+     "text": "Minst 0,5 lx på golvet och minst 5 lx på huvudcentralen.",
+     "kalla": "EN1838 kl. 5.4.3",
+     "status": "last"
+    }
+   ]
+  },
+  "KÖK": {
+   "namn": "Kök",
+   "styrning": [
+    {
+     "text": "Serveringskök: strömbrytare vid dörr.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ],
+   "ljus": [
+    {
+     "text": "Lokaler för matberedning och diskrum 500 lx, frysrum 300 lx (halkrisk), kylrum 200 lx. Gäller förskolekök i ett tidigare projekt.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "forebild"
+    }
+   ]
+  }
+ },
+ "nodljus": {
+  "_om": "Tal för nödbelysningsberäkningen i nodljus.py (utrymningsväg, platser som ska belysas, skyltar). Varje tal har källa och status; status parameter betyder att ingen källa anger värdet och att CC:s val redovisas i varje rapport. Ett tal ändras här och på inget annat ställe.",
+  "vag_lx_min": {
+   "varde": 1.0,
+   "enhet": "lx",
+   "kalla": "SS-EN 1838:2025 kl. 5.1.1; BFS 2024:7 7 kap. 31 §",
+   "status": "last"
+  },
+  "ud_max": {
+   "varde": 40,
+   "enhet": "Emax/Emin",
+   "kalla": "SS-EN 1838:2025 kl. 5.1.2 (Ud, min/max, inte sämre än 1:40)",
+   "status": "last"
+  },
+  "smal_vag_mm": {
+   "varde": 2000,
+   "enhet": "mm",
+   "kalla": "SS-EN 1838:2025 kl. 5.1.1: vägar som är 2 m eller smalare",
+   "status": "last"
+  },
+  "smal_vag_andel": {
+   "varde": 0.5,
+   "enhet": "andel av bredden",
+   "kalla": "SS-EN 1838:2025 kl. 5.1.1: en fjärdedel av bredden utesluts på var sida, alltså utvärderas mittersta halvan",
+   "status": "last"
+  },
+  "kant_mm": {
+   "varde": 500,
+   "enhet": "mm",
+   "kalla": "SS-EN 1838:2025 kl. 5.1.1: vägar bredare än 2 m, 0,5 m kant utesluts",
+   "status": "last"
+  },
+  "nara_mm": {
+   "varde": 2000,
+   "enhet": "mm",
+   "kalla": "SS-EN 1838:2025 kl. 4.2, noten: «near» är inom 2 m mätt horisontellt",
+   "status": "last"
+  },
+  "elrum_lx_min": {
+   "varde": 0.5,
+   "enhet": "lx",
+   "kalla": "SS-EN 1838:2025 kl. 5.4.3: golvet i ställverks-, kontroll- och elrum",
+   "status": "last",
+   "anm": "5 lx i synuppgiftens plan på huvudcentralen (vertikalt) räknas inte av nodljus.py."
+  },
+  "oppen_yta_lx_min": {
+   "varde": 0.5,
+   "enhet": "lx",
+   "kalla": "SS-EN 1838:2025 kl. 5.2.1",
+   "status": "last"
+  },
+  "trappa_lx_min": {
+   "varde": 5,
+   "enhet": "lx",
+   "kalla": "BFS 2024:7 7 kap. 31 §: gånglinjen i trappor",
+   "status": "last",
+   "anm": "Räknas inte av nodljus.py (kräver trappans geometri)."
+  },
+  "blandning_tabell3": {
+   "kalla": "SS-EN 1838:2025 kl. 5.1.3, tabell 3 (utrymningsväg och öppen yta; zonen 60°-90° från lodlinjen, alla azimutvinklar). Noten: krav för LED-armaturer är under övervägande.",
+   "status": "last",
+   "rader": [
+    {
+     "h_under_mm": 2500,
+     "cd": 500
+    },
+    {
+     "h_under_mm": 3000,
+     "cd": 900
+    },
+    {
+     "h_under_mm": 3500,
+     "cd": 1600
+    },
+    {
+     "h_under_mm": 4000,
+     "cd": 2500
+    },
+    {
+     "h_under_mm": 4500,
+     "cd": 3500
+    },
+    {
+     "h_under_mm": 1000000,
+     "cd": 5000
+    }
+   ]
+  },
+  "skylt_z_invandig": {
+   "varde": 200,
+   "kalla": "SS-EN 1838:2025 kl. 6.4: synavstånd l = z x h",
+   "status": "last"
+  },
+  "skylt_z_utvandig": {
+   "varde": 100,
+   "kalla": "SS-EN 1838:2025 kl. 6.4",
+   "status": "last"
+  },
+  "skylt_hojd_mm": {
+   "varde": [
+    2000,
+    3000
+   ],
+   "enhet": "mm över golv, till skyltens underkant",
+   "kalla": "SS-EN 1838:2025 kl. 6.4 (bör)",
+   "status": "last"
+  },
+  "skylt_luminans_cd_m2": {
+   "varde": 2,
+   "kalla": "SS-EN 1838:2025 kl. 6.3.2: invändigt belyst skylt, minst 2 cd/m2 i nöddrift",
+   "status": "last",
+   "anm": "Kontrolleras inte av nodljus.py; tillverkaren anger ingen luminans."
+  }
+ },
+ "oppna_fragor": []
+}

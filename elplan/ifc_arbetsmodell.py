@@ -1,0 +1,335 @@
+# -*- coding: utf-8 -*-
+"""Arbetsmodell i 3D ur planen: väggarna ur underlaget, föremål som projektet anger och elplanens objekt på sina höjder, som en IFC-fil
+som visaren /modell öppnar. För att se var uttag och apparater hamnar i höjd medan de flyttas i planen. Ingen leveranshandling.
+
+Slås på per uppdrag i elplan_projekt.json:
+    "arbetsmodell": {"takhojd": 3500, "vaning": "Plan 2", "foremal": [{"namn": "Skärm", "x": 0, "y": 0, "b": 340, "d": 80, "z0": 1100, "z1": 1700}],
+                     "utelamna": [[x0, y0, x1, y1]]}
+Servern bygger om filen när den är äldre än placeringen, underlaget, uppdragsfilen eller det här skriptet, varje gång visaren
+hämtar sin fillista.  Placeringen läses bara.
+
+Förenklingar: alla väggar går från golv till takhöjden; apparaternas mått är schabloner; ett väggobjekt flyttas in mot väggen
+som symbolens rotation pekar på (högst SNAPP_MM). Objekt utan höjd i planen tas inte med.
+
+Körning för hand:   python ifc_arbetsmodell.py <elplan_projekt.json>"""
+import firma
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+SLUT = " arbetsmodell el.ifc"
+SNAPP_MM = 600
+VAGG_MAX_MM = 600
+STANDARD_TAKHOJD = 3500
+VAGG_RIKTNING = ((0, -1), (1, 0), (0, 1), (-1, 0))          # samma som _RIKT_VAGG i elplan.py: mot väggen vid rot 0, 90, 180, 270
+
+FARG = {"vagg": (.80, .80, .78, .55), "golv": (.60, .61, .63, 0.0), "foremal": (.18, .20, .24, 0.0),
+        "kraft": (.85, .22, .18, 0.0), "data": (.10, .38, .85, 0.0), "ljus": (.95, .78, .20, 0.0), "ovrigt": (.20, .60, .35, 0.0)}
+
+# typ: (bredd, djup, höjd, färg, montage). montage: "vagg" = höjden är mitten, "tak" = höjden är översidan, "golv" = från golvet upp till höjden
+MATT = {
+    "uttag_dubbel": (160, 40, 80, "kraft", "vagg"), "uttag_horn": (155, 60, 84, "kraft", "vagg"), "uttag3": (130, 90, 130, "kraft", "vagg"),
+    "datauttag": (80, 40, 80, "data", "vagg"), "datauttag_tak": (100, 100, 40, "data", "tak"), "wifi": (200, 200, 50, "data", "tak"),
+    "brytare": (80, 30, 80, "ovrigt", "vagg"), "vaxelbrytare": (80, 30, 80, "ovrigt", "vagg"), "trappbrytare": (80, 30, 80, "ovrigt", "vagg"), "dimmer": (80, 30, 80, "ovrigt", "vagg"),
+    "central": (600, 220, 2000, "ovrigt", "golv"),
+    "armpanel": (600, 600, 50, "ljus", "tak"), "armpanel_ip65": (600, 600, 50, "ljus", "tak"), "armpanel_ip65_dali": (600, 600, 50, "ljus", "tak"), "armpanel_pir": (600, 600, 50, "ljus", "tak"),
+    "armatur": (300, 300, 80, "ljus", "tak"), "armatur_bank": (1180, 75, 46, "ljus", "vagg"), "armatur_kok": (300, 300, 80, "ljus", "tak"), "armatur_hall": (300, 300, 80, "ljus", "tak"), "armatur_wcd": (300, 300, 80, "ljus", "tak"), "armatur_pir": (300, 300, 80, "ljus", "tak"), "armlin": (1175, 100, 80, "ljus", "tak"),
+    "armatur_spegel": (600, 60, 60, "ljus", "vagg"), "armatur_spegel_enkel": (600, 60, 60, "ljus", "vagg"), "lamputtag_vagg": (100, 60, 60, "ljus", "vagg"), "rorutlopp_vagg": (100, 60, 60, "ljus", "vagg"), "nodbel": (200, 200, 50, "ovrigt", "tak"),
+}
+STANDARD_MATT = (100, 60, 100, "ovrigt", "vagg")
+
+
+def vaggytor(bak, utelamna=()):
+    """Underlagets fyllda ytor som är väggar.  En vägg har kantlinjer ritade längs minst en fjärdedel av sin omkrets, en skyltruta har inga."""
+    vag, lod = [], []
+    for fig in bak.get("figurer", []):
+        if fig.get("k") == "vagg":
+            continue
+        p = fig["p"] + (fig["p"][:1] if fig.get("c") else [])
+        for (ax, ay), (bx, by) in zip(p, p[1:]):
+            if abs(ay - by) < 1.5 and abs(ax - bx) > 1:
+                vag.append((ay, min(ax, bx), max(ax, bx)))
+            if abs(ax - bx) < 1.5 and abs(ay - by) > 1:
+                lod.append((ax, min(ay, by), max(ay, by)))
+
+    def tackt(linjer, lage, a, b):
+        slut, summa = a, 0.0
+        for s, t in sorted((max(x0, a), min(x1, b)) for v, x0, x1 in linjer if abs(v - lage) < 3):
+            if t > max(s, slut):
+                summa += t - max(s, slut)
+                slut = t
+        return summa
+
+    ut = []
+    for fig in bak.get("figurer", []):
+        if fig.get("k") != "vagg" or not fig.get("f") or len(fig["p"]) < 3:
+            continue
+        p = [(float(a), float(b)) for a, b in fig["p"]]
+        kanter = list(zip(p, p[1:] + p[:1]))
+        omkrets = sum(math.dist(a, b) for a, b in kanter)
+        area = abs(sum(ax * by - bx * ay for (ax, ay), (bx, by) in kanter)) / 2.0
+        if not omkrets or 2.0 * area / omkrets > VAGG_MAX_MM:
+            continue
+        ritad = sum(tackt(vag, ay, min(ax, bx), max(ax, bx)) if abs(ay - by) < 1.5 else tackt(lod, ax, min(ay, by), max(ay, by))
+                    for (ax, ay), (bx, by) in kanter)
+        if ritad < 0.25 * omkrets:
+            continue
+        mx, my = sum(a for a, _ in p) / len(p), sum(b for _, b in p) / len(p)
+        if any(x0 <= mx <= x1 and y0 <= my <= y1 for x0, y0, x1, y1 in utelamna):
+            continue
+        ut.append(p)
+    return ut
+
+
+def vaggtraff(x, y, riktning, vaggar):
+    """Avståndet från (x, y) längs riktningen till närmaste vägglinje, eller None inom SNAPP_MM. Riktningen är en av de fyra axlarna."""
+    rx, ry = riktning
+    bast = None
+    for p in vaggar:
+        for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]):
+            if rx == 0:                                   # strålen är lodrät i planen: korsa kanter som spänner över x
+                if min(ax, bx) - 1 > x or max(ax, bx) + 1 < x or abs(bx - ax) < 1e-6:
+                    continue
+                s = (ay + (by - ay) * (x - ax) / (bx - ax) - y) * ry
+            else:
+                if min(ay, by) - 1 > y or max(ay, by) + 1 < y or abs(by - ay) < 1e-6:
+                    continue
+                s = (ax + (bx - ax) * (y - ay) / (by - ay) - x) * rx
+            if -50 <= s <= SNAPP_MM and (bast is None or s < bast):
+                bast = s
+    return bast
+
+
+HOJD_FN = None          # main() sätter elplan.hojd_av: egen höjd, kompis, rumstyp, typens standard; samma höjd som på ritningen
+
+
+def hojd(pl, o):
+    if HOJD_FN:
+        h = HOJD_FN(pl, o)
+        return None if h is None else float(h)
+    h = o.get("h")
+    if h is None or h == "":
+        h = ((pl.get("meta") or {}).get("hojder") or {}).get(o.get("typ"))
+    try:
+        return float(h)
+    except (TypeError, ValueError):
+        return None
+
+
+def objektlage(pl, o, vaggar, takhojd):
+    """(x, y, z_under, vridning grader, bredd, djup, höjd, färg) för ett punktobjekt, eller None om det saknar läge eller höjd."""
+    h = hojd(pl, o)
+    if h is None or o.get("x") is None or o.get("y") is None or o.get("dold") or o.get("typ") == "text":
+        return None
+    b, d, hh, farg, montage = MATT.get(o.get("typ"), STANDARD_MATT)
+    rot = float(o.get("rot") or 0)
+    x, y = float(o["x"]), float(o["y"])
+    if montage == "tak" and h < takhojd - 900:            # ett takuttag som fått en vägghöjd (t.ex. 2 500) sitter på väggen
+        b, d, hh, montage = 80, 40, 80, "vagg"
+    elif o.get("typ") == "datauttag" and h >= takhojd - 900:      # ett datauttag på takhöjd (symbolen har ingen ring sedan 2026-12-09) sitter i taket
+        b, d, hh, farg, montage = MATT["datauttag_tak"]
+    if montage == "golv":
+        return x, y, 0.0, rot, b, d, h, farg
+    if montage == "tak":
+        return x, y, h - hh, rot, b, d, hh, farg
+    riktning = VAGG_RIKTNING[round(rot / 90.0) % 4]
+    s = vaggtraff(x, y, riktning, vaggar)
+    if s is not None:
+        x += riktning[0] * (s - d / 2.0)
+        y += riktning[1] * (s - d / 2.0)
+    return x, y, h - hh / 2.0, 0.0 if riktning[0] == 0 else 90.0, b, d, hh, farg
+
+
+def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
+    """Skriver arbetsmodellen till ut. Returnerar (antal elobjekt i modellen, antal utan höjd eller läge)."""
+    import ifcopenshell
+    import ifcopenshell.guid as guid
+
+    inst = cfg.get("arbetsmodell") or {}
+    takhojd = float(inst.get("takhojd") or STANDARD_TAKHOJD)
+    f = ifcopenshell.file(schema="IFC2X3")
+    E = f.create_entity
+    org = E("IfcOrganization", Name=firma.KORT)
+    po = E("IfcPersonAndOrganization", ThePerson=E("IfcPerson", FamilyName=firma.KORT), TheOrganization=org)
+    app = E("IfcApplication", ApplicationDeveloper=org, Version="1", ApplicationFullName="OpenElplan", ApplicationIdentifier="elplan")
+    oh = E("IfcOwnerHistory", OwningUser=po, OwningApplication=app, ChangeAction="ADDED", CreationDate=int(time.time()))
+
+    # GlobalId ska vara detsamma vid varje export, så att mottagaren känner igen objektet: det räknas ur uppdraget och en nyckel
+    # (objektets id, väggens kontur, annars klass och namn), aldrig slumpas
+    rum = uuid.uuid5(uuid.NAMESPACE_URL, "elplan/ifc/" + str(cfg.get("projektnr") or cfg.get("namn") or ""))
+    sedda = {}
+
+    def rot_(klass, nyckel=None, **kw):
+        nyckel = nyckel or f"{klass}:{kw.get('Name') or ''}"
+        sedda[nyckel] = n = sedda.get(nyckel, 0) + 1
+        return E(klass, GlobalId=guid.compress(uuid.uuid5(rum, f"{nyckel}#{n}").hex), OwnerHistory=oh, **kw)
+
+    def pkt(*c):
+        return E("IfcCartesianPoint", Coordinates=[float(v) for v in c])
+
+    def rikt(*c):
+        return E("IfcDirection", DirectionRatios=[float(v) for v in c])
+
+    def axel(x=0, y=0, z=0, grader=0):
+        a = math.radians(grader)
+        return E("IfcAxis2Placement3D", Location=pkt(x, y, z), Axis=rikt(0, 0, 1), RefDirection=rikt(math.cos(a), math.sin(a), 0))
+
+    enheter = E("IfcUnitAssignment", Units=[E("IfcSIUnit", UnitType="LENGTHUNIT", Prefix="MILLI", Name="METRE"),
+                                            E("IfcSIUnit", UnitType="PLANEANGLEUNIT", Name="RADIAN")])
+    ctx = E("IfcGeometricRepresentationContext", ContextType="Model", CoordinateSpaceDimension=3, Precision=1e-5, WorldCoordinateSystem=axel())
+    namn = str(cfg.get("namn") or "Uppdrag")
+    projekt = rot_("IfcProject", Name=namn, LongName="Arbetsmodell el, ingen leveranshandling", RepresentationContexts=[ctx], UnitsInContext=enheter)
+
+    def niva(klass, n, over, **kw):
+        lp = E("IfcLocalPlacement", PlacementRelTo=over, RelativePlacement=axel())
+        return rot_(klass, Name=n, ObjectPlacement=lp, CompositionType="ELEMENT", **kw), lp
+
+    tomt, tomt_lp = niva("IfcSite", namn, None)
+    hus, hus_lp = niva("IfcBuilding", namn, tomt_lp)
+    plan, plan_lp = niva("IfcBuildingStorey", str(inst.get("vaning") or "Entréplan"), hus_lp, Elevation=0.0)
+    for hel, delar in ((projekt, tomt), (tomt, hus), (hus, plan)):
+        rot_("IfcRelAggregates", RelatingObject=hel, RelatedObjects=[delar])
+
+    stilar = {}
+
+    def stil(nyckel):
+        if nyckel not in stilar:
+            r, g, b, t = FARG[nyckel]
+            rendering = E("IfcSurfaceStyleRendering", SurfaceColour=E("IfcColourRgb", Red=r, Green=g, Blue=b), Transparency=t,
+                          ReflectanceMethod="NOTDEFINED")
+            stilar[nyckel] = E("IfcPresentationStyleAssignment",
+                               Styles=[E("IfcSurfaceStyle", Name="firma_" + nyckel, Side="BOTH", Styles=[rendering])])
+        return stilar[nyckel]
+
+    def form(profil, hojd_mm, nyckel):
+        kropp = E("IfcExtrudedAreaSolid", SweptArea=profil, Position=axel(), ExtrudedDirection=rikt(0, 0, 1), Depth=float(hojd_mm))
+        E("IfcStyledItem", Item=kropp, Styles=[stil(nyckel)])
+        return E("IfcProductDefinitionShape", Representations=[E("IfcShapeRepresentation", ContextOfItems=ctx, RepresentationIdentifier="Body",
+                                                                RepresentationType="SweptSolid", Items=[kropp])])
+
+    def rektangel(b, d):
+        return E("IfcRectangleProfileDef", ProfileType="AREA", XDim=float(b), YDim=float(d),
+                 Position=E("IfcAxis2Placement2D", Location=pkt(0, 0)))
+
+    def element(klass, n, x, y, z, grader, representation, **kw):
+        lp = E("IfcLocalPlacement", PlacementRelTo=plan_lp, RelativePlacement=axel(x, y, z, grader))
+        return rot_(klass, Name=n, ObjectPlacement=lp, Representation=representation, **kw)
+
+    def egenskaper(el, varden):
+        ps = rot_("IfcPropertySet", nyckel="egenskaper:" + el.GlobalId, Name="OpenElplan",
+                  HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=E("IfcLabel", str(v))) for k, v in varden.items()])
+        rot_("IfcRelDefinesByProperties", nyckel="rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
+
+    delar = []
+    vaggar = vaggytor(bak, inst.get("utelamna") or [])
+    for i, p in enumerate(vaggar, 1):
+        linje = E("IfcPolyline", Points=[pkt(a, b) for a, b in p + p[:1]])
+        delar.append(element("IfcWall", f"Vägg {i}", 0, 0, 0, 0,
+                             form(E("IfcArbitraryClosedProfileDef", ProfileType="AREA", OuterCurve=linje), takhojd, "vagg"),
+                             nyckel="vagg:" + ";".join(f"{a:.0f},{b:.0f}" for a, b in p)))
+    if vaggar:
+        xs, ys = [a for p in vaggar for a, _ in p], [b for p in vaggar for _, b in p]
+        delar.append(element("IfcSlab", "Golv", (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, -50, 0,
+                             form(rektangel(max(xs) - min(xs), max(ys) - min(ys)), 50, "golv")))
+    for fm in inst.get("foremal") or []:
+        el = element("IfcBuildingElementProxy", str(fm["namn"]), fm["x"], fm["y"], fm["z0"], fm.get("rot", 0),
+                     form(rektangel(fm["b"], fm["d"]), fm["z1"] - fm["z0"], "foremal"))
+        egenskaper(el, {"Underkant mm": fm["z0"], "Överkant mm": fm["z1"], "Anmärkning": fm.get("anm", "")})
+        delar.append(el)
+
+    med, utan = 0, 0
+    klassade = {}
+    for o in pl.get("objekt", []):
+        if o.get("pts") or o.get("typ") == "text":
+            continue
+        lage = objektlage(pl, o, vaggar, takhojd)
+        if lage is None:
+            utan += 1
+            continue
+        x, y, z, grader, b, d, h, farg = lage
+        typ = namn_pa_typ.get(o.get("typ"), str(o.get("typ")))
+        h_plan = hojd(pl, o)
+        el = element("IfcFlowTerminal", f"{o.get('id', '')} {typ}, h {h_plan:.0f}".strip(), x, y, z, grader,
+                     form(rektangel(b, d), h, farg), ObjectType=typ, Tag=o.get("id") or None,
+                     nyckel=f"obj:{o['id']}" if o.get("id") else f"obj:{o.get('typ')}:{x:.0f},{y:.0f},{z:.0f}")
+        if (bip_pa_typ or {}).get(o.get("typ")):
+            klassade.setdefault(bip_pa_typ[o.get("typ")], []).append(el)
+        egenskaper(el, {"Id": o.get("id", ""), "Höjd mm ÖG": f"{h_plan:.0f}", "Grupp": o.get("grupp") or "ej satt"})
+        delar.append(el)
+        med += 1
+    rot_("IfcRelContainedInSpatialStructure", RelatingStructure=plan, RelatedElements=delar)
+    if klassade:      # BIP-koden som klassifikation, inte bara som del av id:t
+        system = E("IfcClassification", Source="BIM Alliance", Edition="ej angiven", Name="BIP")
+        for kod, element_lista in sorted(klassade.items()):
+            ref = E("IfcClassificationReference", ItemReference=kod, ReferencedSource=system)
+            rot_("IfcRelAssociatesClassification", nyckel="bip:" + kod, RelatedObjects=element_lista, RelatingClassification=ref)
+    tmp = Path(str(ut) + ".tmp")
+    f.write(str(tmp))
+    os.replace(tmp, ut)
+    return med, utan
+
+
+def fil_for(cfg, mapp):
+    namn = "".join(c for c in str(cfg.get("namn") or "Uppdrag").split("(")[0] if c not in '\\/:*?"<>|').strip()
+    return Path(mapp) / (namn + SLUT)
+
+
+def projektfil(E):
+    """Uppdragsfilen (elplan_projekt.json) för det öppna uppdraget."""
+    return next((Path(p["sokvag"]) for p in E.projektlista() if p["id"] == E.CFG.get("_id")), None)
+
+
+def inaktuell(E, ut):
+    """Sant när arbetsmodellen saknas eller är äldre än något den byggs ur."""
+    kallor = [E.PLACERING_FIL, E.BAKGRUND_FIL, Path(__file__), projektfil(E)]
+    return not ut.exists() or any(k and Path(k).exists() and Path(k).stat().st_mtime > ut.stat().st_mtime for k in kallor)
+
+
+def uppdatera(E):
+    """Anropas av servern: bygger om arbetsmodellen för det öppna uppdraget när den är inaktuell, i en egen process så att
+    ifcopenshell aldrig laddas i OpenElplan. Returnerar sökvägen, eller None när uppdraget inte slagit på arbetsmodellen."""
+    if not E.CFG.get("arbetsmodell"):
+        return None
+    ut = fil_for(E.CFG, E.MODELL)
+    fil = projektfil(E)
+    if fil and inaktuell(E, ut):
+        r = subprocess.run([sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()), str(fil)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+        if r.returncode:
+            raise RuntimeError((r.stderr or r.stdout).strip()[-600:])
+    return ut
+
+
+def main(argv):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import elplan
+
+    global HOJD_FN
+    HOJD_FN = elplan.hojd_av
+    elplan.oppna_projekt(str(Path(argv[0]).resolve()), spara_senaste=False)
+    pl = elplan.las_placering()
+    namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
+    bip_pa_typ = {s["id"]: s["bip"] for s in elplan.symboler() if s.get("bip") and s["bip"] != "ANSL"}      # ANSL är ingen BIP-kod
+    if "--export" in argv:                      # IFC-export för vilket uppdrag som helst, i utskriftsmappen
+        ut = fil_for(elplan.CFG, elplan.UTSKRIFTER).with_name(elplan.CFG["filbas"] + ".ifc")
+        med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ)
+        utan = [str(o.get("id") or o.get("typ")) for o in pl.get("objekt", [])
+                if not (o.get("pts") or o.get("typ") == "text" or o.get("dold")) and hojd(pl, o) is None]
+        print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan}))
+        return
+    if not elplan.CFG.get("arbetsmodell"):
+        print("uppdraget har ingen arbetsmodell i uppdragsfilen")
+        return
+    ut = fil_for(elplan.CFG, elplan.MODELL)
+    med, utan = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ)
+    print(f"skrev {ut}: {med} elobjekt, {utan} utan höjd")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

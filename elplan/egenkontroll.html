@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Egenkontroll, OpenElplan</title>
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--line:#d3d7dd;--txt:#1b1f24;--dim:#6b7280;--acc:#0b57d0;--warn:#b45309;--ok:#1a7f37;--faktabg:#eef4ff}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--panel:#1f2227;--line:#363b43;--txt:#e6e8eb;--dim:#9aa3af;--acc:#7aa7ff;--warn:#f0b36b;--ok:#4cc38a;--faktabg:#1c2740}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px}
+h1{margin:0 0 2px;font-size:17px}
+.sub{color:var(--dim);font-size:12px}
+.rad{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+.chips button,.knapp{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:6px;padding:4px 10px;cursor:pointer}
+.chips button.pa{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips button .n{opacity:.8;font-size:12px;margin-left:4px}
+.knapp:hover,.chips button:hover{border-color:var(--acc)}
+.knapp:disabled{opacity:.5;cursor:default}
+select,input[type=search]{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:6px;padding:4px 8px}
+input[type=search]{min-width:220px}
+label.kryss{display:flex;gap:6px;align-items:center;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:12px 16px 80px}
+h2.kap{margin:22px 0 6px;font-size:15px;border-bottom:2px solid var(--line);padding-bottom:3px}
+details.avs{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 0}
+details.avs>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 12px;font-weight:600}
+details.avs>summary::-webkit-details-marker{display:none}
+details.avs>summary:before{content:"▸";color:var(--dim);width:12px}
+details.avs[open]>summary:before{content:"▾"}
+.avs .ant{margin-left:auto;font-weight:400;color:var(--dim);font-size:12px;white-space:nowrap}
+.avs .etalla{font-weight:400;font-size:12px;padding:2px 8px}
+.punkt{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;padding:7px 12px;border-top:1px solid var(--line)}
+.punkt input[type=checkbox]{width:18px;height:18px;margin-top:2px;cursor:pointer}
+.punkt .text{min-width:0}
+.tag{display:inline-block;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:4px;vertical-align:1px}
+.punkt .sida{display:flex;gap:8px;align-items:flex-start;white-space:nowrap}
+.punkt .datum{color:var(--ok);font-size:12px;margin-top:2px}
+.punkt .et{font-size:12px;padding:1px 8px;color:var(--dim)}
+.punkt.klar .text span.t{color:var(--dim);text-decoration:line-through}
+.punkt.et .text{color:var(--dim)}
+.punkt.et .text span.t{text-decoration:line-through}
+.punkt.et input[type=checkbox]{visibility:hidden}
+.fakta{grid-column:2 / 4;background:var(--faktabg);border-left:3px solid var(--acc);border-radius:4px;padding:5px 9px;font-size:13px}
+.fakta b{font-weight:600;color:var(--acc);margin-right:6px;font-size:12px}
+.tom,.fel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;margin:30px auto;max-width:640px;text-align:center}
+.fel{border-color:var(--warn);color:var(--warn)}
+#medd{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--txt);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:9;max-width:90vw}
+#medd.fel2{background:var(--warn);color:#fff}
+.dim{color:var(--dim)}
+</style></head><body>
+<header>
+  <h1 id="rubrik">Egenkontroll El och Tele</h1>
+  <div class="sub" id="sub"></div>
+  <div class="rad" id="verktyg" style="display:none">
+    <div class="chips" id="faser"></div>
+    <select id="lage" title="Vilka punkter som visas">
+      <option value="alla">Alla punkter</option><option value="oppen">Bara öppna</option>
+      <option value="klar">Bara avbockade</option><option value="et">Bara ET</option>
+    </select>
+    <label class="kryss" title="Bara punkter där OpenElplan kan visa ett faktum ur planen"><input type="checkbox" id="medfakta"> Bara med fakta från OpenElplan</label>
+    <input type="search" id="sok" placeholder="Sök i punkterna">
+    <span style="margin-left:auto" class="rad" id="pdfrad">
+      <button class="knapp" id="pdf" title="Skriver egenkontrollen som PDF att signera: 23 Egenkontroll i projektmappen. Filen med fast namn skrivs över. ET-punkter tas inte med.">Skriv PDF att signera</button>
+      <button class="knapp" id="oppnapdf" title="Öppnar den senast skrivna PDF:en">Öppna PDF</button>
+    </span>
+  </div>
+</header>
+<main id="huvud"></main>
+<div id="medd"></div>
+<script>
+const $=s=>document.querySelector(s);
+const FASER=[["TIDIG","Tidig"],["MITT","Mitt"],["SLUT","Slut"],["EFTER","Efter"]];
+let D=null;
+const ST={fas:localStorage.getItem('ek_fas')||'MITT',lage:'alla',fakta:false,sok:'',oppna:new Set(JSON.parse(localStorage.getItem('ek_oppna')||'[]'))};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let medTimer=null;
+function medd(t,fel){const e=$('#medd');e.textContent=t;e.className=fel?'fel2':'';e.style.display='block';clearTimeout(medTimer);medTimer=setTimeout(()=>e.style.display='none',fel?7000:2600);}
+async function api(url,kropp){
+  const r=await fetch(url,kropp===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(kropp)});
+  const j=await r.json().catch(()=>({fel:'Svaret gick inte att läsa'}));
+  if(!r.ok)throw new Error(j.fel||('Fel '+r.status));
+  return j;
+}
+async function las(){
+  try{D=await api('/api/egenkontroll');}catch(e){D={fel:String(e.message||e),punkter:[],tom:false};}
+  rita();
+}
+function synlig(p){
+  if(ST.fas!=='ALLA'&&!p.faser.includes(ST.fas))return false;
+  if(ST.lage!=='alla'&&p.lage!==ST.lage)return false;
+  if(ST.fakta&&!p.fakta)return false;
+  if(ST.sok){const q=ST.sok.toLowerCase();if(!(p.text.toLowerCase().includes(q)||p.fakta.toLowerCase().includes(q)))return false;}
+  return true;
+}
+function rita(){
+  const h=$('#huvud');
+  $('#rubrik').textContent='Egenkontroll El och Tele'+(D.projekt?' – '+D.projekt:'');
+  if(D.fel){$('#verktyg').style.display='none';$('#sub').textContent='';h.innerHTML='<div class="fel"><b>Listan går inte att läsa</b><p>'+esc(D.fel)+'</p></div>';return;}
+  if(D.tom){
+    $('#verktyg').style.display='none';
+    $('#sub').textContent='Listan bor i UPPDRAG.md §3: '+D.fil;
+    h.innerHTML='<div class="tom"><p><b>Egenkontrollen är inte påbörjad i detta projekt.</b></p><p class="dim">§3 i UPPDRAG.md saknar punkter. Knappen fyller den ur <code>el-bibliotek/EGENKONTROLL_MASTER.md</code>: alla punkter, ingen filtrerad. Du filtrerar sedan själv här genom att markera det som inte gäller med ET.</p><button class="knapp" id="skapa">Skapa listan ur mastern</button></div>';
+    $('#skapa').onclick=async()=>{try{const r=await api('/api/egenkontroll/skapa',{});medd(r.lades_till+' punkter lades till i UPPDRAG.md §3');await las();}catch(e){medd(e.message,1);}};
+    return;
+  }
+  const s=D.sammanfattning;
+  $('#verktyg').style.display='';
+  $('#sub').innerHTML='Listan bor i <code>UPPDRAG.md</code> §3. '+s.galler+' punkter gäller, '+s.klara+' avbockade, '+s.oppna+' öppna, '+s.et+' ej tillämpliga (ET). OpenElplan visar fakta på '+D.antal_fakta+' punkter; bocken sätter du.';
+  $('#faser').innerHTML=FASER.map(([k,n])=>{const c=s.per_fas[k];return '<button data-f="'+k+'" class="'+(ST.fas===k?'pa':'')+'">'+n+'<span class="n">'+c.klara+'/'+(c.klara+c.oppna)+'</span></button>';}).join('')+'<button data-f="ALLA" class="'+(ST.fas==='ALLA'?'pa':'')+'">Alla faser</button>';
+  document.querySelectorAll('#faser button').forEach(b=>b.onclick=()=>{ST.fas=b.dataset.f;try{localStorage.setItem('ek_fas',ST.fas);}catch(e){}rita();});
+  $('#oppnapdf').disabled=!D.pdf;$('#oppnapdf').textContent=D.pdf?'Öppna PDF (skriven '+D.pdf_datum+')':'Öppna PDF';
+  const per={};
+  D.punkter.forEach(p=>{(per[p.avsnitt]=per[p.avsnitt]||{kap:p.kapitel,kn:p.kapitel_namn,namn:p.avsnitt_namn,alla:[]}).alla.push(p);});
+  let ut='',kap='',visade=0;
+  Object.keys(per).forEach(a=>{
+    const g=per[a],vis=g.alla.filter(synlig);
+    if(!vis.length)return;
+    visade+=vis.length;
+    if(g.kap!==kap){kap=g.kap;ut+='<h2 class="kap">'+esc(g.kap)+'. '+esc(g.kn)+'</h2>';}
+    const klara=g.alla.filter(p=>p.lage==='klar').length,et=g.alla.filter(p=>p.lage==='et').length,gall=g.alla.length-et;
+    const alltET=et===g.alla.length,harKlar=klara>0;
+    ut+='<details class="avs" data-a="'+a+'"'+(ST.oppna.has(a)||ST.sok||ST.fakta?' open':'')+'><summary><span>'+esc(a)+' '+esc(g.namn)+'</span>'
+      +'<span class="ant">'+klara+' av '+gall+' klara'+(et?' · '+et+' ET':'')+'</span>'
+      +'<button class="knapp etalla" data-a="'+a+'" data-l="'+(alltET?'oppen':'et')+'"'+(harKlar&&!alltET?' title="Avbockade punkter rörs inte"':'')+'>'+(alltET?'Ångra ET för hela avsnittet':'Hela avsnittet ET')+'</button></summary>';
+    vis.forEach(p=>{
+      ut+='<div class="punkt '+p.lage+'"><input type="checkbox" data-n="'+esc(p.nyckel)+'"'+(p.lage==='klar'?' checked':'')+(p.lage==='et'?' disabled':'')+' title="'+(p.lage==='klar'?'Ta bort bocken':'Bocka av: skriver dagens datum i UPPDRAG.md')+'">'
+        +'<div class="text">'+p.faser.map(f=>'<span class="tag">'+esc(f)+'</span>').join('')+'<span class="t">'+esc(p.text)+'</span></div>'
+        +'<div class="sida">'+(p.lage==='klar'?'<span class="datum">✓ '+esc(p.datum||'')+'</span>':'')
+        +(p.lage!=='klar'?'<button class="knapp et" data-n="'+esc(p.nyckel)+'" data-l="'+(p.lage==='et'?'oppen':'et')+'" title="'+(p.lage==='et'?'Gäller igen':'Gäller inte i detta uppdrag. Punkten ligger kvar i filen som ET och kan ångras.')+'">'+(p.lage==='et'?'Ångra ET':'ET')+'</button>':'')+'</div>'
+        +(p.fakta&&p.lage!=='et'?'<div class="fakta"><b>OpenElplan</b>'+esc(p.fakta)+'</div>':'')+'</div>';
+    });
+    ut+='</details>';
+  });
+  h.innerHTML=ut||'<div class="tom dim">Inga punkter matchar filtret.</div>';
+  h.querySelectorAll('details.avs').forEach(d=>d.addEventListener('toggle',()=>{d.open?ST.oppna.add(d.dataset.a):ST.oppna.delete(d.dataset.a);try{localStorage.setItem('ek_oppna',JSON.stringify([...ST.oppna]));}catch(e){}}));
+  h.querySelectorAll('input[type=checkbox][data-n]').forEach(c=>c.onchange=()=>satt({nyckel:c.dataset.n,lage:c.checked?'klar':'oppen'}));
+  h.querySelectorAll('button.et[data-n]').forEach(b=>b.onclick=()=>satt({nyckel:b.dataset.n,lage:b.dataset.l}));
+  h.querySelectorAll('button.etalla').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();satt({avsnitt:b.dataset.a,lage:b.dataset.l});});
+}
+async function satt(k){
+  const y=window.scrollY;
+  try{await api('/api/egenkontroll/satt',k);}catch(e){medd(e.message,1);}
+  await las();window.scrollTo(0,y);
+}
+$('#lage').onchange=e=>{ST.lage=e.target.value;rita();};
+$('#medfakta').onchange=e=>{ST.fakta=e.target.checked;rita();};
+$('#sok').oninput=e=>{ST.sok=e.target.value.trim();rita();};
+$('#pdf').onclick=async()=>{
+  const b=$('#pdf');b.disabled=true;
+  try{const r=await api('/api/egenkontroll/pdf',{});medd('Skrev '+r.namn+' i 23 Egenkontroll');await las();}catch(e){medd(e.message,1);}
+  b.disabled=false;
+};
+$('#oppnapdf').onclick=async()=>{try{await api('/api/oppna',{vad:'egenkontroll_pdf'});}catch(e){medd(e.message,1);}};
+window.addEventListener('focus',()=>{if(D&&!D.fel)las();});
+las();
+</script></body></html>
