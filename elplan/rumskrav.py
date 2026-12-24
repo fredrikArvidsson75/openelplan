@@ -155,7 +155,7 @@ def _ute_brister(i_rummet, rekt, objekt, symbolkarta):
         if not g:
             brister.append("uttaget har ingen grupp")
             continue
-        if any(o.get("grupp") == g and o.get("typ") not in TANDER and o.get("typ") != "central" and not ute(o) for o in alla):
+        if any(o.get("grupp") == g and o.get("typ") not in TANDER and o.get("typ") not in ("central", "dosa", "tomdosa") and not ute(o) for o in alla):
             brister.append(f"uttaget delar grupp {g} med annat inomhus, det ska ha egen grupp")
         if not inne(g):
             brister.append(f"ingen strömställare inomhus för uttaget (grupp {g})")

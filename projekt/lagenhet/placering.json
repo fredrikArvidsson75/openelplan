@@ -206,7 +206,7 @@
    "x": 3350,
    "y": -650,
    "rot": 180,
-   "grupp": "G1",
+   "grupp": "G9",
    "h": 2200,
    "id": "armatur_vagg-01"
   },
@@ -220,22 +220,21 @@
    "id": "uttag_dubbel-11"
   },
   {
-   "typ": "brytare",
-   "x": 3200,
-   "y": 175,
-   "rot": 0,
-   "grupp": "G1",
-   "id": "brytare-bel-balkong",
-   "h": 1000
-  },
-  {
-   "typ": "brytare",
-   "x": 3480,
+   "typ": "vaxelbrytare",
+   "x": 3300,
    "y": 175,
    "rot": 0,
    "grupp": "G9",
-   "id": "brytare-utt-balkong",
+   "id": "krona-balkong",
    "h": 1000
+  },
+  {
+   "typ": "dosa",
+   "x": 3050,
+   "y": 450,
+   "rot": 0,
+   "grupp": "G9",
+   "id": "dosa-balkong"
   }
  ],
  "grupper": {
@@ -386,40 +385,6 @@
      "fran": "lamputtag-02",
      "till": "lamputtag-03",
      "ledare": 3
-    },
-    {
-     "fran": "lamputtag-03",
-     "till": "brytare-bel-balkong",
-     "ledare": 4,
-     "via": [
-      [
-       2950,
-       1300
-      ],
-      [
-       2950,
-       400
-      ],
-      [
-       3200,
-       400
-      ]
-     ]
-    },
-    {
-     "fran": "brytare-bel-balkong",
-     "till": "armatur_vagg-01",
-     "ledare": 3,
-     "via": [
-      [
-       3200,
-       -450
-      ],
-      [
-       3350,
-       -450
-      ]
-     ]
     }
    ],
    "G2": [
@@ -679,7 +644,7 @@
    "G9": [
     {
      "fran": "central-01",
-     "till": "brytare-utt-balkong",
+     "till": "dosa-balkong",
      "ledare": 3,
      "via": [
       [
@@ -691,31 +656,53 @@
        3800
       ],
       [
-       3150,
+       3050,
        3800
-      ],
-      [
-       3150,
-       850
-      ],
-      [
-       3480,
-       850
       ]
      ]
     },
     {
-     "fran": "brytare-utt-balkong",
+     "fran": "dosa-balkong",
+     "till": "krona-balkong",
+     "ledare": 3,
+     "via": [
+      [
+       3300,
+       450
+      ]
+     ]
+    },
+    {
+     "fran": "dosa-balkong",
      "till": "uttag_dubbel-11",
      "ledare": 3,
      "via": [
       [
-       3480,
+       2950,
+       450
+      ],
+      [
+       2950,
        -150
       ],
       [
        450,
        -150
+      ]
+     ]
+    },
+    {
+     "fran": "dosa-balkong",
+     "till": "armatur_vagg-01",
+     "ledare": 3,
+     "via": [
+      [
+       3050,
+       -450
+      ],
+      [
+       3350,
+       -450
       ]
      ]
     }
