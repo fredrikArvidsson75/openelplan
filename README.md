@@ -24,7 +24,8 @@ Det kostar ingenting och kräver ingen AI.
 3. Dubbelklicka på `starta.bat` i den uppackade mappen. Windows kan varna för en nedladdad fil: **Mer information** →
    **Kör ändå**. Första gången hämtas det programmet behöver, i mappen `.venv`.
 
-Webbläsaren öppnar ett påhittat exempelprojekt. En ruta, **Kom igång**, tar dig genom fem steg. Din egen ritning läser du in med knappen
+Webbläsaren öppnar ett påhittat exempelprojekt. Välj **Färdig lägenhet** i listan överst för att se en lägenhet med el och
+ledningar. En ruta, **Kom igång**, tar dig genom fem steg. Din egen ritning läser du in med knappen
 **Nytt projekt (PDF, DWG eller DXF)**. DWG kräver att LibreDWG installeras separat. Låt det svarta fönstret vara öppet så
 länge du arbetar.
 

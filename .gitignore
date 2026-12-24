@@ -9,6 +9,8 @@ projekt/*
 !projekt/exempel/
 projekt/exempel/Exempel_El_plan_prelim*
 projekt/exempel/placering.json
+!projekt/lagenhet/
+projekt/lagenhet/Lagenhet_El_plan_prelim*
 elplan/firma.json
 elplan/logotyp.png
 kabeltabeller_egna.py

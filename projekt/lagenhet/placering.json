@@ -1,0 +1,676 @@
+{
+ "objekt": [
+  {
+   "typ": "central",
+   "x": 175,
+   "y": 6000,
+   "rot": 270,
+   "h": 1600,
+   "id": "central-01"
+  },
+  {
+   "typ": "brytare",
+   "x": 630,
+   "y": 6750,
+   "rot": 180,
+   "grupp": "G1",
+   "h": 1000,
+   "id": "brytare-01"
+  },
+  {
+   "typ": "lamputtag",
+   "x": 1200,
+   "y": 5500,
+   "rot": 0,
+   "grupp": "G1",
+   "id": "lamputtag-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 1625,
+   "y": 6650,
+   "rot": 90,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 1625,
+   "y": 6300,
+   "rot": 90,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-02"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 250,
+   "y": 6725,
+   "rot": 180,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-03"
+  },
+  {
+   "typ": "brytare",
+   "x": 1920,
+   "y": 4450,
+   "rot": 180,
+   "grupp": "G1",
+   "h": 1000,
+   "id": "brytare-02"
+  },
+  {
+   "typ": "uttag1",
+   "x": 175,
+   "y": 1200,
+   "rot": 270,
+   "grupp": "G4",
+   "h": 300,
+   "id": "uttag1-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 175,
+   "y": 1800,
+   "rot": 270,
+   "grupp": "G6",
+   "h": 1200,
+   "id": "uttag_dubbel-04"
+  },
+  {
+   "typ": "uttag_perilex",
+   "x": 175,
+   "y": 2400,
+   "rot": 270,
+   "grupp": "G5",
+   "h": 600,
+   "id": "uttag_perilex-01"
+  },
+  {
+   "typ": "uttag1",
+   "x": 175,
+   "y": 2950,
+   "rot": 270,
+   "grupp": "G3",
+   "h": 2200,
+   "id": "uttag1-02"
+  },
+  {
+   "typ": "uttag1",
+   "x": 175,
+   "y": 3500,
+   "rot": 270,
+   "grupp": "G3",
+   "h": 2200,
+   "id": "uttag1-03"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 250,
+   "y": 175,
+   "rot": 0,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-05"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 3450,
+   "y": 175,
+   "rot": 0,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-06"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 3525,
+   "y": 1900,
+   "rot": 90,
+   "grupp": "G2",
+   "h": 200,
+   "id": "uttag_dubbel-07"
+  },
+  {
+   "typ": "datauttag",
+   "x": 3525,
+   "y": 2200,
+   "rot": 90,
+   "h": 200,
+   "id": "datauttag-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 3100,
+   "y": 4425,
+   "rot": 180,
+   "grupp": "G2",
+   "h": 700,
+   "id": "uttag_dubbel-08"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 2500,
+   "y": 4425,
+   "rot": 180,
+   "grupp": "G2",
+   "h": 700,
+   "id": "uttag_dubbel-09"
+  },
+  {
+   "typ": "lamputtag",
+   "x": 1850,
+   "y": 3200,
+   "rot": 0,
+   "grupp": "G1",
+   "id": "lamputtag-02"
+  },
+  {
+   "typ": "lamputtag",
+   "x": 1850,
+   "y": 1300,
+   "rot": 0,
+   "grupp": "G1",
+   "id": "lamputtag-03"
+  },
+  {
+   "typ": "brytare",
+   "x": 1650,
+   "y": 5920,
+   "rot": 90,
+   "grupp": "G7",
+   "h": 1000,
+   "id": "brytare-03"
+  },
+  {
+   "typ": "armatur_wcd",
+   "x": 2800,
+   "y": 5600,
+   "rot": 0,
+   "grupp": "G7",
+   "id": "armatur_wcd-01"
+  },
+  {
+   "typ": "armatur_spegel",
+   "x": 2450,
+   "y": 6725,
+   "rot": 180,
+   "grupp": "G7",
+   "h": 2100,
+   "id": "armatur_spegel-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 2990,
+   "y": 6725,
+   "rot": 180,
+   "grupp": "G7",
+   "h": 1400,
+   "id": "uttag_dubbel-10"
+  },
+  {
+   "typ": "armatur_vagg",
+   "x": 3350,
+   "y": -650,
+   "rot": 180,
+   "grupp": "G1",
+   "h": 2000,
+   "id": "armatur_vagg-01"
+  },
+  {
+   "typ": "uttag_dubbel",
+   "x": 450,
+   "y": -475,
+   "rot": 180,
+   "grupp": "G2",
+   "h": 1000,
+   "id": "uttag_dubbel-11"
+  }
+ ],
+ "grupper": {
+  "G1": {
+   "sakring": "10",
+   "kabel": "3G1,5"
+  },
+  "G2": {
+   "sakring": "10",
+   "kabel": "3G1,5"
+  },
+  "G3": {
+   "sakring": "16",
+   "kabel": "3G2,5"
+  },
+  "G4": {
+   "sakring": "10",
+   "kabel": "3G1,5"
+  },
+  "G5": {
+   "sakring": "16",
+   "kabel": "5G2,5",
+   "kabelindata": {
+    "fas": 3
+   }
+  },
+  "G6": {
+   "sakring": "10",
+   "kabel": "3G1,5"
+  },
+  "G7": {
+   "sakring": "10",
+   "kabel": "3G1,5"
+  }
+ },
+ "meta": {
+  "huvudsakring": "25",
+  "rum": [
+   {
+    "namn": "Kök och allrum",
+    "kontur": [
+     0,
+     0,
+     3700,
+     4600
+    ]
+   },
+   {
+    "namn": "Hall",
+    "kontur": [
+     0,
+     4600,
+     1800,
+     6900
+    ]
+   },
+   {
+    "namn": "Bad",
+    "kontur": [
+     1900,
+     4700,
+     3700,
+     6900
+    ]
+   },
+   {
+    "namn": "Balkong",
+    "kontur": [
+     200,
+     -1700,
+     3500,
+     -300
+    ]
+   }
+  ],
+  "dragning": {
+   "G1": [
+    {
+     "fran": "central-01",
+     "till": "brytare-01",
+     "ledare": 3,
+     "via": [
+      [
+       450,
+       6000
+      ],
+      [
+       450,
+       6750
+      ]
+     ]
+    },
+    {
+     "fran": "brytare-01",
+     "till": "lamputtag-01",
+     "ledare": 4,
+     "via": [
+      [
+       850,
+       6750
+      ],
+      [
+       850,
+       5500
+      ]
+     ]
+    },
+    {
+     "fran": "lamputtag-01",
+     "till": "brytare-02",
+     "ledare": 3,
+     "via": [
+      [
+       1200,
+       4150
+      ],
+      [
+       1920,
+       4150
+      ]
+     ]
+    },
+    {
+     "fran": "brytare-02",
+     "till": "lamputtag-02",
+     "ledare": 4,
+     "via": [
+      [
+       2100,
+       4450
+      ],
+      [
+       2100,
+       3700
+      ],
+      [
+       1850,
+       3700
+      ]
+     ]
+    },
+    {
+     "fran": "lamputtag-02",
+     "till": "lamputtag-03",
+     "ledare": 3
+    },
+    {
+     "fran": "lamputtag-03",
+     "till": "armatur_vagg-01",
+     "ledare": 3,
+     "via": [
+      [
+       2950,
+       1300
+      ],
+      [
+       2950,
+       -350
+      ],
+      [
+       3350,
+       -350
+      ]
+     ]
+    }
+   ],
+   "G2": [
+    {
+     "fran": "central-01",
+     "till": "uttag_dubbel-03",
+     "ledare": 3,
+     "via": [
+      [
+       250,
+       6000
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-03",
+     "till": "uttag_dubbel-01",
+     "ledare": 3,
+     "via": [
+      [
+       250,
+       6650
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-01",
+     "till": "uttag_dubbel-02",
+     "ledare": 3,
+     "via": [
+      [
+       1450,
+       6650
+      ],
+      [
+       1450,
+       6300
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-02",
+     "till": "uttag_dubbel-09",
+     "ledare": 3,
+     "via": [
+      [
+       1350,
+       6300
+      ],
+      [
+       1350,
+       4150
+      ],
+      [
+       2500,
+       4150
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-09",
+     "till": "uttag_dubbel-08",
+     "ledare": 3,
+     "via": [
+      [
+       2500,
+       4250
+      ],
+      [
+       3100,
+       4250
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-08",
+     "till": "uttag_dubbel-07",
+     "ledare": 3,
+     "via": [
+      [
+       3100,
+       4150
+      ],
+      [
+       3300,
+       4150
+      ],
+      [
+       3300,
+       1900
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-07",
+     "till": "uttag_dubbel-06",
+     "ledare": 3,
+     "via": [
+      [
+       3300,
+       1900
+      ],
+      [
+       3300,
+       400
+      ],
+      [
+       3450,
+       400
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-06",
+     "till": "uttag_dubbel-05",
+     "ledare": 3,
+     "via": [
+      [
+       3450,
+       400
+      ],
+      [
+       250,
+       400
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-05",
+     "till": "uttag_dubbel-11",
+     "ledare": 3,
+     "via": [
+      [
+       250,
+       -200
+      ],
+      [
+       450,
+       -200
+      ]
+     ]
+    }
+   ],
+   "G4": [
+    {
+     "fran": "central-01",
+     "till": "uttag1-01",
+     "ledare": 3,
+     "via": [
+      [
+       380,
+       6000
+      ],
+      [
+       380,
+       1200
+      ]
+     ]
+    }
+   ],
+   "G3": [
+    {
+     "fran": "central-01",
+     "till": "uttag1-03",
+     "ledare": 3,
+     "via": [
+      [
+       380,
+       6000
+      ],
+      [
+       380,
+       3500
+      ]
+     ]
+    },
+    {
+     "fran": "uttag1-03",
+     "till": "uttag1-02",
+     "ledare": 3,
+     "via": [
+      [
+       420,
+       3500
+      ],
+      [
+       420,
+       2950
+      ]
+     ]
+    }
+   ],
+   "G5": [
+    {
+     "fran": "central-01",
+     "till": "uttag_perilex-01",
+     "ledare": 5,
+     "via": [
+      [
+       380,
+       6000
+      ],
+      [
+       380,
+       2400
+      ]
+     ]
+    }
+   ],
+   "G6": [
+    {
+     "fran": "central-01",
+     "till": "uttag_dubbel-04",
+     "ledare": 3,
+     "via": [
+      [
+       380,
+       6000
+      ],
+      [
+       380,
+       1800
+      ]
+     ]
+    }
+   ],
+   "G7": [
+    {
+     "fran": "central-01",
+     "till": "brytare-03",
+     "ledare": 3,
+     "via": [
+      [
+       1450,
+       6000
+      ],
+      [
+       1450,
+       5920
+      ]
+     ]
+    },
+    {
+     "fran": "brytare-03",
+     "till": "armatur_wcd-01",
+     "ledare": 4,
+     "via": [
+      [
+       1650,
+       5600
+      ]
+     ]
+    },
+    {
+     "fran": "armatur_wcd-01",
+     "till": "uttag_dubbel-10",
+     "ledare": 3,
+     "via": [
+      [
+       2990,
+       5600
+      ]
+     ]
+    },
+    {
+     "fran": "uttag_dubbel-10",
+     "till": "armatur_spegel-01",
+     "ledare": 3,
+     "via": [
+      [
+       2990,
+       6500
+      ],
+      [
+       2450,
+       6500
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

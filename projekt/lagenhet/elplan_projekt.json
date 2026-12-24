@@ -1,0 +1,15 @@
+{
+ "namn": "Färdig lägenhet",
+ "projektnr": "",
+ "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG",
+ "underrubrik": "Påhittad lägenhet",
+ "projekt_rad": "Exempel, påhittad lägenhet",
+ "ritning_rad": "El – plan, preliminärt underlag",
+ "underlag_text": "",
+ "kalla_fil": "testlagenhet_A.dxf",
+ "kalla_typ": "dxf",
+ "ritningsskala": 50.0,
+ "origo": "dwg",
+ "filbas": "Lagenhet_El_plan_prelim",
+ "papper": "auto"
+}
