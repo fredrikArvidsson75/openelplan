@@ -13067,6 +13067,23 @@ def losa_trad(pl):
         ut.append({"kategori": "Förslag per rum", "text": f"{r['namn']}: {'; '.join(r['brister'])}",
                    "platser": [{"id": r["namn"], "typ": "granskning", "x": (x0 + x1) / 2.0, "y": (y0 + y1) / 2.0,
                                 "pts": [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]} for x0, y0, x1, y1 in r["rekt"]]})
+    # 1d. Rumsnamn på underlaget utan ritat rum: utan rummet kontrolleras inget där. Uteplats och balkong en rad var, resten i en rad.
+    try:
+        texter = las_bakgrund().get("texter", []) if BAKGRUND_FIL.exists() else []      # bygg inget underlag härifrån: då ändras dragningens väggar
+    except (OSError, ValueError, KeyError):
+        texter = []
+    saknade = rumskrav.rumsnamn_utan_rum(pl, texter)
+    ute = [s for s in saknade if rumskrav.UTE_NAMN.search(s[0])]
+    ovriga = [s for s in saknade if s not in ute]
+    rader = [([s], f"{s[0]} står på planen men rummet är inte ritat: tryck U så kontrolleras uttag och strömställare") for s in ute]
+    if ovriga:
+        namn = ", ".join(dict.fromkeys(s[0] for s in ovriga))
+        rader.append((ovriga, f"{len(ovriga)} rumsnamn på planen utan ritat rum ({namn[:80]}{'…' if len(namn) > 80 else ''}): tryck U för att rita dem"))
+    for lista, text in rader:
+        ut.append({"kategori": "Rum inte ritat", "text": text,
+                   "platser": [{"id": n, "typ": "granskning", "x": x, "y": y,
+                                "pts": [[x - 500, y - 300], [x + 500, y - 300], [x + 500, y + 300], [x - 500, y + 300], [x - 500, y - 300]]}
+                               for n, x, y in lista]})
     # 2. Grupper: säkring och kabel ej angivna (samma urval av grupper som varningarna)
     cs = enlinje_pa(pl)
     per_grupp, _ = raknare(pl)

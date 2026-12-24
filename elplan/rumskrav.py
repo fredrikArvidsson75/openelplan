@@ -22,12 +22,18 @@ NARA_TANDNING_MM = 300  # strömställaren får sitta strax utanför dörren (ba
 # Rum där uttagsräkningen per vägglängd inte körs: våtrum, förbindelseutrymmen, förråd, teknik och uteplats
 UTAN_UTTAGSKRAV_KODER = ("BAD", "DUSCH", "WC", "WCD", "RWC", "KORR", "PASS", "TRAPP", "FORRAD", "ELC", "UCTR", "APP", "UTE")
 UTAN_UTTAGSKRAV_NAMN = re.compile(r"\b(wc\w*|rwc|toalett\w*|\w*bad(rum\w*)?|\w*dusch\w*|\w*korridor\w*|\w*trapp\w*|\w*förråd\w*|klk|schakt|"
-                                  r"elrum\w*|elcentral\w*|undercentral\w*|teknik\w*|frysrum|kylrum|cykelrum|barnvagnsrum|uteplats\w*|balkong\w*)(?!\w)", re.I)
-UTE_NAMN = re.compile(r"\b(uteplats\w*|balkong\w*|terrass\w*)", re.I)
+                                  r"elrum\w*|elcentral\w*|undercentral\w*|teknik\w*|frysrum|kylrum|cykelrum|barnvagnsrum|uteplats\w*|balkong\w*|altan\w*|loggia\w*|veranda\w*)(?!\w)", re.I)
+UTE_NAMN = re.compile(r"\b(uteplats\w*|balkong\w*|terrass\w*|altan\w*|loggia\w*|veranda\w*)", re.I)
+# Ord som gör en kort text på underlaget till ett rumsnamn (rumsnamn_utan_rum; samma lista i index.html, RUMSORD)
+RUMSORD = re.compile(r"(?<!\w)(balkong|uteplats|terrass|altan|loggia|veranda|kök|kokvrå|pentry|badrum|bad|wc|rwc|toalett|dusch|"
+                     r"hall|entré|entre|vindfång|sovrum|sov|vardagsrum|allrum|matplats|matrum|kontor|arbetsrum|förråd|klk|klädkammare|"
+                     r"tvättstuga|tvätt|korridor|passage|trapphus|teknikrum|teknik|elrum|elcentral|garage|konferens|personalrum|"
+                     r"omklädningsrum|städ)(?!\w)", re.I)
+RUMSNAMN_MAX_TECKEN = 30      # längre texter är anmärkningar, inte rumsnamn
 
 
 # rumstyp ur namnet när rummet saknar klasskod
-TYP_NAMN = {"KOK": re.compile(r"\b(kök|köket|kokvrå)(?!\w)", re.I),
+TYP_NAMN = {"KOK": re.compile(r"\b(kök|köket|kokvrå|pentry)(?!\w)", re.I),
             "BAD": re.compile(r"\b(\w*badrum|bad|wc/d\w*|wcd)(?!\w)", re.I),
             "KORR": re.compile(r"\b(\w*korridor\w*|passage|loftgång\w*)(?!\w)", re.I),
             "KONT": re.compile(r"\b(kontor|kontorsrum)(?!\w)", re.I)}
@@ -111,6 +117,54 @@ def _punkter(fil):
     return {p["id"]: p for p in punkter if "id" in p}, typer
 
 
+def rumsnamn_utan_rum(pl, texter):
+    """[(text, x, y)]: rumsnamn i underlagets text som inte ligger i något ritat rum (meta.rum). Bara texten läses; inget
+    rum ritas eller gissas."""
+    rekt = []
+    for r in (pl.get("meta") or {}).get("rum") or []:
+        try:
+            rekt.append(_rekt(r))
+        except (KeyError, TypeError, ValueError):
+            continue
+    ut = []
+    for t in texter or []:
+        namn = " ".join(str(t.get("t") or "").split())
+        if not namn or len(namn) > RUMSNAMN_MAX_TECKEN or not RUMSORD.search(namn) or t.get("x") is None:
+            continue
+        if not any(x0 <= t["x"] <= x1 and y0 <= t["y"] <= y1 for x0, y0, x1, y1 in rekt):
+            ut.append((namn, float(t["x"]), float(t["y"])))
+    return ut
+
+
+def _ute_brister(i_rummet, rekt, objekt, symbolkarta):
+    """Uteplats och balkong (UT-1, UT-3, SS 437 01 02): uttag på egen grupp och strömställare inomhus för uttag och lampa."""
+    def ute(o):
+        return any(x0 <= o["x"] <= x1 and y0 <= o["y"] <= y1 for x0, y0, x1, y1 in rekt) or any(o is q for q in i_rummet)
+
+    alla = [o for o, _, _ in objekt]
+    uttag = [o for o in i_rummet if (symbolkarta.get(o.get("typ")) or {}).get("kategori") == "uttag"]
+    lampor = [o for o in i_rummet if str(o.get("typ") or "").startswith(LJUSPUNKT)]
+    brister = [] if uttag else ["inget eluttag"]
+    if not lampor:
+        brister.append("ingen ljuspunkt")
+
+    def inne(g):      # finns en strömställare i gruppen som sitter inomhus?
+        return any(o.get("grupp") == g and o.get("typ") in TANDER and not ute(o) for o in alla)
+
+    for g in sorted({str(o.get("grupp") or "") for o in uttag}):
+        if not g:
+            brister.append("uttaget har ingen grupp")
+            continue
+        if any(o.get("grupp") == g and o.get("typ") not in TANDER and o.get("typ") != "central" and not ute(o) for o in alla):
+            brister.append(f"uttaget delar grupp {g} med annat inomhus, det ska ha egen grupp")
+        if not inne(g):
+            brister.append(f"ingen strömställare inomhus för uttaget (grupp {g})")
+    utan = [o for o in lampor if not str(o.get("typ")).endswith("_pir") and not (o.get("grupp") and inne(o["grupp"]))]
+    if utan:
+        brister.append("ingen strömställare inomhus för belysningen")
+    return brister
+
+
 def rumskrav(pl, rum_post, symbolkarta, fil=HERE / "rumschecklistor.json"):
     """[{namn, brister: [text], rekt: [(x0,y0,x1,y1)], vagglangd_m, yta_m2}] för rummen i meta.rum där något är under grundregeln."""
     alla = (pl.get("meta") or {}).get("rum") or []
@@ -129,14 +183,17 @@ def rumskrav(pl, rum_post, symbolkarta, fil=HERE / "rumschecklistor.json"):
             continue
         rekt = [k for _, k in poster]
         koder = {str(r.get("klasskod") or "") for r, _ in poster} - {""}
-        if "UTE" in koder or UTE_NAMN.search(namn):
-            continue
 
         def nara(x, y, marg):
             return any(x0 - marg <= x <= x1 + marg and y0 - marg <= y <= y1 + marg for x0, y0, x1, y1 in rekt)
 
         i_rummet = [o for (o, x, y), h in zip(objekt, hemma) if any(h is r for r, _ in poster) or (h is None and nara(x, y, NARA_MM))]
         yta, omkrets = yta_och_omkrets(rekt)
+        if "UTE" in koder or UTE_NAMN.search(namn):
+            brister = _ute_brister(i_rummet, rekt, objekt, symbolkarta)
+            if brister:
+                ut.append({"namn": namn, "brister": brister, "rekt": rekt, "vagglangd_m": omkrets, "yta_m2": yta})
+            continue
         typer = _typer(namn, koder, any(r.get("bostadsutrymme") is True for r, _ in poster), filtyper)
         v = {"vagglangd_m": omkrets, "yta_m2": yta}
         if "KORR" in typer:      # längden: angiven, annars halva omkretsen minus korta sidan
