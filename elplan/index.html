@@ -395,7 +395,7 @@ const COL={'E-UTTAG':'#0b50c8','E-BELYSNING':'#d97f00','E-KRAFT':'#c01010','E-CE
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 let BEFNU=false;      // sant medan ett befintligt objekt ritas: grått och streckat
 const colOf=l=>BEFNU?(dark()?'#a8a8a8':'#6b6b6b'):dark()?(l==='E-CENTRAL'||l==='E-TEXT'?'#eeeeee':l==='E-MARK'?'#d6a064':l==='E-ARMRANNA'?'#e3b04b':l==='E-LEDNING'?'#d18be0':(COL[l]||'#000')):(COL[l]||'#000');
-const S=()=>PL.ritningsskala||100;
+const S=()=>PL.ritningsskala||(INFO&&INFO.ritningsskala)||100;
 let STV_FA,STV_FA_T=0;                 // ställverkets fotavtryck i planen (se stvFaHamta); deklareras här eftersom draw() läser det
 const symOf=id=>SYM.find(s=>s.id===id);
 // Objekt-id: symbolens typbeteckning (BIP) plus löpnummer, t.ex. EA201-07. Samma regel som tilldela_id i elplan.py.
