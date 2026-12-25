@@ -11,7 +11,7 @@
   {
    "typ": "brytare",
    "x": 630,
-   "y": 6750,
+   "y": 6580,
    "rot": 180,
    "grupp": "G1",
    "h": 1000,
@@ -19,18 +19,18 @@
   },
   {
    "typ": "lamputtag",
-   "x": 1200,
-   "y": 5500,
+   "x": 900,
+   "y": 5750,
    "rot": 0,
    "grupp": "G1",
    "id": "lamputtag-01"
   },
   {
    "typ": "uttag_dubbel",
-   "x": 1625,
-   "y": 6300,
-   "rot": 90,
-   "grupp": "G2",
+   "x": 630,
+   "y": 6380,
+   "rot": 180,
+   "grupp": "G1",
    "h": 200,
    "id": "uttag_dubbel-02"
   },
@@ -39,14 +39,14 @@
    "x": 250,
    "y": 6725,
    "rot": 180,
-   "grupp": "G2",
+   "grupp": "G1",
    "h": 200,
    "id": "uttag_dubbel-03"
   },
   {
    "typ": "brytare",
    "x": 1920,
-   "y": 4450,
+   "y": 4280,
    "rot": 180,
    "grupp": "G1",
    "h": 1000,
@@ -54,7 +54,7 @@
   },
   {
    "typ": "uttag1",
-   "x": 175,
+   "x": 350,
    "y": 1200,
    "rot": 270,
    "grupp": "G4",
@@ -63,7 +63,7 @@
   },
   {
    "typ": "uttag_dubbel",
-   "x": 175,
+   "x": 350,
    "y": 1800,
    "rot": 270,
    "grupp": "G6",
@@ -72,7 +72,7 @@
   },
   {
    "typ": "uttag_perilex",
-   "x": 175,
+   "x": 350,
    "y": 2400,
    "rot": 270,
    "grupp": "G5",
@@ -81,7 +81,7 @@
   },
   {
    "typ": "uttag1",
-   "x": 175,
+   "x": 350,
    "y": 2950,
    "rot": 270,
    "grupp": "G3",
@@ -90,7 +90,7 @@
   },
   {
    "typ": "uttag1",
-   "x": 175,
+   "x": 350,
    "y": 3500,
    "rot": 270,
    "grupp": "G8",
@@ -109,7 +109,7 @@
   {
    "typ": "uttag_dubbel",
    "x": 3525,
-   "y": 450,
+   "y": 250,
    "rot": 90,
    "grupp": "G2",
    "h": 200,
@@ -118,7 +118,7 @@
   {
    "typ": "uttag_dubbel",
    "x": 3525,
-   "y": 1900,
+   "y": 2300,
    "rot": 90,
    "grupp": "G2",
    "h": 200,
@@ -127,14 +127,14 @@
   {
    "typ": "datauttag",
    "x": 3525,
-   "y": 2200,
+   "y": 2600,
    "rot": 90,
    "h": 200,
    "id": "datauttag-01"
   },
   {
    "typ": "uttag_dubbel",
-   "x": 3100,
+   "x": 3450,
    "y": 4425,
    "rot": 180,
    "grupp": "G2",
@@ -143,10 +143,10 @@
   },
   {
    "typ": "uttag_dubbel",
-   "x": 2500,
-   "y": 4425,
+   "x": 1920,
+   "y": 4080,
    "rot": 180,
-   "grupp": "G2",
+   "grupp": "G1",
    "h": 700,
    "id": "uttag_dubbel-09"
   },
@@ -168,7 +168,7 @@
   },
   {
    "typ": "brytare",
-   "x": 1650,
+   "x": 2075,
    "y": 5920,
    "rot": 90,
    "grupp": "G7",
@@ -178,7 +178,7 @@
   {
    "typ": "armatur_wcd",
    "x": 2800,
-   "y": 5600,
+   "y": 5800,
    "rot": 0,
    "grupp": "G7",
    "id": "armatur_wcd-01"
@@ -199,7 +199,8 @@
    "rot": 180,
    "grupp": "G7",
    "h": 1400,
-   "id": "uttag_dubbel-10"
+   "id": "uttag_dubbel-10",
+   "fast": true
   },
   {
    "typ": "armatur_vagg",
@@ -221,8 +222,8 @@
   },
   {
    "typ": "vaxelbrytare",
-   "x": 3300,
-   "y": 175,
+   "x": 3220,
+   "y": 320,
    "rot": 0,
    "grupp": "G9",
    "id": "krona-balkong",
@@ -230,11 +231,35 @@
   },
   {
    "typ": "dosa",
-   "x": 3050,
-   "y": 450,
+   "x": 3220,
+   "y": 140,
    "rot": 0,
    "grupp": "G9",
    "id": "dosa-balkong"
+  },
+  {
+   "typ": "dosa",
+   "x": 630,
+   "y": 6760,
+   "rot": 0,
+   "grupp": "G1",
+   "id": "dosa-entre"
+  },
+  {
+   "typ": "dosa",
+   "x": 1920,
+   "y": 4460,
+   "rot": 0,
+   "grupp": "G1",
+   "id": "dosa-allrum"
+  },
+  {
+   "typ": "dosa",
+   "x": 1660,
+   "y": 5920,
+   "rot": 0,
+   "grupp": "G7",
+   "id": "dosa-bad"
   }
  ],
  "grupper": {
@@ -323,61 +348,100 @@
    "G1": [
     {
      "fran": "central-01",
-     "till": "brytare-01",
+     "till": "dosa-entre",
      "ledare": 3,
      "via": [
       [
-       630,
+       380,
        6000
+      ],
+      [
+       380,
+       6510
       ]
      ]
     },
     {
+     "fran": "dosa-entre",
+     "till": "brytare-01",
+     "ledare": 4,
+     "rak": true
+    },
+    {
      "fran": "brytare-01",
+     "till": "uttag_dubbel-02",
+     "ledare": 3,
+     "rak": true
+    },
+    {
+     "fran": "dosa-entre",
+     "till": "uttag_dubbel-03",
+     "ledare": 3,
+     "via": [
+      [
+       520,
+       6860
+      ],
+      [
+       250,
+       6860
+      ]
+     ]
+    },
+    {
+     "fran": "dosa-entre",
      "till": "lamputtag-01",
      "ledare": 4,
      "via": [
       [
-       850,
-       6750
-      ],
-      [
-       850,
-       5500
+       900,
+       6760
       ]
      ]
     },
     {
      "fran": "lamputtag-01",
-     "till": "brytare-02",
+     "till": "dosa-allrum",
      "ledare": 3,
      "via": [
       [
-       1200,
-       4000
+       900,
+       4750
       ],
       [
-       1920,
-       4000
+       1500,
+       4750
+      ],
+      [
+       1500,
+       4460
       ]
      ]
     },
     {
-     "fran": "brytare-02",
-     "till": "lamputtag-02",
+     "fran": "dosa-allrum",
+     "till": "brytare-02",
      "ledare": 4,
+     "rak": true
+    },
+    {
+     "fran": "brytare-02",
+     "till": "uttag_dubbel-09",
+     "ledare": 3,
+     "rak": true
+    },
+    {
+     "fran": "dosa-allrum",
+     "till": "lamputtag-02",
+     "ledare": 3,
      "via": [
       [
-       2100,
-       4450
+       2250,
+       4460
       ],
       [
-       2100,
-       3700
-      ],
-      [
-       1850,
-       3700
+       2250,
+       3600
       ]
      ]
     },
@@ -390,116 +454,45 @@
    "G2": [
     {
      "fran": "central-01",
-     "till": "uttag_dubbel-03",
-     "ledare": 3,
-     "via": [
-      [
-       250,
-       6000
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-03",
-     "till": "uttag_dubbel-02",
-     "ledare": 3,
-     "via": [
-      [
-       250,
-       6500
-      ],
-      [
-       1450,
-       6500
-      ],
-      [
-       1450,
-       6300
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-02",
-     "till": "uttag_dubbel-09",
-     "ledare": 3,
-     "via": [
-      [
-       1350,
-       6300
-      ],
-      [
-       1350,
-       4250
-      ],
-      [
-       2500,
-       4250
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-09",
-     "till": "uttag_dubbel-08",
-     "ledare": 3,
-     "via": [
-      [
-       2500,
-       4250
-      ],
-      [
-       3100,
-       4250
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-08",
-     "till": "uttag_dubbel-07",
-     "ledare": 3,
-     "via": [
-      [
-       3100,
-       4150
-      ],
-      [
-       3300,
-       4150
-      ],
-      [
-       3300,
-       1900
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-07",
-     "till": "uttag_dubbel-06",
-     "ledare": 3,
-     "via": [
-      [
-       3300,
-       1900
-      ],
-      [
-       3300,
-       500
-      ]
-     ]
-    },
-    {
-     "fran": "uttag_dubbel-06",
      "till": "uttag_dubbel-05",
      "ledare": 3,
      "via": [
       [
-       3300,
-       600
+       380,
+       6000
+      ],
+      [
+       380,
+       5730
+      ],
+      [
+       80,
+       5430
+      ],
+      [
+       80,
+       30
       ],
       [
        250,
-       600
+       30
       ]
      ]
+    },
+    {
+     "fran": "uttag_dubbel-05",
+     "till": "uttag_dubbel-06",
+     "ledare": 3
+    },
+    {
+     "fran": "uttag_dubbel-06",
+     "till": "uttag_dubbel-07",
+     "ledare": 3
+    },
+    {
+     "fran": "uttag_dubbel-07",
+     "till": "uttag_dubbel-08",
+     "ledare": 3
     }
    ],
    "G4": [
@@ -514,6 +507,14 @@
       ],
       [
        380,
+       5730
+      ],
+      [
+       80,
+       5430
+      ],
+      [
+       80,
        1200
       ]
      ]
@@ -531,6 +532,14 @@
       ],
       [
        380,
+       5730
+      ],
+      [
+       80,
+       5430
+      ],
+      [
+       80,
        2950
       ]
      ]
@@ -548,24 +557,15 @@
       ],
       [
        380,
-       3500
-      ]
-     ]
-    }
-   ],
-   "G5": [
-    {
-     "fran": "central-01",
-     "till": "uttag_perilex-01",
-     "ledare": 5,
-     "via": [
-      [
-       380,
-       6000
+       5730
       ],
       [
-       380,
-       2400
+       80,
+       5430
+      ],
+      [
+       80,
+       3500
       ]
      ]
     }
@@ -582,7 +582,40 @@
       ],
       [
        380,
+       5730
+      ],
+      [
+       80,
+       5430
+      ],
+      [
+       80,
        1800
+      ]
+     ]
+    }
+   ],
+   "G5": [
+    {
+     "fran": "central-01",
+     "till": "uttag_perilex-01",
+     "ledare": 5,
+     "via": [
+      [
+       380,
+       6000
+      ],
+      [
+       380,
+       5730
+      ],
+      [
+       80,
+       5430
+      ],
+      [
+       80,
+       2400
       ]
      ]
     }
@@ -590,55 +623,55 @@
    "G7": [
     {
      "fran": "central-01",
-     "till": "brytare-03",
+     "till": "dosa-bad",
      "ledare": 3,
      "via": [
       [
-       1450,
+       380,
        6000
       ],
       [
-       1450,
+       460,
        5920
       ]
      ]
     },
     {
-     "fran": "brytare-03",
-     "till": "armatur_wcd-01",
-     "ledare": 4,
-     "via": [
-      [
-       1650,
-       5600
-      ]
-     ]
+     "fran": "dosa-bad",
+     "till": "brytare-03",
+     "ledare": 3,
+     "rak": true
     },
     {
-     "fran": "armatur_wcd-01",
-     "till": "uttag_dubbel-10",
+     "fran": "dosa-bad",
+     "till": "armatur_wcd-01",
      "ledare": 3,
      "via": [
       [
-       2990,
-       5600
+       1780,
+       5800
       ]
      ]
     },
     {
-     "fran": "uttag_dubbel-10",
+     "fran": "dosa-bad",
      "till": "armatur_spegel-01",
      "ledare": 3,
      "via": [
       [
-       2990,
-       6500
+       1850,
+       6120
       ],
       [
        2450,
-       6500
+       6120
       ]
      ]
+    },
+    {
+     "fran": "armatur_spegel-01",
+     "till": "uttag_dubbel-10",
+     "ledare": 3
     }
    ],
    "G9": [
@@ -653,24 +686,31 @@
       ],
       [
        380,
-       3800
+       5730
       ],
       [
-       3050,
-       3800
+       80,
+       5430
+      ],
+      [
+       80,
+       420
+      ],
+      [
+       450,
+       420
+      ],
+      [
+       450,
+       140
       ]
      ]
     },
     {
      "fran": "dosa-balkong",
      "till": "krona-balkong",
-     "ledare": 3,
-     "via": [
-      [
-       3300,
-       450
-      ]
-     ]
+     "ledare": 4,
+     "rak": true
     },
     {
      "fran": "dosa-balkong",
@@ -678,11 +718,11 @@
      "ledare": 3,
      "via": [
       [
-       2950,
-       450
+       3320,
+       40
       ],
       [
-       2950,
+       3320,
        -150
       ],
       [
@@ -697,7 +737,11 @@
      "ledare": 3,
      "via": [
       [
-       3050,
+       3500,
+       140
+      ],
+      [
+       3500,
        -450
       ],
       [
