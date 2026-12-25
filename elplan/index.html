@@ -1819,7 +1819,7 @@ $('#kravbtn').onclick=()=>oppnaBlad('/krav');
 $('#modellbtn').onclick=()=>oppnaBlad('/modell');
 $('#ifcbtn').onclick=async()=>{
   try{commitTextInput();if(dirty)await save();const j=await api('/api/ifc_export',{});
-    $('#ifcstat').textContent='IFC: '+j.med+' objekt'+(j.utan_hojd.length?', utan höjd (inte med): '+j.utan_hojd.join(', '):'')+Object.entries(j.inte_med||{}).map(([s,l])=>', '+s+': '+l.length+' st').join('')+(j.varning?'. OBS: '+j.varning:'')+'. '+j.ifc}
+    $('#ifcstat').textContent='IFC: '+j.med+' objekt'+(j.utan_hojd.length?', utan höjd (inte med): '+j.utan_hojd.join(', '):'')+Object.entries(j.inte_med||{}).map(([s,l])=>', '+s+': '+l.length+' st').join('')+((j.antagna||[]).length?'. '+j.antagna.length+' med antagen höjd, se Frågor':'')+(j.varning?'. OBS: '+j.varning:'')+'. '+j.ifc}
   catch(e){$('#ifcstat').textContent='IFC-export: '+e.message}
 };
 let TB=null;

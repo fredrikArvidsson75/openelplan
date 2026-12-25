@@ -2654,6 +2654,12 @@ def forutsattningar_rapport(pl):
     rum = [dict(r, takhojd=r.get("takhojd") or tak) for r in (pl.get("meta") or {}).get("rum") or []
            if r.get("namn") not in (CFG.get("takhojd_fragad") or [])]
     p = forutsattningar.lista(ord_, CFG.get("dorrtyper") or {}, rum, regler.matt(pl.get("meta")), egna)
+    sy = {s["id"]: s for s in symboler()}
+    utan = [(sy.get(o.get("typ"), {}).get("namn") or str(o.get("typ")), antagen_hojd(pl, o)) for o in pl.get("objekt") or []
+            if not (o.get("pts") or o.get("typ") == "text" or o.get("dold") or sy.get(o.get("typ"), {}).get("ifc") == "")
+            and hojd_av(pl, o) is None]
+    if utan:
+        p = forutsattningar.hojdposter(utan, bool((pl.get("meta") or {}).get("rum"))) + p
     return p, forutsattningar.text(p)
 
 
@@ -2766,6 +2772,23 @@ def hojd_med_kalla(pl, o):
         return h, "takhöjd i rummet"
     h = _hojd_tal(((pl or {}).get("meta", {}).get("hojder") or {}).get(o.get("typ")))
     return (h, "standard") if h is not None else (None, "")
+
+
+def antagen_hojd(pl, o):
+    """Antagen höjd för ett objekt utan höjd (forutsattningar.antagen_hojd), eller None."""
+    import forutsattningar
+    import regler
+    return forutsattningar.antagen_hojd(o.get("typ"), regler.matt((pl or {}).get("meta")), STANDARDHOJDER_MM, TAK_ARMATUR_TYPER)
+
+
+def hojd_for_export(pl, o):
+    """(höjd, källa) för IFC-filen: som på ritningen, och annars den antagna höjden märkt som antagen."""
+    h, kalla = hojd_med_kalla(pl, o)
+    if h is None:
+        import forutsattningar
+        h = antagen_hojd(pl, o)
+        kalla = "" if h is None else forutsattningar.ANTAGEN
+    return h, kalla
 
 
 def hojd_av(pl, o):

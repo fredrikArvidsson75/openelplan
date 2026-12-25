@@ -34,6 +34,35 @@ def lista(dorr_ord, typer, rum, antaganden, egna=()):
     return ut
 
 
+UTTAG_TYPER = ("uttag1", "uttag_dubbel", "uttag3", "uttag_horn")
+ANTAGEN = "antagen, inte bekräftad"
+
+
+def antagen_hojd(typ, antaganden, standard, tak_typer):
+    """Höjden att anta för en symbol som varken har egen höjd eller får en ur en regel, eller None (då finns inget att anta på).
+    Antagandet används i frågorna och i IFC-exporten, aldrig på en ritning: ett obekräftat mått skrivs inte där."""
+    if typ in UTTAG_TYPER:
+        return antaganden.get("antagande.hojd_uttag")
+    if typ in standard:
+        return standard[typ]
+    if typ in tak_typer:
+        return antaganden.get("antagande.takhojd")
+    return None
+
+
+def hojdposter(utan, har_rum):
+    """[{vad, antagande, galler, antal}] för apparater utan höjd. utan = [(namn, antagen höjd eller None)]; har_rum = rum är ritade."""
+    ut = []
+    if not har_rum:
+        ut.append({"vad": "Inga rum är ritade, så takhöjder och höjder som följer rumstypen kan inte räknas.",
+                   "antagande": "Rita rummen (tangent U) eller lämna ritningar med rumsnamn och takhöjd.", "galler": "", "antal": 1})
+    for (namn, h), n in sorted(collections.Counter(utan).items(), key=lambda x: (-x[1], x[0][0])):
+        ut.append({"vad": f"Jag hittar inte höjden för {namn.lower()}.",
+                   "antagande": f"Jag antar {h:g} mm över golv." if h is not None else "Inget antagande är gjort; höjden behöver anges.",
+                   "galler": f"{n} st", "antal": n})
+    return ut
+
+
 def text(poster):
     """Frågorna som löptext."""
     if not poster:

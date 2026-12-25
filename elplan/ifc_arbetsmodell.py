@@ -314,6 +314,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         rot_("IfcRelAggregates", nyckel="rum", RelatingObject=plan, RelatedObjects=rum_ifc)
 
     med, utan = 0, 0
+    antagna = []
     klassade, typade, typobjekt, kretsar = {}, {}, {}, {}
     for o in pl.get("objekt", []):
         kod = (ifc_pa_typ or {}).get(o.get("typ"))
@@ -329,7 +330,9 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         h_plan = hojd(pl, o)
         forekomst, typklass, klass4, pre = ifc_klass(kod)
         extra = {"IfcBuildingElementProxy": {}, "IfcElectricDistributionPoint": {"DistributionPointFunction": "DISTRIBUTIONBOARD"}}.get(forekomst, {})
-        el = element(forekomst, f"{o.get('id', '')} {typ}, h {h_plan:.0f}".strip(), x, y, z, grader,
+        hkalla = (kalla_fn(pl, o) or "okänd") if kalla_fn else ""
+        antagna.extend([str(o.get("id") or o.get("typ"))] if hkalla.startswith("antagen") else [])
+        el = element(forekomst, f"{o.get('id', '')} {typ}, h {h_plan:.0f}{' (antagen)' if hkalla.startswith('antagen') else ''}".strip(), x, y, z, grader,
                      form(rektangel(b, d), h, farg), ObjectType=typ, Tag=o.get("id") or None,
                      nyckel=f"obj:{o['id']}" if o.get("id") else f"obj:{o.get('typ')}:{x:.0f},{y:.0f},{z:.0f}", **extra)
         if typklass:
@@ -348,7 +351,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
             klassade.setdefault(bip_pa_typ[o.get("typ")], []).append(el)
         varden = {"Id": o.get("id", ""), "Höjd över golv": float(h_plan), "Grupp": o.get("grupp") or "ej satt", "IFC 4.3": f"{klass4}.{pre}"}
         if kalla_fn:
-            varden["Höjdens källa"] = kalla_fn(pl, o) or "okänd"
+            varden["Höjdens källa"] = hkalla
         egenskaper(el, varden)
         bip_uppsattning(el, o.get("typ"), (bip_pa_typ or {}).get(o.get("typ")))
         delar.append(el)
@@ -401,6 +404,8 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         for kod, element_lista in sorted(klassade.items()):
             ref = E("IfcClassificationReference", ItemReference=kod, ReferencedSource=system)
             rot_("IfcRelAssociatesClassification", nyckel="bip:" + kod, RelatedObjects=element_lista, RelatingClassification=ref)
+    if antagna:
+        bort["antagen höjd"] = antagna          # de är med i filen; redovisas så att mottagaren och användaren vet
     tmp = Path(str(ut) + ".tmp")
     f.write(str(tmp))
     os.replace(tmp, ut)
@@ -444,13 +449,13 @@ def main(argv):
     import elplan
 
     global HOJD_FN
-    HOJD_FN = elplan.hojd_av
+    HOJD_FN = lambda p, o: elplan.hojd_for_export(p, o)[0]
     elplan.oppna_projekt(str(Path(argv[0]).resolve()), spara_senaste=False)
     pl = elplan.las_placering()
     namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
     bip_pa_typ = {s["id"]: s["bip"] for s in elplan.symboler() if s.get("bip") and s["bip"] != "ANSL"}      # ANSL är ingen BIP-kod
     ifc_pa_typ = {s["id"]: s["ifc"] for s in elplan.symboler() if "ifc" in s}
-    kalla = lambda p, o: elplan.hojd_med_kalla(p, o)[1]
+    kalla = lambda p, o: elplan.hojd_for_export(p, o)[1]
     omrade_pa_typ = {s["id"]: "tele" for s in elplan.symboler() if "TELE" in str(s.get("lager", "")).upper()}
     for t, kod in getattr(elplan, "BIP_UTAN_SYMBOL", {}).items():
         if t in BARARE:
@@ -461,8 +466,9 @@ def main(argv):
         med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ, ifc_pa_typ, kalla, omrade_pa_typ=omrade_pa_typ, bort=bort,
                       vaggar_med=bool((elplan.CFG.get("ifc") or {}).get("vaggar")))      # disciplinfil: bara el om inte projektet säger annat
         utan = bort.pop("utan höjd", [])
+        antagna = bort.pop("antagen höjd", [])
         planer = (elplan.CFG.get("ifc") or {}).get("plan") or (elplan.CFG.get("arbetsmodell") or {}).get("vaning")
-        print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan, "inte_med": bort,
+        print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan, "antagna": antagna, "inte_med": bort,
                           "varning": "" if planer else "planbeteckning saknas (ifc.plan i projektfilen): våningen heter Entréplan"}))
         return
     if not elplan.CFG.get("arbetsmodell"):

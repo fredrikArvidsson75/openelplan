@@ -64,6 +64,13 @@
    "kalla": "antagen takhöjd när underlaget saknar den, inte bekräftad"
   },
   {
+   "id": "antagande.hojd_uttag",
+   "vad": "matt",
+   "varde": 200,
+   "niva": "firma",
+   "kalla": "antagen höjd för vägguttag när rum och höjd saknas, samma tal som bostadsrummets regel, inte bekräftad"
+  },
+  {
    "id": "larm.lampa_over_dorr",
    "vad": "matt",
    "varde": 150,
