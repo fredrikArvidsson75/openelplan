@@ -38,6 +38,7 @@ Inga just nu. Nya hinder hamnar i tabellen.
 - Rumsrecept och rumsinnehåll: filerna är tomma, fylls ur egna projekt.
 - Produkter: bara höjder med egen regel är ifyllda i `produkter.json`.
 - Nytt underlag med annan origo än det förra jämförs inte: programmet vägrar när för mycket skiljer.
+- Vid ett nytt underlag avgörs vilken vägg ett uttag sitter på av närmaste linje. Vid fönster kan det bli fel linje, så titta på bilden efter `--underlag-tillampa`.
 
 ## Beslutat 2026-12-24
 

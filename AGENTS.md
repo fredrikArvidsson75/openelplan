@@ -114,6 +114,9 @@ läggs i `placering.json` → `meta.regler`, och uppgifter om dörrtyper i `elpl
 `{"D9": {"bredd": 900, "hojd": 2100}}` (`matt_bredd`, `matt_hojd` för mått uppmätta på ritningen). Egna frågor till
 arkitekten skrivs i `fragor`.
 
+`rumsrecept.json`, `rumsinnehall.json`, `produkter.json` och `regler.json` i `elplan/` skrivs över när användaren hämtar
+en ny version: påminn om att spara undan dem, eller lägg egna mått i `meta.regler`.
+
 ## Egna symboler
 
 Saknar användaren en symbol (till exempel en övervakningskamera), lägg den i `mitt_trad/egna_symboler.json`, aldrig i

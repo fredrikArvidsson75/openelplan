@@ -48,7 +48,8 @@ Assistenten kan lägga in rum och uttag. Du ser och rättar i webbläsaren.
 
 Det assistenten lär sig om dig sparas i `mitt_trad/` (tom mall: `trad_mall/`). **Mappen säkerhetskopieras inte av sig
 själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina_projekt/`, `elplan/firma.json` och
-`elplan/logotyp.png`.
+`elplan/logotyp.png`. Har du fyllt på `rumsrecept.json`, `rumsinnehall.json`, `produkter.json` eller `regler.json` i
+`elplan/`, spara undan dem också.
 
 ## Dina uppgifter i namnrutan
 
