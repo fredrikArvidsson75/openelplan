@@ -28,6 +28,7 @@
  "symboler": [
   {
    "id": "uttag1",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -96,6 +97,7 @@
   },
   {
    "id": "uttag3",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -164,6 +166,7 @@
   },
   {
    "id": "uttag_perilex",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "boll_ersatter_forklaring": true,
    "egenskaper": [
     {
@@ -232,6 +235,7 @@
   },
   {
    "id": "uttag_dubbel",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -292,6 +296,7 @@
   },
   {
    "id": "uttag_horn",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "boll_ersatter_forklaring": true,
    "egenskaper": [
     {
@@ -353,6 +358,7 @@
   },
   {
    "id": "uttag_tak",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -420,6 +426,7 @@
   },
   {
    "id": "armatur",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA201",
    "namn": "Armatur",
    "kategori": "belysning",
@@ -451,6 +458,7 @@
   },
   {
    "id": "armatur_pir",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "over_text": "PIR",
    "bip": "EA204",
    "namn": "Armatur med PIR",
@@ -483,6 +491,7 @@
   },
   {
    "id": "armatur_spegel",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "over_text": "PIR",
    "mot_vagg": true,
    "bip": "EA205",
@@ -523,6 +532,7 @@
   },
   {
    "id": "armatur_spegel_enkel",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "mot_vagg": true,
    "bip": "EA213",
    "namn": "Spegelskåp med belysning (byggleverans)",
@@ -562,6 +572,7 @@
   },
   {
    "id": "armatur_kok",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA214",
    "namn": "Armatur, kök",
    "kategori": "belysning",
@@ -593,6 +604,7 @@
   },
   {
    "id": "armatur_hall",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA215",
    "namn": "Armatur, hall",
    "kategori": "belysning",
@@ -624,6 +636,7 @@
   },
   {
    "id": "armatur_wcd",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA216",
    "namn": "Armatur, WC/D",
    "kategori": "belysning",
@@ -655,6 +668,7 @@
   },
   {
    "id": "armatur_bank",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA217",
    "namn": "Bänkarmatur med uttag",
    "kategori": "belysning",
@@ -720,6 +734,7 @@
   },
   {
    "id": "lamputtag_vagg",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "mot_vagg": true,
    "bip": null,
    "id_prefix": "LU",
@@ -768,6 +783,7 @@
   },
   {
    "id": "rorutlopp_vagg",
+   "ifc": "IfcCableFitting.EXIT",
    "bip": null,
    "id_prefix": "LU",
    "namn": "Rörutlopp i vägg",
@@ -787,6 +803,7 @@
   },
   {
    "id": "rorutlopp_kraft",
+   "ifc": "IfcCableFitting.EXIT",
    "bip": "ANSL",
    "namn": "Rörutlopp i vägg",
    "kategori": "kraft",
@@ -839,6 +856,7 @@
   },
   {
    "id": "lamputtag",
+   "ifc": "IfcOutlet.POWEROUTLET",
    "bip": null,
    "id_prefix": "LU",
    "namn": "Lamputtag i tak",
@@ -865,6 +883,7 @@
   },
   {
    "id": "armatur_vagg",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "mot_vagg": true,
    "bip": "EA206",
    "namn": "Väggarmatur över port",
@@ -903,6 +922,7 @@
   },
   {
    "id": "armatur_vagg_dorr",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "mot_vagg": true,
    "bip": "EA207",
    "namn": "Väggarmatur över dörr",
@@ -941,6 +961,7 @@
   },
   {
    "id": "nodbel",
+   "ifc": "IfcLightFixture.SECURITYLIGHTING",
    "bip": "EA601",
    "namn": "Nödbelysning",
    "kategori": "belysning",
@@ -972,6 +993,7 @@
   },
   {
    "id": "nodbel_vagg",
+   "ifc": "IfcLightFixture.SECURITYLIGHTING",
    "mot_vagg": true,
    "bip": "EA602",
    "namn": "Nödbelysning på vägg",
@@ -1010,6 +1032,7 @@
   },
   {
    "id": "armlin",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA202",
    "namn": "Armatur, linjär",
    "kategori": "belysning",
@@ -1035,6 +1058,7 @@
   },
   {
    "id": "armlin_elrum",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "bip": "EA208",
    "namn": "Armatur, linjär, elrum",
    "kategori": "belysning",
@@ -1059,6 +1083,7 @@
   },
   {
    "id": "armpanel",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "geom_skala": 100,
    "textlage": [
     3.5,
@@ -1089,6 +1114,7 @@
   },
   {
    "id": "armpanel_ip65",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "geom_skala": 100,
    "textlage": [
     3.5,
@@ -1119,6 +1145,7 @@
   },
   {
    "id": "armpanel_ip65_dali",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "geom_skala": 100,
    "textlage": [
     3.5,
@@ -1149,6 +1176,7 @@
   },
   {
    "id": "armpanel_pir",
+   "ifc": "IfcLightFixture.NOTDEFINED",
    "geom_skala": 100,
    "textlage": [
     3.5,
@@ -1180,6 +1208,7 @@
   },
   {
    "id": "armlin_nod",
+   "ifc": "IfcLightFixture.SECURITYLIGHTING",
    "bip": "EA203",
    "namn": "Armatur, linjär, med nödljus",
    "kategori": "belysning",
@@ -1226,6 +1255,7 @@
   },
   {
    "id": "skylt",
+   "ifc": "IfcLightFixture.SECURITYLIGHTING",
    "bip": "EA701",
    "namn": "Utrymningsskylt",
    "kategori": "belysning",
@@ -1251,6 +1281,7 @@
   },
   {
    "id": "brytare",
+   "ifc": "IfcSwitchingDevice.TOGGLESWITCH",
    "egenskaper": [
     {
      "id": "styr",
@@ -1289,6 +1320,7 @@
   },
   {
    "id": "vaxelbrytare",
+   "ifc": "IfcSwitchingDevice.TOGGLESWITCH",
    "egenskaper": [
     {
      "id": "styr",
@@ -1341,6 +1373,7 @@
   },
   {
    "id": "trappbrytare",
+   "ifc": "IfcSwitchingDevice.TOGGLESWITCH",
    "egenskaper": [
     {
      "id": "styr",
@@ -1393,6 +1426,7 @@
   },
   {
    "id": "tryckknapp",
+   "ifc": "IfcSwitchingDevice.MOMENTARYSWITCH",
    "ring": 0.9,
    "egenskaper": [
     {
@@ -1422,6 +1456,7 @@
   },
   {
    "id": "tryckknapp4",
+   "ifc": "IfcSwitchingDevice.MOMENTARYSWITCH",
    "ring": 0.9,
    "egenskaper": [
     {
@@ -1458,6 +1493,7 @@
   },
   {
    "id": "dimmer",
+   "ifc": "IfcSwitchingDevice.DIMMERSWITCH",
    "egenskaper": [
     {
      "id": "styr",
@@ -1498,6 +1534,7 @@
   },
   {
    "id": "givare",
+   "ifc": "IfcSensor.MOVEMENTSENSOR",
    "bip": "GN301",
    "namn": "Närvarogivare",
    "kategori": "belysning",
@@ -1522,6 +1559,7 @@
   },
   {
    "id": "portmatning",
+   "ifc": "IfcOutlet.USERDEFINED",
    "bip": "ANSL",
    "namn": "Matning port",
    "kategori": "kraft",
@@ -1546,6 +1584,7 @@
   },
   {
    "id": "lackbox",
+   "ifc": "IfcOutlet.USERDEFINED",
    "bip": "ANSL",
    "namn": "Anslutning lackbox",
    "kategori": "kraft",
@@ -1578,6 +1617,7 @@
   },
   {
    "id": "kraftanslutning",
+   "ifc": "IfcOutlet.USERDEFINED",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -1628,6 +1668,7 @@
   },
   {
    "id": "sakerhetsbrytare3",
+   "ifc": "IfcSwitchingDevice.SWITCHDISCONNECTOR",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -1711,6 +1752,7 @@
   },
   {
    "id": "sakerhetsbrytare1",
+   "ifc": "IfcSwitchingDevice.SWITCHDISCONNECTOR",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -1780,6 +1822,7 @@
   },
   {
    "id": "flakt",
+   "ifc": "IfcOutlet.USERDEFINED",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -1838,6 +1881,7 @@
   },
   {
    "id": "golvvarme",
+   "ifc": "IfcSpaceHeater.USERDEFINED",
    "egenskaper": [
     {
      "id": "forbrukare",
@@ -1947,6 +1991,7 @@
   },
   {
    "id": "termostat",
+   "ifc": "IfcUnitaryControlElement.THERMOSTAT",
    "bip": "GT101",
    "namn": "Termostat med golvgivare",
    "kategori": "kraft",
@@ -1972,6 +2017,7 @@
   },
   {
    "id": "golvgivare",
+   "ifc": "IfcSensor.TEMPERATURESENSOR",
    "bip": null,
    "id_prefix": "GG",
    "namn": "Golvgivare",
@@ -1998,6 +2044,7 @@
   },
   {
    "id": "vaxelriktare",
+   "ifc": "IfcTransformer.INVERTER",
    "bip": "TB401",
    "namn": "Växelriktare 125 kW",
    "kategori": "kraft",
@@ -2087,6 +2134,7 @@
   },
   {
    "id": "batterilager",
+   "ifc": "IfcElectricFlowStorageDevice.BATTERY",
    "bip": "CC201",
    "namn": "Batterilager 625 kW (platshållare)",
    "kategori": "kraft",
@@ -2167,6 +2215,7 @@
   },
   {
    "id": "central",
+   "ifc": "IfcElectricDistributionBoard.DISTRIBUTIONBOARD",
    "bip": "AC201",
    "namn": "Elcentral",
    "kategori": "fordelning",
@@ -2279,6 +2328,7 @@
   },
   {
    "id": "markfordelare",
+   "ifc": "IfcElectricDistributionBoard.DISTRIBUTIONBOARD",
    "namn": "Nedgrävd fördelare",
    "kategori": "fordelning",
    "lager": "E-CENTRAL",
@@ -2317,6 +2367,7 @@
   },
   {
    "id": "ucentral",
+   "ifc": "IfcElectricDistributionBoard.DISTRIBUTIONBOARD",
    "bip": "AC401",
    "namn": "Undercentral",
    "kategori": "fordelning",
@@ -2404,6 +2455,7 @@
   },
   {
    "id": "matarskap",
+   "ifc": "IfcElectricDistributionBoard.DISTRIBUTIONBOARD",
    "bip": "AD301",
    "namn": "Mätarskåp",
    "kategori": "fordelning",
@@ -2444,6 +2496,7 @@
   },
   {
    "id": "stallverk",
+   "ifc": "IfcElectricDistributionBoard.SWITCHBOARD",
    "bip": "AB301",
    "namn": "Ställverk",
    "kategori": "fordelning",
@@ -2531,6 +2584,7 @@
   },
   {
    "id": "vaning_upp",
+   "ifc": "",
    "namn": "Ledning uppåt till annat våningsplan",
    "bip": null,
    "id_prefix": "VK",
@@ -2579,6 +2633,7 @@
   },
   {
    "id": "vaning_ned",
+   "ifc": "",
    "namn": "Ledning nedåt till annat våningsplan",
    "bip": null,
    "id_prefix": "VK",
@@ -2618,6 +2673,7 @@
   },
   {
    "id": "dosa",
+   "ifc": "IfcJunctionBox.POWER",
    "bip": "UC101",
    "namn": "Kopplingsdosa",
    "kategori": "fordelning",
@@ -2635,6 +2691,7 @@
   },
   {
    "id": "datauttag",
+   "ifc": "IfcOutlet.DATAOUTLET",
    "bip": "B3X101",
    "namn": "Datauttag",
    "kategori": "tele",
@@ -2670,6 +2727,7 @@
   },
   {
    "id": "datauttag_tak",
+   "ifc": "IfcOutlet.DATAOUTLET",
    "bip": "B3X101",
    "namn": "Datauttag, monteras i tak",
    "kategori": "tele",
@@ -2713,6 +2771,7 @@
   },
   {
    "id": "modbus_imd",
+   "ifc": "IfcOutlet.COMMUNICATIONSOUTLET",
    "bip": null,
    "id_prefix": "MB",
    "namn": "Apparatdosa infälld, IMD",
@@ -2734,6 +2793,7 @@
   },
   {
    "id": "matare_el_imd",
+   "ifc": "IfcFlowMeter.ENERGYMETER",
    "bip": null,
    "id_prefix": "EM",
    "namn": "Elmätare IMD, i elcentralen",
@@ -2764,6 +2824,7 @@
   },
   {
    "id": "tempgivare_imd",
+   "ifc": "IfcSensor.TEMPERATURESENSOR",
    "bip": null,
    "id_prefix": "TG",
    "namn": "Temperaturgivare IMD",
@@ -2795,6 +2856,7 @@
   },
   {
    "id": "matare_vv_imd",
+   "ifc": "IfcFlowMeter.WATERMETER",
    "bip": null,
    "id_prefix": "VM",
    "namn": "Varmvattenmätare IMD",
@@ -2825,6 +2887,7 @@
   },
   {
    "id": "tomdosa",
+   "ifc": "IfcJunctionBox.NOTDEFINED",
    "ring": 0.8,
    "bip": null,
    "id_prefix": "TD",
@@ -2848,6 +2911,7 @@
   },
   {
    "id": "telestativ",
+   "ifc": "IfcBuildingElementProxy.NOTDEFINED",
    "bip": "KK",
    "id_sep": "",
    "namn": "Datastativ",
@@ -2886,6 +2950,7 @@
   },
   {
    "id": "gateway",
+   "ifc": "IfcCommunicationsAppliance.GATEWAY",
    "bip": null,
    "id_prefix": "GW",
    "namn": "Gateway",
@@ -2913,6 +2978,7 @@
   },
   {
    "id": "insamlingsenhet_imd",
+   "ifc": "IfcCommunicationsAppliance.GATEWAY",
    "bip": null,
    "id_prefix": "HE",
    "namn": "Insamlingsenhet IMD (huvudenhet)",
@@ -2940,6 +3006,7 @@
   },
   {
    "id": "wifi",
+   "ifc": "IfcCommunicationsAppliance.NETWORKAPPLIANCE",
    "namn": "WiFi-accesspunkt",
    "kategori": "tele",
    "lager": "E-TELE",
@@ -2963,6 +3030,7 @@
   },
   {
    "id": "kamera",
+   "ifc": "IfcAudioVisualAppliance.CAMERA",
    "bip": "F3B101",
    "namn": "Kamera",
    "kategori": "tele",
@@ -3002,6 +3070,7 @@
   },
   {
    "id": "hogtalare",
+   "ifc": "IfcAudioVisualAppliance.SPEAKER",
    "bip": "F1P201",
    "namn": "Högtalare",
    "kategori": "tele",
@@ -3041,6 +3110,7 @@
   },
   {
    "id": "tv",
+   "ifc": "IfcAudioVisualAppliance.DISPLAY",
    "bip": "F3P101",
    "namn": "Skärm / TV",
    "kategori": "tele",
@@ -3066,6 +3136,7 @@
   },
   {
    "id": "nodsignal_lampa",
+   "ifc": "IfcAlarm.LIGHT",
    "bip": null,
    "id_prefix": "NS",
    "namn": "Nödsignal: rumslampa med summer",
@@ -3092,6 +3163,7 @@
   },
   {
    "id": "nodsignal_aterstall",
+   "ifc": "IfcSwitchingDevice.MOMENTARYSWITCH",
    "bip": null,
    "id_prefix": "NS",
    "namn": "Nödsignal: återställningsapparat",
@@ -3118,6 +3190,7 @@
   },
   {
    "id": "nodsignal_knapp",
+   "ifc": "IfcAlarm.USERDEFINED",
    "bip": null,
    "id_prefix": "NS",
    "namn": "Nödsignal: anropsknapp",
@@ -3144,6 +3217,7 @@
   },
   {
    "id": "nodsignal_parontryck",
+   "ifc": "IfcAlarm.USERDEFINED",
    "bip": null,
    "id_prefix": "NS",
    "namn": "Nödsignal: anrop med pärontryck",
@@ -3170,6 +3244,7 @@
   },
   {
    "id": "belysningsmast",
+   "ifc": "IfcBuildingElementProxy.NOTDEFINED",
    "bip": "UJ201",
    "namn": "Belysningsmast",
    "kategori": "kanalisation",
@@ -3200,6 +3275,7 @@
   },
   {
    "id": "ljussignal",
+   "ifc": "IfcAlarm.LIGHT",
    "etikettlage": "ovan",
    "bip": null,
    "id_prefix": "SL",
@@ -3233,6 +3309,7 @@
   },
   {
    "id": "drivdon",
+   "ifc": "IfcBuildingElementProxy.NOTDEFINED",
    "bip": null,
    "id_prefix": "DD",
    "namn": "Drivdon för LED-list",
@@ -3261,6 +3338,7 @@
   },
   {
    "id": "daliaktor",
+   "ifc": "IfcActuator.ELECTRICACTUATOR",
    "bip": null,
    "id_prefix": "DAL",
    "namn": "DALI-styrenhet",

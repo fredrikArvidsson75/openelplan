@@ -145,8 +145,29 @@ def objektlage(pl, o, vaggar, takhojd):
     return x, y, h - hh / 2.0, 0.0 if riktning[0] == 0 else 90.0, b, d, hh, farg
 
 
-def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
-    """Skriver arbetsmodellen till ut. Returnerar (antal elobjekt i modellen, antal utan höjd eller läge)."""
+IFC2X3 = {
+    "IfcOutlet": ("IfcFlowTerminal", "IfcOutletType"), "IfcLightFixture": ("IfcFlowTerminal", "IfcLightFixtureType"),
+    "IfcSwitchingDevice": ("IfcFlowController", "IfcSwitchingDeviceType"), "IfcFlowMeter": ("IfcFlowController", "IfcFlowMeterType"),
+    "IfcJunctionBox": ("IfcFlowFitting", "IfcJunctionBoxType"), "IfcSensor": ("IfcDistributionControlElement", "IfcSensorType"),
+    "IfcAlarm": ("IfcDistributionControlElement", "IfcAlarmType"), "IfcActuator": ("IfcDistributionControlElement", "IfcActuatorType"),
+    "IfcUnitaryControlElement": ("IfcDistributionControlElement", "IfcControllerType"), "IfcSpaceHeater": ("IfcEnergyConversionDevice", "IfcSpaceHeaterType"),
+    "IfcTransformer": ("IfcEnergyConversionDevice", "IfcTransformerType"), "IfcElectricFlowStorageDevice": ("IfcFlowStorageDevice", "IfcElectricFlowStorageDeviceType"),
+    "IfcElectricDistributionBoard": ("IfcElectricDistributionPoint", None), "IfcCableFitting": ("IfcBuildingElementProxy", None),
+    "IfcCommunicationsAppliance": ("IfcFlowTerminal", "IfcElectricApplianceType"), "IfcAudioVisualAppliance": ("IfcFlowTerminal", "IfcElectricApplianceType"),
+    "IfcBuildingElementProxy": ("IfcBuildingElementProxy", None),
+}
+SAKNAS_I_2X3 = {"DATAOUTLET": "COMMUNICATIONSOUTLET"}         # närmaste värde; övriga som saknas blir USERDEFINED med namnet kvar
+
+
+def ifc_klass(kod):
+    """"""
+    klass, _, pre = str(kod or "IfcBuildingElementProxy.NOTDEFINED").partition(".")
+    return (*IFC2X3.get(klass, ("IfcBuildingElementProxy", None)), klass, pre or "NOTDEFINED")
+
+
+def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_fn=None, vaggar_med=True):
+    """Skriver modellen till ut: typobjekt per symbol, rum, grupper som kretsar och elobjekten. vaggar_med=False ger en ren elfil
+    (väggarna används ändå för att sätta apparaterna mot väggen). Returnerar (antal elobjekt, antal utan höjd eller läge)."""
     import ifcopenshell
     import ifcopenshell.guid as guid
 
@@ -183,7 +204,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
                                             E("IfcSIUnit", UnitType="PLANEANGLEUNIT", Name="RADIAN")])
     ctx = E("IfcGeometricRepresentationContext", ContextType="Model", CoordinateSpaceDimension=3, Precision=1e-5, WorldCoordinateSystem=axel())
     namn = str(cfg.get("namn") or "Uppdrag")
-    projekt = rot_("IfcProject", Name=namn, LongName="Arbetsmodell el, ingen leveranshandling", RepresentationContexts=[ctx], UnitsInContext=enheter)
+    projekt = rot_("IfcProject", Name=namn, LongName="Elmodell ur planen, schematiska mått, ingen leveranshandling", RepresentationContexts=[ctx], UnitsInContext=enheter)
 
     def niva(klass, n, over, **kw):
         lp = E("IfcLocalPlacement", PlacementRelTo=over, RelativePlacement=axel())
@@ -220,19 +241,24 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
         lp = E("IfcLocalPlacement", PlacementRelTo=plan_lp, RelativePlacement=axel(x, y, z, grader))
         return rot_(klass, Name=n, ObjectPlacement=lp, Representation=representation, **kw)
 
+    def varde(v):
+        if isinstance(v, (int, float)):
+            return E("IfcLengthMeasure", float(v))
+        return E("IfcLabel", str(v))
+
     def egenskaper(el, varden):
         ps = rot_("IfcPropertySet", nyckel="egenskaper:" + el.GlobalId, Name="OpenElplan",
-                  HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=E("IfcLabel", str(v))) for k, v in varden.items()])
+                  HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=varde(v)) for k, v in varden.items()])
         rot_("IfcRelDefinesByProperties", nyckel="rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
 
     delar = []
     vaggar = vaggytor(bak, inst.get("utelamna") or [])
-    for i, p in enumerate(vaggar, 1):
+    for i, p in enumerate(vaggar if vaggar_med else [], 1):
         linje = E("IfcPolyline", Points=[pkt(a, b) for a, b in p + p[:1]])
         delar.append(element("IfcWall", f"Vägg {i}", 0, 0, 0, 0,
                              form(E("IfcArbitraryClosedProfileDef", ProfileType="AREA", OuterCurve=linje), takhojd, "vagg"),
                              nyckel="vagg:" + ";".join(f"{a:.0f},{b:.0f}" for a, b in p)))
-    if vaggar:
+    if vaggar and vaggar_med:
         xs, ys = [a for p in vaggar for a, _ in p], [b for p in vaggar for _, b in p]
         delar.append(element("IfcSlab", "Golv", (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, -50, 0,
                              form(rektangel(max(xs) - min(xs), max(ys) - min(ys)), 50, "golv")))
@@ -242,10 +268,32 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
         egenskaper(el, {"Underkant mm": fm["z0"], "Överkant mm": fm["z1"], "Anmärkning": fm.get("anm", "")})
         delar.append(el)
 
+    rum_ytor = {}
+    for r in (pl.get("meta") or {}).get("rum") or []:
+        if r.get("kontur"):
+            rum_ytor.setdefault(str(r.get("namn") or "Rum"), []).append(r)
+    rum_ifc = []
+    for rnamn, poster in rum_ytor.items():          # flera rektanglar med samma namn är ett vinklat rum
+        kroppar = []
+        for r in poster:
+            x0, y0, x1, y1 = r["kontur"]
+            profil = rektangel(abs(x1 - x0), abs(y1 - y0))
+            kroppar.append(E("IfcExtrudedAreaSolid", SweptArea=profil, Position=axel((x0 + x1) / 2, (y0 + y1) / 2, 0),
+                             ExtrudedDirection=rikt(0, 0, 1), Depth=float(r.get("takhojd") or takhojd)))
+        rep = E("IfcProductDefinitionShape", Representations=[E("IfcShapeRepresentation", ContextOfItems=ctx, RepresentationIdentifier="Body",
+                                                                RepresentationType="SweptSolid", Items=kroppar)])
+        kod = str(poster[0].get("klasskod") or "")
+        rum_ifc.append(rot_("IfcSpace", nyckel="rum:" + rnamn, Name=rnamn, LongName=rnamn, Description=kod or None, Representation=rep,
+                            ObjectPlacement=E("IfcLocalPlacement", PlacementRelTo=plan_lp, RelativePlacement=axel()),
+                            CompositionType="ELEMENT", InteriorOrExteriorSpace="NOTDEFINED"))
+    if rum_ifc:
+        rot_("IfcRelAggregates", nyckel="rum", RelatingObject=plan, RelatedObjects=rum_ifc)
+
     med, utan = 0, 0
-    klassade = {}
+    klassade, typade, typobjekt, kretsar = {}, {}, {}, {}
     for o in pl.get("objekt", []):
-        if o.get("pts") or o.get("typ") == "text":
+        kod = (ifc_pa_typ or {}).get(o.get("typ"))
+        if o.get("pts") or o.get("typ") == "text" or kod == "":          # "": symbolen ska inte med (våningspilar)
             continue
         lage = objektlage(pl, o, vaggar, takhojd)
         if lage is None:
@@ -254,14 +302,36 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None):
         x, y, z, grader, b, d, h, farg = lage
         typ = namn_pa_typ.get(o.get("typ"), str(o.get("typ")))
         h_plan = hojd(pl, o)
-        el = element("IfcFlowTerminal", f"{o.get('id', '')} {typ}, h {h_plan:.0f}".strip(), x, y, z, grader,
+        forekomst, typklass, klass4, pre = ifc_klass(kod)
+        extra = {"IfcBuildingElementProxy": {}, "IfcElectricDistributionPoint": {"DistributionPointFunction": "DISTRIBUTIONBOARD"}}.get(forekomst, {})
+        el = element(forekomst, f"{o.get('id', '')} {typ}, h {h_plan:.0f}".strip(), x, y, z, grader,
                      form(rektangel(b, d), h, farg), ObjectType=typ, Tag=o.get("id") or None,
-                     nyckel=f"obj:{o['id']}" if o.get("id") else f"obj:{o.get('typ')}:{x:.0f},{y:.0f},{z:.0f}")
+                     nyckel=f"obj:{o['id']}" if o.get("id") else f"obj:{o.get('typ')}:{x:.0f},{y:.0f},{z:.0f}", **extra)
+        if typklass:
+            tn = f"{typ}" + (f", {o['produkt']}" if o.get("produkt") else "")
+            if (typklass, tn) not in typobjekt:
+                arv = ifcopenshell.ifcopenshell_wrapper.schema_by_name("IFC2X3").declaration_by_name(typklass)
+                tillatna = next((a.type_of_attribute().declared_type().enumeration_items() for a in arv.all_attributes()
+                                 if a.name() == "PredefinedType"), ())
+                p2 = pre if pre in tillatna else SAKNAS_I_2X3.get(pre) if SAKNAS_I_2X3.get(pre) in tillatna else "USERDEFINED"
+                eget = f"{klass4}.{pre}" if p2 == "USERDEFINED" else None
+                typobjekt[(typklass, tn)] = rot_(typklass, nyckel=f"typ:{typklass}:{tn}", Name=tn, ElementType=eget, PredefinedType=p2)
+            typade.setdefault((typklass, tn), []).append(el)
+        if o.get("grupp"):
+            kretsar.setdefault(str(o["grupp"]), []).append(el)
         if (bip_pa_typ or {}).get(o.get("typ")):
             klassade.setdefault(bip_pa_typ[o.get("typ")], []).append(el)
-        egenskaper(el, {"Id": o.get("id", ""), "Höjd mm ÖG": f"{h_plan:.0f}", "Grupp": o.get("grupp") or "ej satt"})
+        varden = {"Id": o.get("id", ""), "Höjd över golv": float(h_plan), "Grupp": o.get("grupp") or "ej satt", "IFC 4.3": f"{klass4}.{pre}"}
+        if kalla_fn:
+            varden["Höjdens källa"] = kalla_fn(pl, o) or "okänd"
+        egenskaper(el, varden)
         delar.append(el)
         med += 1
+    for (typklass, tn), lista in typade.items():
+        rot_("IfcRelDefinesByType", nyckel=f"reltyp:{typklass}:{tn}", RelatedObjects=lista, RelatingType=typobjekt[(typklass, tn)])
+    for grupp, lista in sorted(kretsar.items()):
+        krets = rot_("IfcElectricalCircuit", nyckel="krets:" + grupp, Name=grupp)
+        rot_("IfcRelAssignsToGroup", nyckel="relkrets:" + grupp, RelatedObjects=lista, RelatingGroup=krets)
     rot_("IfcRelContainedInSpatialStructure", RelatingStructure=plan, RelatedElements=delar)
     if klassade:      # BIP-koden som klassifikation, inte bara som del av id:t
         system = E("IfcClassification", Source="BIM Alliance", Edition="ej angiven", Name="BIP")
@@ -316,9 +386,12 @@ def main(argv):
     pl = elplan.las_placering()
     namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
     bip_pa_typ = {s["id"]: s["bip"] for s in elplan.symboler() if s.get("bip") and s["bip"] != "ANSL"}      # ANSL är ingen BIP-kod
+    ifc_pa_typ = {s["id"]: s["ifc"] for s in elplan.symboler() if "ifc" in s}
+    kalla = lambda p, o: elplan.hojd_med_kalla(p, o)[1]
     if "--export" in argv:                      # IFC-export för vilket uppdrag som helst, i utskriftsmappen
         ut = fil_for(elplan.CFG, elplan.UTSKRIFTER).with_name(elplan.CFG["filbas"] + ".ifc")
-        med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ)
+        med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ, ifc_pa_typ, kalla,
+                      vaggar_med=bool((elplan.CFG.get("ifc") or {}).get("vaggar")))      # disciplinfil: bara el om inte projektet säger annat
         utan = [str(o.get("id") or o.get("typ")) for o in pl.get("objekt", [])
                 if not (o.get("pts") or o.get("typ") == "text" or o.get("dold")) and hojd(pl, o) is None]
         print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan}))
@@ -327,7 +400,7 @@ def main(argv):
         print("uppdraget har ingen arbetsmodell i uppdragsfilen")
         return
     ut = fil_for(elplan.CFG, elplan.MODELL)
-    med, utan = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ)
+    med, utan = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ, ifc_pa_typ, kalla)
     print(f"skrev {ut}: {med} elobjekt, {utan} utan höjd")
 
 

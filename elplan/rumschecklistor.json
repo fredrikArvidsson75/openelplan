@@ -517,6 +517,48 @@
     }
    ]
   },
+  "LEK": {
+   "namn": "Lekrum",
+   "klasskod": [
+    "LEK"
+   ],
+   "punkter": []
+  },
+  "MATSAL": {
+   "namn": "Matsal och matrum",
+   "klasskod": [
+    "MAT"
+   ],
+   "punkter": []
+  },
+  "STAD": {
+   "namn": "Städrum",
+   "klasskod": [
+    "STÄD"
+   ],
+   "punkter": []
+  },
+  "OMKL": {
+   "namn": "Omklädningsrum",
+   "klasskod": [
+    "OMKL"
+   ],
+   "punkter": []
+  },
+  "KYL": {
+   "namn": "Kylrum",
+   "klasskod": [
+    "KYL"
+   ],
+   "punkter": []
+  },
+  "DISK": {
+   "namn": "Diskrum",
+   "klasskod": [
+    "DISK"
+   ],
+   "punkter": []
+  },
   "MATPLATS": {
    "namn": "Matplats i bostad (SS 437 01 02 7.2.1.9)",
    "klasskod": [],

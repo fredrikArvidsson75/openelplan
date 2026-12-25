@@ -4,11 +4,14 @@
 En post: {"id", "vad": "hojd"|"matt", "varde", "niva", "kalla"} och för höjder "typ" och valfritt "rumstyp".
 En post på högre nivå med samma id vinner. Saknas regler.json gäller ingenting här, och anroparen har egna grundvärden.
 """
+import csv
 import json
+import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-NIVAER = ("standard", "firma", "kund", "projekt", "rum")
+NIVAER = ("standard", "firma", "verksamhet", "kund", "projekt", "rum")
 
 
 def _grund():
@@ -18,12 +21,20 @@ def _grund():
         return []
 
 
+def _verksamhet(meta):
+    """Projektets verksamhet (förskola, restaurang …): ur meta, annars ur projektfilen som elplan har läst in."""
+    e = next((m for m in (sys.modules.get("elplan"), sys.modules.get("__main__")) if hasattr(m, "CFG")), None)
+    return (meta or {}).get("verksamhet") or (e.CFG.get("verksamhet") if e else None)
+
+
 def poster(meta=None, rum_post=None):
     """{id: gällande post}. En post i meta.regler eller rummets regler behöver bara id och värde: resten ärvs."""
     egna = [dict(p, niva=p.get("niva") or "projekt") for p in ((meta or {}).get("regler") or [])]
     egna += [dict(p, niva="rum") for p in ((rum_post or {}).get("regler") or [])]
     ut = {}
-    for p in sorted(_grund() + egna, key=lambda p: NIVAER.index(p["niva"]) if p.get("niva") in NIVAER else 0):
+    v = _verksamhet(meta)
+    grund = [p for p in _grund() + egna if p.get("niva") != "verksamhet" or (v and p.get("verksamhet") == v)]
+    for p in sorted(grund, key=lambda p: NIVAER.index(p["niva"]) if p.get("niva") in NIVAER else 0):
         if p.get("id") and isinstance(p.get("varde"), (int, float)):
             ut[p["id"]] = {**ut.get(p["id"], {}), **p}
     return ut
@@ -55,6 +66,59 @@ def produkter():
         return {p["id"]: p for p in json.loads((HERE / "produkter.json").read_text(encoding="utf-8")).get("produkter") or []}
     except (OSError, ValueError, KeyError):
         return {}
+
+
+def _json(namn):
+    return json.loads((HERE / namn).read_text(encoding="utf-8-sig"))
+
+
+def kopplingar():
+    """[(koppling, antal, [brutna])]: varje hänvisning mellan datafilerna följd till sitt mål.  En fil som saknas hoppas över."""
+    import elplan
+    def las(namn, nyckel, tomt):
+        try:
+            return _json(namn).get(nyckel) or tomt
+        except (OSError, ValueError):
+            return tomt
+    typer = las("rumschecklistor.json", "rumstyper", {})
+    alla = las("rumschecklistor.json", "alla_rum", [])
+    alla = alla.get("punkter", []) if isinstance(alla, dict) else alla
+    koder = {k for t in typer.values() for k in t.get("klasskod") or []}
+    punkter = [p for t in typer.values() for p in t.get("punkter") or []]
+    prod, regl = las("produkter.json", "produkter", []), las("regler.json", "regler", [])
+    inne, recept = las("rumsinnehall.json", "typer", []), las("rumsrecept.json", "recept", {})
+    rr_regler, rr_typer = las("rumsregler.json", "regler", []), las("rumsregler.json", "rumstyper", {})
+    symboler = {s["id"] for s in las("symboler.json", "symboler", [])}
+    lista = lambda x: x if isinstance(x, list) else [x]
+    rader = [("produkt → symbol", [s for p in prod for s in lista(p.get("symbol")) if s], symboler),
+             ("produkt → rumstyp", [x for p in prod for x in p.get("rum") or []], set(typer)),
+             ("produkt → checkpunkt", [p["punkt"] for p in prod if p.get("punkt")], {p["id"] for p in punkter + alla}),
+             ("regel → symbol", [x for r in regl for x in r.get("typ") or []], symboler),
+             ("regel → rumstyp", [x for r in regl for x in r.get("rumstyp") or []], set(typer)),
+             ("checkpunkt → ljusregel", [p["ur_regel"] for p in punkter if p.get("ur_regel")], {r["id"] for r in rr_regler}),
+             ("rumsinnehåll → klasskod", [k for t in inne for k in t.get("klasskod") or [""]], koder),
+             ("rumsinnehåll → symbol", [o["typ"] for t in inne for o in t.get("innehall") or []], symboler),
+             ("rumsrecept → klasskod", [r.get("klasskod") for r in recept.values()], koder),
+             ("ljusregler → klasskod", [k for k in rr_typer if not k.startswith("_")], koder),
+             ("rumsnamn → klasskod", [k for k, _ in elplan.KLASSKOD_ORD], koder)]
+    utan_ifc = [s["id"] for s in las("symboler.json", "symboler", []) if "ifc" not in s]
+    ut = [(n, len(v), sorted({str(x) or "(saknar klasskod)" for x in v if x not in mal})) for n, v, mal in rader]
+    ut.append(("symbol → IFC-klass", len(symboler), sorted(utan_ifc)))
+    fil = HERE.parent.parent / "el-bibliotek" / "koder" / "bip.csv"          # byråns kodregister, finns inte överallt
+    if fil.exists():
+        with fil.open(encoding="utf-8-sig", newline="") as fh:
+            familjer = [r["kod"].split("-")[0] for r in csv.DictReader(fh, delimiter=";") if r.get("kod")]
+        monster = [re.compile(re.sub("x", r"\\d", k) + "$") for k in familjer]          # registret skriver familjer: EA2xx
+        bip = [s["bip"] for s in las("symboler.json", "symboler", []) if s.get("bip")]
+        ut.append(("symbol → BIP-registret", len(bip), sorted({x for x in bip if not any(m.match(x) for m in monster)})))
+    return ut
+
+
+def kopplingar_text():
+    ut = []
+    for namn, antal, brutna in kopplingar():
+        ut.append(f"{namn}: {antal} st, " + ("alla hänger ihop" if not brutna else f"{len(brutna)} mål saknas: " + ", ".join(brutna)))
+    return "\n".join(ut)
 
 
 def avvikelser(meta=None):

@@ -2350,6 +2350,57 @@ def rumtyp_hojd(pl, o):
     return None, ""
 
 
+def varfor(pl, vad):
+    """"""
+    import regler
+    meta = (pl or {}).get("meta") or {}
+    objekt = pl.get("objekt") or []
+    post = regler.poster(meta).get(vad)
+    pid = vad[len("produkt."):] if vad.startswith("produkt.") else vad
+    produkt = regler.produkter().get(pid)
+    if post is not None and post.get("vad") == "matt":
+        return (f"Regel {vad}: {post.get('varde'):g} mm, nivå {post.get('niva')}. Källa: {post.get('kalla', 'ingen angiven')}\n"
+                "Ett utplaceringsmått: det används när objekt placeras ut, så enskilda objekt listas inte.")
+    if post is not None:
+        styr, egna = [], []
+        for o in objekt:
+            if "x" not in o:
+                continue
+            if hojd_med_kalla(pl, o)[1].startswith(f"regel {vad} "):
+                styr.append(str(o.get("id")))
+            elif _hojd_tal(o.get("h")) is not None:
+                prov = {**pl, "meta": {**meta, "regelverk": True}}
+                if hojd_med_kalla(prov, {k: v for k, v in o.items() if k != "h"})[1].startswith(f"regel {vad} "):
+                    egna.append(str(o.get("id")))
+        ut = [f"Regel {vad}: {post.get('varde'):g} mm, nivå {post.get('niva')}. Källa: {post.get('kalla', 'ingen angiven')}",
+              f"Styr {len(styr)} objekt: {', '.join(styr) or 'inga'}"]
+        if egna:
+            ut.append(f"{len(egna)} objekt har egen höjd och följer inte regeln: {', '.join(egna[:20])}" + (" …" if len(egna) > 20 else ""))
+        return "\n".join(ut)
+    if produkt is not None:
+        har = [str(o.get("id")) for o in objekt if o.get("produkt") == pid]
+        h = produkt.get("hojd_mm")
+        return (f"Produkt {pid}: {produkt.get('namn')}, " + (f"{h:g} mm" if h is not None else "höjd saknas") + f". Källa: {produkt.get('kalla', 'ingen angiven')}\n"
+                f"Objekt med produkten: {', '.join(har) or 'inga'}")
+    o = next((o for o in objekt if str(o.get("id")) == vad), None)
+    if o is None:
+        return f"Hittar varken objekt, regel eller produkt «{vad}»."
+    rum = rum_post(pl, o["x"], o["y"]) if o.get("x") is not None else None
+    ut = [f"{vad}: {o.get('typ')}" + (f", produkt {o['produkt']}" if o.get("produkt") else ""),
+          f"Rum: {rum.get('namn') or '?'} (klasskod {rum.get('klasskod') or 'saknas'}, typ {', '.join(sorted(rum_typer(rum))) or 'okänd'})" if rum else "Rum: inget",
+          f"Verksamhet: {CFG.get('verksamhet') or 'inte angiven'}"]
+    h, kalla = hojd_med_kalla(pl, o) if "x" in o else (None, "")
+    namn = lambda k: {"egen": "objektets egen höjd", "standard": "projektets standardhöjd för symbolen"}.get(k, k)
+    ut.append(f"Gäller: {h:g} mm, {namn(kalla)}" if h is not None else "Ingen källa anger någon höjd.")
+    if kalla == "egen":
+        h2, k2 = hojd_med_kalla(pl, {k: v for k, v in o.items() if k != "h"})
+        if h2 is not None:
+            ut.append(f"Utan den: {h2:g} mm, {namn(k2)}")
+    if not meta.get("regelverk"):
+        ut.append("Projektet har inte regelverket påslaget, så reglerna i regler.json används inte här.")
+    return "\n".join(ut)
+
+
 def standardregel_hojd(pl, o):
     """Punkterna i objektets rumstyp (rummets klasskod) och i grupper med
     "galler_alla_rum" gäller objektets symbol (symbol eller symboler). Absolut höjd: hojd_mm. Relativ höjd mot "tak": rummets takhojd plus
@@ -2413,6 +2464,7 @@ def rum_typer(rum):
     kod = str(rum.get("klasskod") or "").upper()
     typer = rumskrav._typer(str(rum.get("namn") or ""), {kod} if kod else set(), False, _rumtyper()[0])
     typer = set(typer)
+    typer |= {t for t, blk in _rumtyper()[0].items() if kod and kod in (blk.get("klasskod") or [])}   # registret gäller, även utan namnmönster
     namn = str(rum.get("namn") or "").lower()
     if kod in ("SOV", "ALL", "VARD") or re.search(r"\b(sovrum|vardagsrum|allrum)\b", namn):
         typer.add("BOSTADSRUM")
@@ -15504,6 +15556,8 @@ def main():
     ap.add_argument("--dorrar", action="store_true", help="koppla dörrbeteckningarna på planen till rummen, med mått ur projektfilens dorrtyper")
     ap.add_argument("--klasskoder-torr", action="store_true", help="som --klasskoder men sparar inget")
     ap.add_argument("--klasskoder", action="store_true", help="sätt rummens klasskod ur namnet där den saknas")
+    ap.add_argument("--varfor", metavar="ID", help="visa varför: ett objekts höjd och källor, eller vilka objekt en regel styr")
+    ap.add_argument("--kopplingar", action="store_true", help="följ hänvisningarna mellan datafilerna och visa de brutna")
     ap.add_argument("--regler", action="store_true", help="visa vilka uttag som följer höjdreglerna (regler.json och meta.regler)")
     ap.add_argument("--regler-slapp", action="store_true", help="slå på reglerna och ta bort egna höjder som är lika med regelns")
     ap.add_argument("--placera", action="store_true", help="flytta rader, ensamma uttag och takarmaturer till regelmåtten, spara och avsluta")
@@ -15575,7 +15629,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.kontroll or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara):
+    elif not (a.bygg or a.export or a.kontroll or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -15640,6 +15694,13 @@ def main():
             tilldela_id(pl)
             spara_placering(pl)
         print(json.dumps({"antal": {k: len(v) for k, v in rapport.items()}, "sparat": bool(a.skap), "rader": rapport}, ensure_ascii=False, indent=1))
+        return
+    if a.varfor or a.kopplingar:
+        import regler
+        if a.kopplingar:
+            print(regler.kopplingar_text())
+        if a.varfor:
+            print(varfor(las_placering(), a.varfor))
         return
     if a.regler or a.regler_slapp:
         pl = las_placering()
