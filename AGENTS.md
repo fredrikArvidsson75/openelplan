@@ -57,6 +57,7 @@ fyll i den efter `elplan/firma.exempel.json`.
 | Fil | Innehåll |
 |---|---|
 | `elplan_projekt.json` | Projektets inställningar: underlag, skala, namnruta |
+| `underlag_lage.json` | Sparat underlagsläge (dörrar, väggar, rumsnamn) att jämföra nya ritningar mot |
 | `bakgrund.json` | Underlaget: `figurer` (linjer), `texter` (ofta rumsnamn, med läge), `visa` (planytan) |
 | `placering.json` | Det du och användaren lägger in (skapas vid första sparningen, i projektmappen eller dess arbetsmapp) |
 
@@ -93,6 +94,26 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
 `--kontroll` räknar bara det som har ett antal i checklistan. Att listan är tom betyder inte att anläggningen är rätt:
 placering, höjder, gruppindelning och säkerhet granskas inte fullt ut.
 
+## Dörrar, rum och nytt underlag
+
+Alla körs som `python -X utf8 elplan/elplan.py --projekt <mapp> <flagga>`.
+
+| Flagga | Vad den gör | När |
+|---|---|---|
+| `--underlag-spara` | sparar dörrar, väggar och rumsnamn som jämförelseläge | när objekten sitter rätt mot underlaget |
+| `--underlag` | visar vad som ändrats sedan dess, och vad det påverkar | när arkitekten skickat ett nytt underlag och bakgrunden är ombyggd |
+| `--underlag-tillampa` | flyttar det som har en tydlig koppling och frågar om resten | först efter att användaren sett `--underlag` |
+| `--fragor` | saknade mått, antagandet i stället, och frågorna till arkitekt eller beställare | före leverans |
+| `--dorrar` | kopplar dörrbeteckningarna till rummen (kräver PDF-underlag och `dorrtyper`) | en gång per underlag |
+| `--recept-lar RUM NAMN`, `--recept-fyll NAMN` | lär in ett färdigt rum och fyller lika rum (kräver PDF-underlag; `--torr` sparar inget) | när flera rum ska se likadana ut |
+| `--innehall` | jämför rummen med vad rumstypen brukar innehålla | listan är tom tills `elplan/rumsinnehall.json` fyllts på |
+| `--regler` | vilka uttag som följer höjdreglerna i `elplan/regler.json` | vid tvekan om en höjd |
+
+Antagna mått (dörr 900 × 2100 mm, takhöjd 2500 mm) är inte uppmätta: säg det till användaren. Projektets egna värden
+läggs i `placering.json` → `meta.regler`, och uppgifter om dörrtyper i `elplan_projekt.json` → `dorrtyper`, till exempel
+`{"D9": {"bredd": 900, "hojd": 2100}}` (`matt_bredd`, `matt_hojd` för mått uppmätta på ritningen). Egna frågor till
+arkitekten skrivs i `fragor`.
+
 ## Egna symboler
 
 Saknar användaren en symbol (till exempel en övervakningskamera), lägg den i `mitt_trad/egna_symboler.json`, aldrig i
@@ -116,6 +137,7 @@ något annat i `mitt_trad/` gäller det.
 - Strömställare vid entré- eller rumsdörr: på låssidan, mitten 120 mm från dörröppningen (samma från ett ytterhörn).
   SS 437 01 02 punkt 7.1.1.1 anger 100 mm från dörrfodret; säg till om fodret är ritat och måttet blir ett annat.
 - Eluttag: mitten 250 mm från innerhörn (SS 437 01 02 punkt 7.1.2).
+- Höjder och utplaceringsmått står samlade med källa i `elplan/regler.json`.
 - Väggsymbolens mitt 3,5 mm på papperet från väggytan (175 mm i skala 1:50). `--rikta` gör det.
 - En strömställare räknas för det rum den sitter i.
 - En lägenhet ritas i 1:50. DXF och DWG får 1:100 om du inte anger `--ritningsskala 50`, och då blir symbolerna dubbelt

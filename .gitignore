@@ -10,6 +10,7 @@ projekt/*
 projekt/exempel/Exempel_El_plan_prelim*
 projekt/exempel/placering.json
 !projekt/lagenhet/
+**/underlag_lage.json
 projekt/lagenhet/Lagenhet_El_plan_prelim*
 elplan/firma.json
 elplan/logotyp.png

@@ -35,6 +35,9 @@ Inga just nu. Nya hinder hamnar i tabellen.
 - TB i Word och Word-mallar: knappen är dold.
 - Mallen för ny uppdragsmapp.
 - Armaturtyper: filen är tom.
+- Rumsrecept och rumsinnehåll: filerna är tomma, fylls ur egna projekt.
+- Produkter: bara höjder med egen regel är ifyllda i `produkter.json`.
+- Nytt underlag med annan origo än det förra jämförs inte: programmet vägrar när för mycket skiljer.
 
 ## Beslutat 2026-12-24
 

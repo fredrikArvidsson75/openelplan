@@ -1,0 +1,195 @@
+{
+ "_om": "Produkter: vad ett uttag är och vad som följer av det. Ett objekt får egenskapen med fältet 'produkt'. 'rum' tomt = inget rumskrav. 'mobel' visar var produkten hör hemma och kontrolleras inte än.",
+ "produkter": [
+  {
+   "id": "vagg",
+   "namn": "Vägguttag i bostadsrum, två vägar",
+   "symbol": [
+    "uttag_dubbel",
+    "uttag1"
+   ],
+   "hojd_mm": 200,
+   "rum": [
+    "BOSTADSRUM"
+   ],
+   "mobel": null,
+   "montage": "infällt",
+   "bakom": "dosa och rör i väggen",
+   "status": "bekräftad",
+   "kalla": "egen regel: 200 mm över golv"
+  },
+  {
+   "id": "dm",
+   "namn": "Uttag för diskmaskin",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "bänkskåpet bredvid diskmaskinen",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "granne": "BS/HO",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "mikro",
+   "namn": "Uttag för mikrovågsugn",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "mikroskåp",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "kylfrys",
+   "namn": "Uttag för kyl och frys",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "överskåp över kyl och frys",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "spis",
+   "namn": "Spisuttag",
+   "symbol": "uttag_perilex",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "spis",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "flakt",
+   "namn": "Uttag för köksfläkt",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "fläktskåp",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "bankbelysning",
+   "namn": "Uttag för bänkbelysningens drivdon",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "väggskåp",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "bank",
+   "namn": "Bänkuttag, hörnbox",
+   "symbol": "uttag_horn",
+   "hojd_mm": null,
+   "rum": [
+    "KOK"
+   ],
+   "mobel": "bänkskiva",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "ftx",
+   "namn": "Uttag för ventilationsaggregat",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [],
+   "mobel": "aggregatet",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "spegel",
+   "namn": "Uttag vid spegel",
+   "symbol": "uttag_dubbel",
+   "hojd_mm": null,
+   "rum": [],
+   "mobel": "spegel",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "km",
+   "namn": "Uttag för kombimaskin",
+   "symbol": "uttag1",
+   "hojd_mm": null,
+   "rum": [
+    "BAD"
+   ],
+   "mobel": "kombimaskinen",
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "balkong",
+   "namn": "Uttag på balkong eller uteplats",
+   "symbol": [
+    "uttag_dubbel"
+   ],
+   "hojd_mm": null,
+   "rum": [
+    "UTE"
+   ],
+   "mobel": null,
+   "montage": null,
+   "bakom": null,
+   "status": "höjd saknas",
+   "kapsling": "IP56",
+   "grupp": "egen gruppledning",
+   "styrning": "strömställare inomhus",
+   "kalla": "fyll i ur dina egna regler"
+  },
+  {
+   "id": "datastativ",
+   "namn": "Uttag bakom datastativ",
+   "symbol": [
+    "uttag_dubbel"
+   ],
+   "hojd_mm": null,
+   "rum": [],
+   "mobel": "datastativ",
+   "montage": null,
+   "bakom": null,
+   "antal": 2,
+   "grupp": "egen grupp",
+   "skydd": "personskyddsautomat 10 A, i undantagsfall 13 A",
+   "status": "höjd saknas",
+   "kalla": "egen regel 2026-12-09 och 2026-12-15 (ALLA-GRP-4)"
+  }
+ ]
+}

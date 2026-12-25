@@ -506,6 +506,7 @@
     },
     {
      "id": "BR-4",
+     "regel_id": "uttag.vagg.bostad",
      "text": "Vägguttag i bostadsrum: 200 mm över golv.",
      "hojd_mm": 200,
      "symbol": "uttag_dubbel",
@@ -615,7 +616,7 @@
      "kalla": "SS437 7.9.2",
      "status": "last",
      "hantering": "manuell",
-     "anm": "Måttet 200 mm saknar angiven referens i texten (från dörrfoder förutsätts, ej avgjort)."
+     "anm": "200 mm är över golv enligt Schneiders bruksanvisning S1A5821300: minnesenhet (återställning och larmknapp) 700, anropsknapp 200, anropsknapp med pärontryck 550, rumslampa minst 2 200. Planskissen där har 200-knappen vid handfatet, inte vid dörren."
     },
     {
      "id": "RWC-2",
@@ -631,6 +632,13 @@
      "hojd_mm": 2200,
      "kalla": "SS437 7.9.2",
      "status": "last",
+     "hantering": "manuell"
+    },
+    {
+     "id": "RWC-5",
+     "text": "Larmlampan utanför dörren: centrum mitt över dörren, 150 mm ovanför dörrens överkant (upp till 200 mm om det finns plats), så att det syns vilken toalett som larmar. Går före läget på låssidan i RWC-3.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "parameter",
      "hantering": "manuell"
     }
    ]

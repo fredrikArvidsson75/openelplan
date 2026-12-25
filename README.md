@@ -65,6 +65,7 @@ Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
 | Placera och gruppera | Ljus- och nödljusberäkning (kräver rumsmodell) | Mall för nytt uppdrag |
 | Export till PDF, DXF, materiallista | Egenkontroll, krav (kräver projektfiler) | Armaturtyper |
 | IFC-export (`pip install ifcopenshell`) | DIALux-styrning, selektivitet (kräver egna data) | |
+| Frågor om saknade mått, jämförelse med nytt underlag | Dörrkoppling, rumsrecept (kräver PDF-underlag) | |
 | Kabelberäkning (med egna tabellvärden) | Enlinjeschema, ställverk (katalogen är tom), eldragningsförslag | |
 
 IFC-exporten ger en arbetsmodell: objekt utan höjd tas inte med, och väggarna får en schablonhöjd om projektet inte anger takhöjd.

@@ -47,7 +47,11 @@ def main():
             ut = json.loads(anrop("/api/export", {}))
             assert Path(ut["pdf"]).stat().st_size > 1000, "ingen PDF"
             assert Path(ut["dxf"]).stat().st_size > 100, "ingen DXF"
-            print("OK: start, egen symbol, spara och export")
+            for flaggor in (["--underlag-spara"], ["--underlag"], ["--fragor"], ["--innehall"], ["--regler"], ["--dorrar"]):
+                k = subprocess.run([sys.executable, str(ROT / "elplan" / "elplan.py"), "--projekt", str(projekt), *flaggor],
+                                   env=miljo, capture_output=True, text=True, encoding="utf-8", timeout=120)
+                assert "Traceback" not in k.stdout + k.stderr, f"{flaggor[0]} kraschade: {k.stderr[-600:]}"
+            print("OK: start, egen symbol, spara, export och underlagskommandona")
         finally:
             p.terminate()
             p.wait(timeout=20)

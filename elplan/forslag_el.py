@@ -598,7 +598,7 @@ def kora(modell_fil, regler_fil, param_over, ritningsskala, krav_fil="auto"):
 
     try:
         import elplan
-        hojd_start = {"hojder": dict(elplan.STANDARDHOJDER_MM), "hojdregler": True}
+        hojd_start = {"hojder": dict(elplan.STANDARDHOJDER_MM), "hojdregler": True, "regelverk": True}
     except Exception:       # OpenElplan går inte att läsa in: placeringen börjar utan standardhöjder, som förut
         hojd_start = {}
     pl = {"projekt": mod.m.get("projekt", ""), "ritningsskala": ritningsskala, "objekt": objekt, "grupper": {},

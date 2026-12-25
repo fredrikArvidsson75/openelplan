@@ -2365,6 +2365,9 @@ function hojdRad(o){
 }
 function bindHojd(o){
   const e=$('#vh');if(!e)return;
+  // Med meta.regelverk räknas höjden av regler.py på servern: visa den och källan när objektet saknar egen.
+  if((o.h==null||o.h==='')&&(PL.meta||{}).regelverk&&o.id)fetch('/api/regelhojd?id='+encodeURIComponent(o.id)).then(r=>r.json()).then(d=>{
+    if(d.h!=null&&$('#vh')===e){e.placeholder=d.h;e.parentElement.title=d.kalla}}).catch(()=>{});
   e.onchange=ev=>{pushUndo();const t=ev.target.value.trim();if(t==='')delete o.h;else{const n=parseInt(t,10);if(isFinite(n))o.h=n}changed()};
 }
 // Panelen "Ritningsnummer och höjder": bara för projekt med ritningsblock (INFO.ritningsblock). Standardhöjd per typ i PL.meta.hojder.

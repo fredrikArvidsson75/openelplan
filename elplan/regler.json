@@ -1,0 +1,108 @@
+{
+ "regler": [
+  {
+   "id": "uttag.vagg.bostad",
+   "vad": "hojd",
+   "varde": 200,
+   "typ": [
+    "uttag_dubbel",
+    "uttag1"
+   ],
+   "rumstyp": [
+    "BOSTADSRUM"
+   ],
+   "niva": "firma",
+   "kalla": "egen regel 2026-12-19: vägguttag i ett bostadsrum 200 mm över golv"
+  },
+  {
+   "id": "avstand.oppning",
+   "vad": "matt",
+   "varde": 120,
+   "niva": "firma",
+   "kalla": "egen regel 2026-12-15: 10-12 cm från karmöppningen"
+  },
+  {
+   "id": "avstand.ytterhorn",
+   "vad": "matt",
+   "varde": 120,
+   "niva": "firma",
+   "kalla": "egen regel 2026-12-15, inte bekräftad för ytterhörn"
+  },
+  {
+   "id": "avstand.innerhorn",
+   "vad": "matt",
+   "varde": 150,
+   "niva": "firma",
+   "kalla": "egen regel 2026-12-15: 15 cm från innerhörn"
+  },
+  {
+   "id": "avstand.uttag_innerhorn",
+   "vad": "matt",
+   "varde": 250,
+   "niva": "standard",
+   "kalla": "SS437 01 02 7.1.2"
+  },
+  {
+   "id": "antagande.dorr_bredd",
+   "vad": "matt",
+   "varde": 900,
+   "niva": "firma",
+   "kalla": "antaget standardmått 9M när underlaget saknar dörrmått, inte bekräftat"
+  },
+  {
+   "id": "antagande.dorr_hojd",
+   "vad": "matt",
+   "varde": 2100,
+   "niva": "firma",
+   "kalla": "antaget standardmått 21M när underlaget saknar dörrmått, inte bekräftat"
+  },
+  {
+   "id": "antagande.takhojd",
+   "vad": "matt",
+   "varde": 2500,
+   "niva": "firma",
+   "kalla": "antagen takhöjd när underlaget saknar den, inte bekräftad"
+  },
+  {
+   "id": "larm.lampa_over_dorr",
+   "vad": "matt",
+   "varde": 150,
+   "niva": "firma"
+  },
+  {
+   "id": "rad.dosa_ut",
+   "vad": "matt",
+   "varde": 140,
+   "niva": "firma",
+   "kalla": "mätt i eget projekt 2026-12-24"
+  },
+  {
+   "id": "rad.forsta_brytare_ut",
+   "vad": "matt",
+   "varde": 320,
+   "niva": "firma",
+   "kalla": "mätt i eget projekt 2026-12-24"
+  },
+  {
+   "id": "rad.brytare_delning",
+   "vad": "matt",
+   "varde": 100,
+   "niva": "firma",
+   "kalla": "mätt i eget projekt 2026-12-24"
+  },
+  {
+   "id": "rad.till_uttag",
+   "vad": "matt",
+   "varde": 250,
+   "niva": "firma",
+   "kalla": "egen regel 2026-12-13"
+  },
+  {
+   "id": "rad.till_uttag_en",
+   "vad": "matt",
+   "varde": 200,
+   "niva": "firma",
+   "kalla": "eget val 2026-12-13"
+  }
+ ]
+}

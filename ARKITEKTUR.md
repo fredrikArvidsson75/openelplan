@@ -44,3 +44,21 @@ flowchart TB
 ```
 
 Streckade rutor är sådant du själv lägger till.
+
+## Mått, rum och nya underlag
+
+```mermaid
+flowchart LR
+  BG["Bakgrund"] --> MATT["Dörrar, rum, mått<br/>skap, forutsattningar"]
+  REGLER[/"regler.json, produkter.json"/] --> PLAC["Lägen och höjder<br/>utplacering, regler"]
+  MATT --> PLAC --> PL[("placering.json")]
+  RECEPT[/"Recept och rumsinnehåll<br/>recept, rumsinnehall"/] --> PL
+  MATT --> FR["Frågor till arkitekt<br/>och beställare"]
+  BG --> BEV["Jämförelse med sparat läge<br/>underlagsbevakning"]
+  PL --> BEV
+  BEV --> FR
+  BEV -->|flyttar det tydliga| PL
+
+  classDef egen stroke-dasharray: 5 5
+  class RECEPT egen
+```

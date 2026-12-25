@@ -368,23 +368,27 @@ TEKNISKA_RUMTYPER = ("ELC",)      # rumschecklistor.json: ELC = elcentral, tekni
 _RUM_FIL = {}
 
 
+def _rum_ur_filen():
+    """{meta: {rum}} ur den sparade placeringsfilen, läst om när filen ändrats. Tom när den inte går att läsa."""
+    try:
+        nyckel = (str(PLACERING_FIL), PLACERING_FIL.stat().st_mtime_ns)
+    except (OSError, AttributeError):
+        return {"meta": {"rum": []}}
+    if _RUM_FIL.get("m") != nyckel:
+        try:
+            fil = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            fil = {}
+        _RUM_FIL.clear()
+        _RUM_FIL.update({"m": nyckel, "pl": {"meta": {"rum": ((fil.get("meta") or {}).get("rum") or []) if isinstance(fil, dict) else []}}})
+    return _RUM_FIL["pl"]
+
+
 def tekniska_rum(pl=None):
     """Flaggan "tekniskt_utrymme": true på rummet, eller en klasskod som rumschecklistor.json kopplar till rumstypen ELC (samma sätt som
     bostadsutrymme för kabelstegen). Utan pl läses rummen ur den sparade placeringsfilen (läses om när filen ändrats), så att
     objektsymbol, som saknar placeringen, ger samma svar som exporten."""
-    if pl is None:
-        try:
-            nyckel = (str(PLACERING_FIL), PLACERING_FIL.stat().st_mtime_ns)
-        except (OSError, AttributeError):
-            return []
-        if _RUM_FIL.get("m") != nyckel:
-            try:
-                fil = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                fil = {}
-            _RUM_FIL.clear()
-            _RUM_FIL.update({"m": nyckel, "pl": {"meta": {"rum": ((fil.get("meta") or {}).get("rum") or []) if isinstance(fil, dict) else []}}})
-        pl = _RUM_FIL["pl"]
+    pl = pl if pl is not None else _rum_ur_filen()
     kod = _rumtyper()[1]
     rutor = []
     for r in (pl.get("meta") or {}).get("rum") or []:
@@ -414,10 +418,28 @@ def tekniskt_utrymme_for(o, pl=None):
 def objekt_utanpa(o, pl=None):
     """Objektet ritas utanpåliggande. Turordning:   Sidan får de automatiska ur
     /api/etiketter (`utanpa`) och ritar likadant (objektSym i index.html)."""
-    m = _montage_val(o)
+    m = _montage_val(o) or rum_montage(o, pl)
     if m:
         return m == MONTAGE_UTANPA
     return bool(tekniskt_utrymme_for(o, pl)) or vagg_utanpa_auto(o)
+
+
+def monteras_utanpa(o, pl=None):
+    """"""
+    if objekt_utanpa(o, pl):
+        return True
+    return (apparatmontage() == MONTAGE_UTANPA and bool((_symbolkarta().get(o.get("typ")) or {}).get("fylld_infalld"))
+            and (_montage_val(o) or rum_montage(o, pl)) != "infällt")
+
+
+def rum_montage(o, pl):
+    """Montaget för rummet (meta.rum[].montage) där ett väggobjekt med fylld_infalld står, annars ''."""
+    o = o or {}
+    pl = pl if pl is not None else _rum_ur_filen()
+    if o.get("pts") or o.get("x") is None or o.get("y") is None or not (_symbolkarta().get(o.get("typ")) or {}).get("fylld_infalld"):
+        return ""
+    rum = [r for r in (pl.get("meta") or {}).get("rum") or [] if len(r.get("kontur") or []) == 4]     # ett rum utan hel kontur räknas inte
+    return _montage_val(rum_post({"meta": {"rum": rum}}, o["x"], o["y"]))
 
 
 def vagg_montage_varningar(pl):
@@ -1255,7 +1277,7 @@ def tom_placering():
             "objekt": [], "grupper": {},
             "meta": {"ritad_av": firma.NAMN, "status": "Preliminär",
                      "datum": datetime.date.today().isoformat(), "hojder": dict(STANDARDHOJDER_MM),
-                     "hojdregler": True}}      # hojdregler: punkterna med "standard" i rumschecklistor.json sätter höjden (standardregel_hojd); en placering som redan finns saknar flaggan
+                     "hojdregler": True, "regelverk": True}}      # hojdregler: punkterna med "standard" i rumschecklistor.json sätter höjden (standardregel_hojd); en placering som redan finns saknar flaggan
 
 
 NY_PLACERING_ENLINJE = {"pus_standard": True, "oss_standard": True}
@@ -2259,7 +2281,16 @@ def _hojd_tal(h):
 def _hojd_eller_standard(pl, o):
     """Objektets egen höjd, annars typens standard i meta.hojder, annars None (ingen kompis eller rumstyp)."""
     h = _hojd_tal(o.get("h"))
-    return h if h is not None else _hojd_tal(((pl or {}).get("meta", {}).get("hojder") or {}).get(o.get("typ")))
+    if h is not None:
+        return h
+    p = regelverk_hojd(pl, o)
+    if p is None:
+        h, _ = standardregel_hojd(pl, o)
+        if h is not None:
+            return h
+    else:
+        return p["varde"]
+    return _hojd_tal(((pl or {}).get("meta", {}).get("hojder") or {}).get(o.get("typ")))
 
 
 def rum_takhojd(pl, o):
@@ -2336,12 +2367,328 @@ def standardregel_hojd(pl, o):
             if not pu.get("standard") or typ not in {pu.get("symbol"), *(pu.get("symboler") or [])}:
                 continue
             if pu.get("referens") is None and _hojd_tal(pu.get("hojd_mm")) is not None:
-                return _hojd_tal(pu["hojd_mm"]), f"regel {pu['id']}"
+                hojd = _hojd_tal(pu["hojd_mm"])
+                if pu.get("regel_id"):                  # värdet bor i regler.json (och kundens/projektets meta.regler)
+                    import regler
+                    post = regler.poster(pl.get("meta"), rum_post(pl, o["x"], o["y"])).get(pu["regel_id"])
+                    hojd = post["varde"] if post else hojd
+                return hojd, f"regel {pu['id']}"
             if pu.get("referens") == "tak" and isinstance(pu.get("avstand_mm"), int):
                 th = _hojd_tal((rum or {}).get("takhojd"))
                 if th is not None:
                     return th + pu["avstand_mm"], f"regel {pu['id']}"
     return None, ""
+
+
+def regelverk_hojd(pl, o):
+    """Höjdposten ur regler.py för objektet, eller None. Bara i en placering med meta.regelverk; ett objekt med eget
+    `andamal` (uttag för en viss apparat) följer ingen allmän regel. Rumstypen ur klasskoden, annars ur rummets namn."""
+    meta = (pl or {}).get("meta") or {}
+    if not meta.get("regelverk") or o.get("x") is None or o.get("y") is None:
+        return None
+    import regler
+    if o.get("produkt") and o["produkt"] != "vagg":            # produktens höjd går före rummets
+        i = "produkt." + o["produkt"]
+        egen = regler.poster(meta, rum_post(pl, o["x"], o["y"])).get(i)      # kundens, projektets eller rummets värde
+        if egen:
+            return egen
+        d = regler.produkter().get(o["produkt"]) or {}
+        if d.get("hojd_mm") is None:
+            return None
+        return {"id": i, "varde": d["hojd_mm"], "niva": d.get("status") or "katalog"}
+    if o.get("andamal") or o.get("forbrukare"):
+        return None
+    rum = rum_post(pl, o["x"], o["y"])
+    if rum is None:
+        return None
+    typer = rum_typer(rum)
+    if o.get("typ") == "uttag1" and "KOK" in typer and not o.get("produkt"):
+        return None                                            # ett omärkt enkeluttag i ett kök kan vara en apparats
+    return regler.hojdregel(meta, rum, o.get("typ"), typer)
+
+
+def rum_typer(rum):
+    """Rumstyperna för en post i meta.rum: ur klasskoden, annars ur namnet; BOSTADSRUM för sovrum, vardagsrum och allrum."""
+    import rumskrav
+    kod = str(rum.get("klasskod") or "").upper()
+    typer = rumskrav._typer(str(rum.get("namn") or ""), {kod} if kod else set(), False, _rumtyper()[0])
+    typer = set(typer)
+    namn = str(rum.get("namn") or "").lower()
+    if kod in ("SOV", "ALL", "VARD") or re.search(r"\b(sovrum|vardagsrum|allrum)\b", namn):
+        typer.add("BOSTADSRUM")
+    if re.search(r"\b(balkong|uteplats|altan|terrass)", namn):
+        typer.add("UTE")
+    return typer
+
+
+def produkt_varningar(pl):
+    """En rad per objekt vars produkt inte finns, har fel symbol eller står i ett rum produkten inte hör hemma i."""
+    import regler
+    P, ut = regler.produkter(), []
+    for o in pl.get("objekt", []):
+        if not o.get("produkt") or o.get("bef") or o.get("dold"):
+            continue
+        vem, d = o.get("id") or o.get("typ"), P.get(o["produkt"])
+        if d is None:
+            ut.append(f"Produkt: {vem} har okänd produkt «{o['produkt']}».")
+            continue
+        symboler = d["symbol"] if isinstance(d["symbol"], list) else [d["symbol"]]
+        if o.get("typ") not in symboler:
+            ut.append(f"Produkt: {vem} är {d['namn'].lower()} men ritat med symbolen {o.get('typ')}.")
+        rum = rum_post(pl, o["x"], o["y"]) if o.get("x") is not None else None
+        if d.get("rum") and rum is not None and not set(d["rum"]) & rum_typer(rum):
+            ut.append(f"Produkt: {vem} är {d['namn'].lower()} men står i {rum.get('namn')}.")
+    return ut
+
+
+def skap_uttag(pl):
+    """Uttag vid skåpen på arkitektens plan (skap.py). Ändrar pl."""
+    import regler
+    import skap
+    if not CFG.get("pdf") or not CFG.get("visa_pt"):
+        raise SystemExit("Skåpen läses ur underlagets PDF; projektet saknar pdf eller visa_pt.")
+    meta = pl.get("meta") or {}
+    bak = json.loads(BAKGRUND_FIL.read_text(encoding="utf-8"))
+    H, V = vagglinjer(bak.get("figurer", []), bak.get("lagernamn") or [])
+    s = float(pl.get("ritningsskala", CFG["ritningsskala"]))
+    avstand = (UTTAG_RYGG_PAPPER + UTTAG_VAGGLUCKA_PAPPER) * s
+    P = regler.produkter()
+    grannar = {d["granne"] for d in P.values() if d.get("granne")}
+    return skap.uttag(pl, skap.las(CFG["pdf"], CFG, int(CFG.get("sida", 0)), meta, grannar), P, H, V, avstand)
+
+
+KLASSKOD_ORD = (("KÖK", r"kök|kokvrå|pentry"), ("SOV", r"sovrum"), ("VARD", r"vardagsrum"), ("ALL", r"allrum"), ("WCD", r"wc/d"),
+                ("BAD", r"badrum"), ("WC", r"wc(?!/)"), ("KORR", r"\w*korridor\w*|loftgång"), ("HALL", r"hall"), ("TRAPP", r"trapphus"),
+                ("FRD", r"förråd|lager"), ("ELC", r"elcentral|elrum|teknikrum|undercentral"),
+                ("RWC", r"rwc"), ("OMKL", r"omkl\w*"), ("PERS", r"personal\w*"), ("PASS", r"passage"), ("KYL", r"kyl\w*|frys\w*"),
+                ("STÄD", r"st|städ\w*"), ("LEK", r"lek\w*"), ("MAT", r"matsal|sittdel"), ("DISK", r"disk|diskrum"))
+
+
+def klasskoder_ur_namn(pl):
+    """Sätter meta.rum[].klasskod där den saknas och namnet pekar ut exakt en rumstyp. Ett sammanslaget rum lämnas utan.
+    Returnerar {satta: {namn: kod}, utan: [namn]}."""
+    satta, utan = {}, []
+    for r in (pl.get("meta") or {}).get("rum") or []:
+        if r.get("klasskod"):
+            continue
+        namn = str(r.get("namn") or "")
+        koder = {kod for kod, m in KLASSKOD_ORD if re.search(rf"(?<!\w)(?:{m})(?!\w)", namn, re.I)}
+        if "HALL" in koder and not re.search(r"lgh|lägenhet|bostad", namn, re.I):
+            koder.discard("HALL")
+        if len(koder) == 1:
+            r["klasskod"] = satta[namn] = koder.pop()
+        else:
+            utan.append(namn)
+    return {"satta": satta, "utan": utan}
+
+
+RECEPT_FIL = Path(__file__).resolve().parent / "rumsrecept.json"
+
+
+def _plan_ord(beteckningar, meta):
+    import skap
+    if not CFG.get("pdf") or not CFG.get("visa_pt"):
+        raise SystemExit("Beteckningarna läses ur underlagets PDF; projektet saknar pdf eller visa_pt.")
+    return [s for s in skap.las(CFG["pdf"], CFG, int(CFG.get("sida", 0)), meta, set(beteckningar)) if s["bet"] in beteckningar]
+
+
+def _ankare(rum, ord_):
+    x0, y0, x1, y1 = rum["kontur"]
+    i = [s for s in ord_ if min(x0, x1) <= s["x"] <= max(x0, x1) and min(y0, y1) <= s["y"] <= max(y0, y1)]
+    return (i[0]["x"], i[0]["y"]) if len(i) == 1 else None
+
+
+def recept_lar(pl, rumsnamn, namn, bet="KM"):
+    """Sparar receptet `namn` i rumsrecept.json ur rummet `rumsnamn`. Hållpunkten är beteckningen `bet` i rummet."""
+    import recept
+    klasskoder_ur_namn(pl)
+    rum = next((r for r in (pl.get("meta") or {}).get("rum") or [] if r.get("namn") == rumsnamn), None)
+    if rum is None:
+        raise SystemExit(f"Inget rum heter «{rumsnamn}».")
+    a = _ankare(rum, _plan_ord([bet], pl.get("meta")))
+    if a is None:
+        raise SystemExit(f"Rummet har inte exakt en beteckning «{bet}» på arkitektens plan.")
+    try:
+        alla = json.loads(RECEPT_FIL.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        alla = {"_om": "Rumsrecept: vad ett rum innehåller, lärt ur ett färdigt rum (recept.py).", "recept": {}}
+    for p in (r_ := recept.lar(pl, rum, a, bet, namn))["objekt"]:
+        _satt_produkt(p, rum)
+    alla["recept"][namn] = {**r_, "kalla": f"{pl.get('projekt', '')}, rummet {rumsnamn}"}
+    RECEPT_FIL.write_text(json.dumps(alla, ensure_ascii=False, indent=1), encoding="utf-8")
+    return alla["recept"][namn]
+
+
+def _satt_produkt(p, rum):
+    """Sätter `produkt` i en receptpost när exakt en produkt i produkter.json har symbolen, höjden och får stå i rummet."""
+    import regler
+    if p.get("produkt") or p.get("h") in (None, ""):
+        return
+    typer = rum_typer(rum)
+    k = [i for i, d in regler.produkter().items() if d.get("hojd_mm") == p["h"] and (not d.get("rum") or set(d["rum"]) & typer)
+         and p["typ"] in (d["symbol"] if isinstance(d["symbol"], list) else [d["symbol"]])]
+    if len(k) == 1:
+        p["produkt"] = k[0]
+
+
+def recept_fyll(pl, namn):
+    """Lägger receptet i alla rum med samma klasskod. Ändrar pl (rummens klasskod sätts inte i filen)."""
+    import recept
+    r = json.loads(RECEPT_FIL.read_text(encoding="utf-8"))["recept"].get(namn)
+    if r is None:
+        raise SystemExit(f"Receptet «{namn}» finns inte i {RECEPT_FIL.name}.")
+    prov = copy.deepcopy(pl)
+    klasskoder_ur_namn(prov)
+    ord_ = _plan_ord([r["ankare"]["bet"]], pl.get("meta"))
+    ut = {"fyllda": {}, "inget_att_lagga": [], "gar_inte_att_vanda": []}
+    for rum in (prov.get("meta") or {}).get("rum") or []:
+        if rum.get("klasskod") != r.get("klasskod"):
+            continue
+        n = recept.fyll(pl, rum, r, _ankare(rum, ord_))
+        if n is None:
+            ut["gar_inte_att_vanda"].append(rum["namn"])
+        elif n:
+            ut["fyllda"][rum["namn"]] = n
+        else:
+            ut["inget_att_lagga"].append(rum["namn"])
+    if ut["fyllda"]:
+        tilldela_id(pl)
+        recept.koppla(pl)
+        klass = {x.get("namn"): x.get("klasskod") for x in (prov.get("meta") or {}).get("rum") or []}
+        pm = {**pl, "meta": {**(pl.get("meta") or {}), "rum": [{**x, "klasskod": klass.get(x.get("namn"))} for x in (pl.get("meta") or {}).get("rum") or []]}}
+        for o in pl["objekt"]:                      # en höjd som en regel ändå ger ska inte låsas på objektet
+            if o.get("anm") == f"Ur rumsreceptet {r['namn']}." and o.get("h") not in (None, "") and "x" in o:
+                p = regelverk_hojd(pm, {k: v for k, v in o.items() if k != "h"})
+                if p and p["varde"] == _hojd_tal(o["h"]):
+                    del o["h"]
+    return ut
+
+
+def dorrar_in(pl):
+    """Sätter meta.rum[].dorr ur beteckningarna på planen och projektfilens dorrtyper."""
+    import recept
+    typer = CFG.get("dorrtyper") or {}
+    if not typer:
+        raise SystemExit("Projektfilen saknar dorrtyper, till exempel {\"D9\": {\"bredd\": 900, \"hojd\": 2100}}.")
+    ord_ = _plan_ord(list(typer), pl.get("meta"))
+    ut = {}
+    for rum in (pl.get("meta") or {}).get("rum") or []:
+        bet = recept.dorr_for_rum(rum, ord_)
+        if bet:
+            rum["dorr"] = ut[rum["namn"]] = recept.dorruppgift(rum, bet, typer)
+    return ut
+
+
+def forutsattningar_rapport(pl):
+    """(poster, text): saknade mått, antagandena i stället och frågorna (forutsattningar.py)."""
+    import forutsattningar
+    import regler
+    if not CFG.get("pdf") or not CFG.get("visa_pt"):
+        ord_ = []
+    else:
+        import re as _re
+        import skap
+        alla = {s for s in (CFG.get("dorrtyper") or {})}
+        alla |= {w[4] for w in _pdf_ord() if _re.fullmatch(CFG.get("dorr_monster") or r">?F?D\d{1,2}", w[4])}
+        ord_ = [dict(s, bet=s["bet"].lstrip(">")) for s in skap.las(CFG["pdf"], CFG, int(CFG.get("sida", 0)), pl.get("meta"), alla) if s["bet"] in alla]
+    if not ord_:          # PDF:en saknar beteckningarna som text: läs dem ur ritningens bakgrund
+        import re as _re
+        monster = CFG.get("dorr_monster") or r">?F?D\d{1,2}"
+        ord_ = [{"bet": t["t"].lstrip(">")} for t in (las_bakgrund() or {}).get("texter") or [] if _re.fullmatch(monster, str(t.get("t")))]
+    egna = list(CFG.get("fragor") or [])
+    if not ord_ and CFG.get("dorrtyper") and not CFG.get("dorrar_saknas_pa_plan"):
+        egna.append("Dörrbeteckningarna kunde inte läsas ur planen; dörrarna är inte räknade.")
+    tak = (CFG.get("arbetsmodell") or {}).get("takhojd")          # projektets takhöjd gäller rum utan egen
+    rum = [dict(r, takhojd=r.get("takhojd") or tak) for r in (pl.get("meta") or {}).get("rum") or []
+           if r.get("namn") not in (CFG.get("takhojd_fragad") or [])]
+    p = forutsattningar.lista(ord_, CFG.get("dorrtyper") or {}, rum, regler.matt(pl.get("meta")), egna)
+    return p, forutsattningar.text(p)
+
+
+def underlag_fil():
+    return Path(PLACERING_FIL).with_name("underlag_lage.json")
+
+
+def nyare_underlagsfiler():
+    """Ritningar i underlagsmappen som är nyare än det sparade läget: kommit men inte inlagda."""
+    if not underlag_fil().exists() or not CFG.get("pdf"):
+        return []
+    mapp = Path(CFG["pdf"]).parent
+    t = underlag_fil().stat().st_mtime
+    return sorted(f.name for f in mapp.rglob("*") if f.suffix.lower() in (".pdf", ".dwg", ".dxf", ".ifc") and f.stat().st_mtime > t)
+
+
+def underlag_andring():
+    """(jämförelse, sparad bild, nuläget) mot det sparade underlagsläget, eller None när inget är sparat."""
+    import underlagsbevakning as u
+    if not underlag_fil().exists():
+        return None
+    fore = json.loads(underlag_fil().read_text(encoding="utf-8"))
+    nu = u.lage(las_bakgrund(), CFG)
+    nu = json.loads(json.dumps(nu))          # samma form som den sparade
+    return u.jamfor(fore, nu), fore, nu
+
+
+def underlag_rapport(tillampa=False, spara=False):
+    """Text om vad underlaget ändrat. tillampa flyttar det som har en tydlig koppling (med säkerhetskopia) och sparar det nya läget."""
+    import regler
+    import underlagsbevakning as u
+    pl = las_placering()
+    r = underlag_andring()
+    nu = json.loads(json.dumps(u.lage(las_bakgrund(), CFG)))
+    skriv = lambda: underlag_fil().write_text(json.dumps(nu, ensure_ascii=False), encoding="utf-8")
+    if r is None or spara:
+        skriv()
+        return f"Underlagsläget sparat: {len(nu['dorrar'])} dörrar, {len(nu['vaggar'])} väggytor, {len(nu['rum'])} rumsnamn."
+    j, fore, _ = r
+    nyare = nyare_underlagsfiler()
+    obs = f" Nyare filer i underlagsmappen, ännu inte inlagda: {', '.join(nyare[:6])}." if nyare else ""
+    if not u.andrat(j):
+        return "Underlaget är oförändrat sedan läget sparades." + obs
+    if tillampa and (skal := u.misstankt(j, fore)):
+        return f"Inget ändrat: {skal}. Kontrollera att det nya underlaget har samma origo och skala, och kör --underlag."
+    ut, gjort, fragor = u.atgarder(pl, fore, nu, over_dorr=regler.matt(pl.get("meta")).get("larm.lampa_over_dorr", u.OVER_DORR))
+    d, v = j["dorrar"], j["vaggar"]
+    rader = [f"Ändrat underlag: dörrar {len(d['flyttade'])} flyttade, {len(d['andrade'])} med nya mått, {len(d['borta'])} borta, {len(d['nya'])} nya; "
+             f"väggytor {len(v['borta'])} borta, {len(v['nya'])} nya" + (f"; takhöjd {j['takhojd'][0]} → {j['takhojd'][1]}" if j["takhojd"] else "") + "."]
+    rader += [("Gjort:" if tillampa else "Skulle göras:")] + [f"  {x}" for x in gjort or ["inget"]]
+    rader += ["Frågor:"] + [f"  {i}. {x}" for i, x in enumerate(fragor, 1)]
+    if tillampa:
+        fil = Path(PLACERING_FIL)
+        (fil.parent / "_backup").mkdir(exist_ok=True)
+        shutil.copy2(fil, fil.parent / "_backup" / f"{fil.stem}_{time.strftime('%Y-%m-%d_%H%M%S')}_fore_nytt_underlag.json")
+        fil.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding="utf-8")
+        skriv()
+    return "\n".join(rader)
+
+
+def _pdf_ord():
+    import pymupdf
+    return pymupdf.open(str(CFG["pdf"]))[int(CFG.get("sida", 0))].get_text("words")
+
+
+def regler_rapport(pl, slapp=False):
+    """Vilka uttag som följer en höjdregel. `slapp` slår på meta.regelverk och tar bort den egna höjden där den är lika
+    med regelns, så att uttaget sedan följer regeln. Allt annat behåller sin egen höjd."""
+    prov = {**pl, "meta": {**(pl.get("meta") or {}), "regelverk": True}}
+    ut = {"foljer_regeln": [], "lika_med_regeln": [], "egen_hojd_annan": [], "utan_regel": []}
+    for o in pl.get("objekt", []):
+        if not str(o.get("typ", "")).startswith("uttag") or o.get("bef") or o.get("dold"):
+            continue
+        p, h = regelverk_hojd(prov, o), _hojd_tal(o.get("h"))
+        if p is None:
+            ut["utan_regel"].append(o.get("id"))
+        elif h is None:
+            ut["foljer_regeln"].append(o.get("id"))
+        elif h == p["varde"]:
+            ut["lika_med_regeln"].append(o.get("id"))
+            if slapp:
+                del o["h"]
+        else:
+            ut["egen_hojd_annan"].append(o.get("id"))
+    if slapp:
+        pl.setdefault("meta", {})["regelverk"] = True
+    return {"antal": {k: len(v) for k, v in ut.items()}, "slappta": slapp, "id": ut}
 
 
 def hojd_med_kalla(pl, o):
@@ -2356,6 +2703,9 @@ def hojd_med_kalla(pl, o):
         h, g = rumtyp_hojd(pl, o)
         if h is not None:
             return h, f"rumstyp {g}"
+    p = regelverk_hojd(pl, o)
+    if p is not None:
+        return p["varde"], f"regel {p['id']} ({p['niva']})"
     h, kalla = standardregel_hojd(pl, o)
     if h is not None:
         return h, kalla
@@ -5964,7 +6314,7 @@ def dragning_varningar(pl):
                      and o.get("id") not in centraler and o.get("typ") not in ENLINJE_TYPER + ("text", "kabelstege", "markror", "armranna")
                      + tuple(KABELLINJER)} - set(egna), key=_nat):
         v.append(f"Dragning {g}: gruppen har apparater på planen men ingen dragning, så den ritas utan ledning")
-    return v + gren_i_tjockis_varningar(pl) + dosa_tjockis_varningar(pl) + matning_central_varningar(pl) + prick_tjockis_varningar(pl) + fast_fas_varningar(pl) + ram_ledare_varningar(pl) + ram_uttag_varningar(pl) + rad_linje_varningar(pl)
+    return v + gren_i_tjockis_varningar(pl) + dosa_tjockis_varningar(pl) + matning_central_varningar(pl) + prick_tjockis_varningar(pl) + fast_fas_varningar(pl) + ram_ledare_varningar(pl) + ram_uttag_varningar(pl) + rad_linje_varningar(pl) + utplacering_varningar(pl)
 
 
 def _korspunkt(a, b, c, e, marg):
@@ -6577,6 +6927,30 @@ def rad_linje_varningar(pl):
                 v.append(f"Rad: {o.get('id') or o.get('typ')} står {abs(d):.0f} mm vid sidan om radens linje ({r['langs']} {r['axel']:.0f}). "
                          f"Flytta den till radens linje, så att apparaterna sitter på en rät linje från golv till tak.")
     return v
+
+
+def utplacering_forslag(pl, figurer=None, lagernamn=None, hoppade=None):
+    """Vad `utplacering.forslag` vill flytta i placeringen: rader, ensamma uttag och takarmaturer. Underlaget är
+    projektets `bakgrund.json` när inga figurer ges."""
+    import regler
+    import utplacering
+    if figurer is None:
+        try:
+            b = json.loads(BAKGRUND_FIL.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        figurer, lagernamn = b.get("figurer") or [], b.get("lagernamn") or []
+    sk = _symbolkarta()
+    streck = utplacering.ihop_streck(vagglinjer(figurer, lagernamn or []))
+    return utplacering.forslag(pl.get("objekt") or [], vagg_rader(pl), lambda o: rad_vagg(o, sk), streck,
+                               (pl.get("meta") or {}).get("rum") or [], TAK_ARMATUR_TYPER, hoppade,
+                               regler.matt(pl.get("meta")))
+
+
+def utplacering_varningar(pl):
+    import regler
+    return regler.avvikelser(pl.get("meta")) + produkt_varningar(pl) + [f"Utplacering: {f['id'] or f['typ']} ska stå vid ({f['x']}, {f['y']}), inte ({f['fran'][0]}, {f['fran'][1]}): {f['skal']}."
+            for f in utplacering_forslag(pl)]
 
 
 def ram_ledare_varningar(pl):
@@ -8369,6 +8743,51 @@ def anslutningspunkt(o, sym, s):
     return o.get("x", 0) + dx * s, o.get("y", 0) + dy * s
 
 
+NODSIGNAL_HALV_MM = 75          # fyrkanten är 3 mm på papperet, 150 mm vid 1:50
+NODSIGNAL_LUFT_MM = 100         # samma luft mot väggytan som andra väggsymboler
+
+
+def nodsignal_varningar(pl, bak=None):
+    """"""
+    import underlagsbevakning as u
+    app = [o for o in pl.get("objekt", []) if str(o.get("typ")).startswith("nodsignal_") and "x" in o and not o.get("bef") and not o.get("dold")]
+    if not app:
+        return []
+    bak = bak if bak is not None else las_bakgrund() or {}
+    texter = [(t["x"], t["y"]) for t in bak.get("texter") or []]
+
+    def textram(sort, pos, lo, hi):          # den korta ramen runt en beteckning är ingen vägg
+        mitt = ((lo + hi) / 2, pos) if sort == "H" else (pos, (lo + hi) / 2)
+        return hi - lo < 700 and any(math.dist(mitt, t) < 350 for t in texter)
+
+    vaggar = [x for x in u.lage(bak, {})["vaggar"] if not textram(*x)]
+    v, sida = [], {}
+    for o in app:
+        k = []
+        for sort, pos, lo, hi in vaggar:
+            langs, tvars = (o["x"], o["y"]) if sort == "H" else (o["y"], o["x"])
+            if lo - 30 <= langs <= hi + 30 and 0 < abs(pos - tvars) <= 450:
+                k.append((abs(pos - tvars), (0, 1 if pos > tvars else -1) if sort == "H" else (1 if pos > tvars else -1, 0)))
+        if k:
+            d, w = min(k)
+            sida[id(o)] = w
+            if d < NODSIGNAL_HALV_MM + NODSIGNAL_LUFT_MM - 10:
+                v.append(f"Nödsignal {o.get('id')}: {max(0, round(d - NODSIGNAL_HALV_MM))} mm luft till väggen, ska vara {NODSIGNAL_LUFT_MM}.")
+    for l in pl.get("objekt", []):
+        if l.get("typ") != "nodsignalkabel" or len(l.get("pts") or []) < 2 or l.get("dold"):
+            continue
+        for ande, fore in ((l["pts"][0], l["pts"][1]), (l["pts"][-1], l["pts"][-2])):
+            o = min(app, key=lambda a: math.dist((a["x"], a["y"]), ande))
+            if math.dist((o["x"], o["y"]), ande) > 2 * NODSIGNAL_HALV_MM or id(o) not in sida:
+                continue
+            w = sida[id(o)]
+            djup = lambda p: (p[0] - o["x"]) * w[0] + (p[1] - o["y"]) * w[1]
+            sidled = abs((ande[0] - o["x"]) * w[1] + (ande[1] - o["y"]) * w[0])
+            if not (djup(ande) >= NODSIGNAL_HALV_MM - 5 and djup(fore) > djup(ande) and sidled <= 30):
+                v.append(f"Nödsignalledning {l.get('id')} går inte in bakifrån i {o.get('id')}.")
+    return v
+
+
 def anslutning_varningar(pl):
     """En varning per rör- eller kabelände som slutar vid en apparat med anslutningspunkt (M-Bus-dosan, datauttaget) utan att sitta i den.
      Apparaten är den närmaste vid änden, som i `kabellinje_apparat`."""
@@ -8712,7 +9131,7 @@ def varningar(pl):
     if _ROUTER_FEL["fel"]:
         v.append("Ledningarna ritades utan väggstråk, eftersom dragningsrutnätet inte gick att bygga ("
                  + _ROUTER_FEL["fel"] + "). Kontrollera bakgrunden.")
-    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
+    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
 
 
 # Nexans N-LINE FQ Easy, färdigdragen FQ i rör (datablad 2026-12-10, el-bibliotek/yrkeskunskap.md): (ledare, area) -> (rör mm, E-nummer)
@@ -8761,6 +9180,25 @@ def infallt_material(kabelrader, apparatdosor, takdosor):
         rader.append(rad("Sträckor som inte är med i mängden", len(utan), "st",
                          "längd eller ledarantal saknas (!): " + ", ".join(utan[:12]) + (" …" if len(utan) > 12 else "")))
     return rader
+
+
+def utanpa_material(pl):
+    """Materialrader för det utanpåliggande: apparater, och kabel som klammas synligt fram till dem."""
+    karta = _symbolkarta()
+    app = [o for o in _nya(pl)["objekt"] if "x" in o and not o.get("dold") and monteras_utanpa(o, pl)
+           and (o.get("typ") in BRYTARE_I_DOSA or (karta.get(o.get("typ")) or {}).get("kategori") == "uttag")]
+    if not app:
+        return []
+    ut = [{"kategori": "Utanpåliggande installation", "post": "Uttag och strömbrytare för utanpåliggande montage", "antal": len(app),
+           "enhet": "st", "anm": "apparat med kapsling i stället för apparatdosa"}]
+    pid = copy.deepcopy(pl)
+    tilldela_id(pid)
+    kablar = [r for r in _kabellista_egen(pid) if r.get("utanpa")]
+    langd = sum(r.get("langd_m") or 0 for r in kablar)
+    if langd:
+        ut.append({"kategori": "Utanpåliggande installation", "post": "Kabel till utanpåliggande apparater", "antal": round(langd, 1), "enhet": "m",
+                   "anm": f"{len(kablar)} sträckor, hela längden: även delen på kabelstege"})
+    return ut
 
 
 def material(pl):
@@ -8838,9 +9276,10 @@ def material(pl):
         tilldela_id(pid)
         bost, karta = _ks_undantag_rutor(pl), _symbolkarta()
         inne = [o for o in _n if "x" in o and not o.get("dold") and any(x0 <= o["x"] <= x1 and y0 <= o["y"] <= y1 for x0, y0, x1, y1, _ in bost)]
-        apparater = [o for o in inne if not objekt_utanpa(o, pl) and (o["typ"] in BRYTARE_I_DOSA or all(
+        apparater = [o for o in inne if not monteras_utanpa(o, pl) and (o["typ"] in BRYTARE_I_DOSA or all(
             (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag")]
         rader += infallt_material(_kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
+    rader += utanpa_material(pl)
     return rader
 
 
@@ -9950,8 +10389,8 @@ def _kabellista_egen(pl):
                 egen = {"kabel": strackans_egen_kabel(info, avvik)}
             elif k.get("egen") and (fler := strackans_kabeltext(info, k["stracka"][nr - 1].get("ledare"))):
                 egen = {"kabel": fler}
-            infalld = bo and not any(objekt_utanpa(o, pl) for o in [fran, *mellan])      # rör i väggen; styr materialraderna
-            rader.append({**grund, **egen, "id": f"{g}-{nr}", "infalld": infalld, "fran": etikett(fran),
+            infalld = bo and not any(monteras_utanpa(o, pl) for o in [fran, *mellan])      # rör i väggen; styr materialraderna
+            rader.append({**grund, **egen, "id": f"{g}-{nr}", "infalld": infalld, "utanpa": any(monteras_utanpa(o, pl) for o in [fran, *mellan]), "fran": etikett(fran),
                           "till": etikett(till) + (f" (sista av {len(mellan)} på kabeln)" if len(mellan) > 1 else ""),
                           "innehall": innehall(mellan), "antal": len(mellan),
                           "langd_m": round(tot / 1000.0, 1) if ok else None,
@@ -14757,6 +15196,13 @@ class Hanterare(BaseHTTPRequestHandler):
             fraga = dict(urllib.parse.parse_qsl(url.query))
             if url.path in ("/", "/index.html"):
                 self._skicka(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/api/regelhojd":
+                from urllib.parse import parse_qs
+                pl = las_placering()
+                i_ = (parse_qs(url.query).get("id") or [""])[0]
+                o = next((o for o in pl.get("objekt", []) if o.get("id") == i_), None)
+                h, kalla = hojd_med_kalla(pl, o) if o else (None, "")
+                self._skicka(200, {"h": h, "kalla": kalla})
             elif url.path == "/api/bakgrund":
                 self._skicka(200, (las_fore() or {"figurer": [], "texter": []}) if fraga.get("fore") else las_bakgrund())
             elif url.path == "/api/mobler":
@@ -15045,6 +15491,23 @@ def main():
     ap.add_argument("--effekt", action="store_true", help="skriv effektsammanställningen (belastningsuppskattningen) ur placeringen och avsluta; inställningarna står i projektfilen under effektsammanstallning")
     ap.add_argument("--trots-littera", action="store_true", help="med --export: exportera fast numreringen av armaturerna inte stämmer (en arbetsexport som inte går ut)")
     ap.add_argument("--kontroll", action="store_true", help="skriv Lösa trådar och varningarna som JSON och avsluta (ingen server behövs)")
+    ap.add_argument("--skap", action="store_true", help="lägg eller märk uttagen vid skåpen på arkitektens plan (DM, K/F, VS/M, KM)")
+    ap.add_argument("--skap-torr", action="store_true", help="som --skap men sparar inget")
+    ap.add_argument("--recept-lar", nargs=2, metavar=("RUM", "NAMN"), help="spara rummets innehåll som recept (hållpunkt: KM på planen)")
+    ap.add_argument("--recept-fyll", metavar="NAMN", help="lägg receptet i alla rum med samma klasskod")
+    ap.add_argument("--underlag", action="store_true", help="jämför underlaget med det sparade läget och visa vad som skulle ändras; sparar läget första gången")
+    ap.add_argument("--underlag-tillampa", action="store_true", help="som --underlag, men flyttar det som har en tydlig koppling och sparar det nya läget")
+    ap.add_argument("--underlag-spara", action="store_true", help="spara dagens underlag som nytt jämförelseläge utan att ändra något")
+    ap.add_argument("--innehall", action="store_true", help="jämför varje rum med posten för rumstypen (rumsinnehall.json); ritar inget")
+    ap.add_argument("--fragor", action="store_true", help="saknade mått, antagandena i stället och frågorna till arkitekt eller beställare")
+    ap.add_argument("--torr", action="store_true", help="med --recept-fyll och --dorrar: visa men spara inte")
+    ap.add_argument("--dorrar", action="store_true", help="koppla dörrbeteckningarna på planen till rummen, med mått ur projektfilens dorrtyper")
+    ap.add_argument("--klasskoder-torr", action="store_true", help="som --klasskoder men sparar inget")
+    ap.add_argument("--klasskoder", action="store_true", help="sätt rummens klasskod ur namnet där den saknas")
+    ap.add_argument("--regler", action="store_true", help="visa vilka uttag som följer höjdreglerna (regler.json och meta.regler)")
+    ap.add_argument("--regler-slapp", action="store_true", help="slå på reglerna och ta bort egna höjder som är lika med regelns")
+    ap.add_argument("--placera", action="store_true", help="flytta rader, ensamma uttag och takarmaturer till regelmåtten, spara och avsluta")
+    ap.add_argument("--placera-torr", action="store_true", help="visa vad --placera skulle flytta, utan att spara")
     ap.add_argument("--rikta", metavar="ID,ID|alla", help="rikta uttag och väggarmaturer (inte strömställare) mot närmaste vägg, spara och avsluta")
     ap.add_argument("--fokus", action="store_true", help="skriv ut vilket objekt som är markerat på skärmen, de senaste "
                                                          "klicken i ordning och de senaste ändringarna sidan sparat, och avsluta (CC läser det här)")
@@ -15112,7 +15575,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.kontroll or a.rikta):
+    elif not (a.bygg or a.export or a.kontroll or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -15131,6 +15594,73 @@ def main():
         if klara or utan_id:
             spara_placering(pl)
         print(json.dumps({"riktade": klara, "inte_riktade": kvar}, ensure_ascii=False))
+        return
+    if a.underlag or a.underlag_tillampa or a.underlag_spara:
+        print(underlag_rapport(tillampa=a.underlag_tillampa, spara=a.underlag_spara))
+        return
+    if a.innehall:
+        import rumsinnehall
+        pl = las_placering()
+        klasskoder_ur_namn(pl)          # bara i minnet, placeringen sparas inte
+        ut, utan = rumsinnehall.jamfor(pl, CFG.get("verksamhet"))
+        for p in ut:
+            print(f"{p['rum']} ({p['post']}, {p['underlag']} rum i underlaget): " + (", ".join(f"{t} saknas {n}" for t, n in p["saknas"].items()) or "inget saknas"))
+        if utan:
+            print("Utan post:", ", ".join(utan))
+        return
+    if a.fragor:
+        print(forutsattningar_rapport(las_placering())[1])
+        return
+    if a.recept_lar or a.recept_fyll or a.dorrar:
+        pl = las_placering()
+        if a.recept_lar:
+            r = recept_lar(pl, a.recept_lar[0], a.recept_lar[1])
+            rapport = {"recept": r["namn"], "objekt": len(r["objekt"])}
+        elif a.recept_fyll:
+            rapport = recept_fyll(pl, a.recept_fyll)
+            if rapport["fyllda"] and not a.torr:
+                spara_placering(pl)
+        else:
+            rapport = dorrar_in(pl)
+            if rapport and not a.torr:
+                spara_placering(pl)
+        print(json.dumps(rapport, ensure_ascii=False, indent=1))
+        return
+    if a.klasskoder or a.klasskoder_torr:
+        pl = las_placering()
+        rapport = klasskoder_ur_namn(pl)
+        if rapport["satta"] and a.klasskoder:
+            spara_placering(pl)
+        print(json.dumps(rapport, ensure_ascii=False, indent=1))
+        return
+    if a.skap or a.skap_torr:
+        pl = las_placering()
+        rapport = skap_uttag(pl)
+        if a.skap:
+            tilldela_id(pl)
+            spara_placering(pl)
+        print(json.dumps({"antal": {k: len(v) for k, v in rapport.items()}, "sparat": bool(a.skap), "rader": rapport}, ensure_ascii=False, indent=1))
+        return
+    if a.regler or a.regler_slapp:
+        pl = las_placering()
+        tilldela_id(pl)
+        rapport = regler_rapport(pl, slapp=a.regler_slapp)
+        if a.regler_slapp:
+            spara_placering(pl)
+        print(json.dumps(rapport, ensure_ascii=False, indent=1))
+        return
+    if a.placera or a.placera_torr:
+        bak, pl = sakra_bakgrund(), las_placering()
+        tilldela_id(pl)
+        hoppade = []
+        andringar = utplacering_forslag(pl, bak.get("figurer", []), bak.get("lagernamn"), hoppade)
+        if a.placera and andringar:
+            lage = {f["id"]: f for f in andringar}
+            for o in pl.get("objekt", []):
+                if o.get("id") in lage:
+                    o["x"], o["y"] = lage[o["id"]]["x"], lage[o["id"]]["y"]
+            spara_placering(pl)
+        print(json.dumps({"flyttade" if a.placera else "skulle_flyttas": andringar, "inte_bedomda": hoppade}, ensure_ascii=False, indent=1))
         return
     if a.kontroll:
         sakra_bakgrund()
@@ -15236,6 +15766,13 @@ def main():
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))
         for v in varningar(pl):
             print("VARNING:", v)
+        if nyare_underlagsfiler():
+            print("VARNING: underlagsmappen har nyare filer än det sparade läget:", ", ".join(nyare_underlagsfiler()[:6]))
+        r = underlag_andring()
+        if r:
+            import underlagsbevakning
+            if underlagsbevakning.andrat(r[0]):
+                print("VARNING: underlaget har ändrats sedan läget sparades; kör --underlag och se vad som påverkas.")
         return
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Hanterare)
