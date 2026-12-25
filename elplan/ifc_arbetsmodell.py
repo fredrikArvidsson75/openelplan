@@ -175,7 +175,7 @@ def ifc_klass(kod):
     return (*IFC2X3.get(klass, ("IfcBuildingElementProxy", None)), klass, pre or "NOTDEFINED")
 
 
-def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_fn=None, vaggar_med=True, omrade_pa_typ=None):
+def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_fn=None, vaggar_med=True, omrade_pa_typ=None, bort=None):
     """Skriver modellen till ut: typobjekt per symbol, rum, grupper som kretsar och elobjekten. vaggar_med=False ger en ren elfil
     (väggarna används ändå för att sätta apparaterna mot väggen). Returnerar (antal elobjekt, antal utan höjd eller läge)."""
     import ifcopenshell
@@ -216,13 +216,18 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
     namn = str(cfg.get("namn") or "Uppdrag")
     projekt = rot_("IfcProject", Name=namn, LongName="Elmodell ur planen, schematiska mått, ingen leveranshandling", RepresentationContexts=[ctx], UnitsInContext=enheter)
 
+    ifc_cfg = cfg.get("ifc") or {}
+    bsab = {**bsab_koder(), **(ifc_cfg.get("bsab") or {})}
+    plankod = str(ifc_cfg.get("plan") or inst.get("vaning") or "Entréplan")    # samma namn på våningen och i BIP:s StoreyName
+    bort = bort if bort is not None else {}                                    # skäl -> id för det som inte kommer med
+
     def niva(klass, n, over, **kw):
         lp = E("IfcLocalPlacement", PlacementRelTo=over, RelativePlacement=axel())
         return rot_(klass, Name=n, ObjectPlacement=lp, CompositionType="ELEMENT", **kw), lp
 
     tomt, tomt_lp = niva("IfcSite", namn, None)
     hus, hus_lp = niva("IfcBuilding", namn, tomt_lp)
-    plan, plan_lp = niva("IfcBuildingStorey", str(inst.get("vaning") or "Entréplan"), hus_lp, Elevation=0.0)
+    plan, plan_lp = niva("IfcBuildingStorey", plankod, hus_lp, Elevation=0.0)
     for hel, delar in ((projekt, tomt), (tomt, hus), (hus, plan)):
         rot_("IfcRelAggregates", RelatingObject=hel, RelatedObjects=[delar])
 
@@ -261,14 +266,11 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
                   HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=varde(v)) for k, v in varden.items()])
         rot_("IfcRelDefinesByProperties", nyckel="rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
 
-    ifc_cfg = cfg.get("ifc") or {}
-    bsab = {**bsab_koder(), **(ifc_cfg.get("bsab") or {})}
-    plankod = str(ifc_cfg.get("plan") or inst.get("vaning") or "PLAN 01")
-
     def bip_uppsattning(el, typ_id, typkod):
         """Uppsättningen BIP som beställarens CAD-krav begär: plan och teknikområdets BSAB-kod (och BIP-typkoden om den finns)."""
         omrade = "kanalisation" if typ_id in BARARE else (omrade_pa_typ or {}).get(typ_id) or "el"
-        varden = {"StoreyName": plankod, "BSAB": bsab.get(omrade), "Typkod": typkod}
+        # StoreyName och BSABe (byggdel) är namnen i CAD-krav 7.8 s. 7; Typkod är vårt tillägg
+        varden = {"StoreyName": plankod, "BSABe": bsab.get(omrade), "Typkod": typkod}
         ps = rot_("IfcPropertySet", nyckel="bip-egenskaper:" + el.GlobalId, Name="BIP",
                   HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=E("IfcLabel", str(v))) for k, v in varden.items() if v])
         rot_("IfcRelDefinesByProperties", nyckel="bip-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
@@ -284,7 +286,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         xs, ys = [a for p in vaggar for a, _ in p], [b for p in vaggar for _, b in p]
         delar.append(element("IfcSlab", "Golv", (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, -50, 0,
                              form(rektangel(max(xs) - min(xs), max(ys) - min(ys)), 50, "golv")))
-    for fm in inst.get("foremal") or []:
+    for fm in (inst.get("foremal") or []) if vaggar_med else []:      # inredning hör inte hemma i en ren elfil
         el = element("IfcBuildingElementProxy", str(fm["namn"]), fm["x"], fm["y"], fm["z0"], fm.get("rot", 0),
                      form(rektangel(fm["b"], fm["d"]), fm["z1"] - fm["z0"], "foremal"))
         egenskaper(el, {"Underkant mm": fm["z0"], "Överkant mm": fm["z1"], "Anmärkning": fm.get("anm", "")})
@@ -320,6 +322,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         lage = objektlage(pl, o, vaggar, takhojd)
         if lage is None:
             utan += 1
+            bort.setdefault("utan höjd", []).append(str(o.get("id") or o.get("typ")))
             continue
         x, y, z, grader, b, d, h, farg = lage
         typ = namn_pa_typ.get(o.get("typ"), str(o.get("typ")))
@@ -352,12 +355,17 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         med += 1
     for o in pl.get("objekt", []):          # kabelstegar och armaturskenor: ett segment per rak sträcka i planen
         typ_id = o.get("typ")
-        if typ_id not in BARARE or len(o.get("pts") or []) < 2 or o.get("lodrat"):
+        if len(o.get("pts") or []) < 2 or typ_id == "text" or o.get("dold"):
+            continue
+        namnet = str(o.get("id") or typ_id)
+        if typ_id not in BARARE or o.get("lodrat"):
+            bort.setdefault("lodrät" if typ_id in BARARE else "ledning eller rör, exporteras inte", []).append(namnet)
             continue
         pre, bnamn, std_bredd, profil_h = BARARE[typ_id]
         uk = hojd(pl, o)
         if uk is None:
             utan += 1
+            bort.setdefault("utan höjd", []).append(namnet)
             continue
         bredd = float(o.get("bredd") or std_bredd)
         typkod = (bip_pa_typ or {}).get(typ_id)
@@ -449,11 +457,13 @@ def main(argv):
             bip_pa_typ[t] = kod
     if "--export" in argv:                      # IFC-export för vilket uppdrag som helst, i utskriftsmappen
         ut = fil_for(elplan.CFG, elplan.UTSKRIFTER).with_name(elplan.CFG["filbas"] + ".ifc")
-        med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ, ifc_pa_typ, kalla, omrade_pa_typ=omrade_pa_typ,
+        bort = {}
+        med, _ = bygg(pl, elplan.las_bakgrund(), elplan.CFG, namn_pa_typ, ut, bip_pa_typ, ifc_pa_typ, kalla, omrade_pa_typ=omrade_pa_typ, bort=bort,
                       vaggar_med=bool((elplan.CFG.get("ifc") or {}).get("vaggar")))      # disciplinfil: bara el om inte projektet säger annat
-        utan = [str(o.get("id") or o.get("typ")) for o in pl.get("objekt", [])
-                if not (o.get("pts") or o.get("typ") == "text" or o.get("dold")) and hojd(pl, o) is None]
-        print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan}))
+        utan = bort.pop("utan höjd", [])
+        planer = (elplan.CFG.get("ifc") or {}).get("plan") or (elplan.CFG.get("arbetsmodell") or {}).get("vaning")
+        print(json.dumps({"ifc": str(ut), "med": med, "utan_hojd": utan, "inte_med": bort,
+                          "varning": "" if planer else "planbeteckning saknas (ifc.plan i projektfilen): våningen heter Entréplan"}))
         return
     if not elplan.CFG.get("arbetsmodell"):
         print("uppdraget har ingen arbetsmodell i uppdragsfilen")

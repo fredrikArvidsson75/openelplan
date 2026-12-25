@@ -70,7 +70,7 @@ Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
 | Kabelberäkning (med egna tabellvärden) | Enlinjeschema, ställverk (katalogen är tom), eldragningsförslag | |
 
 IFC-exporten skriver IFC 2x3 med typobjekt, rum och kretsar. Objekt utan höjd tas inte med, apparaternas mått är
-schabloner och ledningar saknas. Kabelstegar följer med, och uppsättningen «BIP» får våningens namn och BIP-koden. Väggar tas med om projektfilen har `"ifc": {"vaggar": true}`.
+schabloner och ledningar saknas. Kabelstegar följer med. Uppsättningen «BIP» får `StoreyName` (våningens namn) och BIP-koden som `Typkod`; BSAB-koden anges i projektfilen under `ifc.bsab`. Exporten redovisar det som inte kom med. Väggar tas med om projektfilen har `"ifc": {"vaggar": true}`.
 
 3D-visaren hämtar ett bibliotek från nätet och kräver internet. Kataloger och ljusfiler: [KATALOGER.md](KATALOGER.md).
 Standarder: [STANDARDER.md](STANDARDER.md).
