@@ -2654,12 +2654,12 @@ def forutsattningar_rapport(pl):
     rum = [dict(r, takhojd=r.get("takhojd") or tak) for r in (pl.get("meta") or {}).get("rum") or []
            if r.get("namn") not in (CFG.get("takhojd_fragad") or [])]
     p = forutsattningar.lista(ord_, CFG.get("dorrtyper") or {}, rum, regler.matt(pl.get("meta")), egna)
-    sy = {s["id"]: s for s in symboler()}
-    utan = [(sy.get(o.get("typ"), {}).get("namn") or str(o.get("typ")), antagen_hojd(pl, o)) for o in pl.get("objekt") or []
-            if not (o.get("pts") or o.get("typ") == "text" or o.get("dold") or sy.get(o.get("typ"), {}).get("ifc") == "")
-            and hojd_av(pl, o) is None]
-    if utan:
-        p = forutsattningar.hojdposter(utan, bool((pl.get("meta") or {}).get("rum"))) + p
+    utan = [(namn, antagen_hojd(pl, o), o.get("typ") in TAK_ARMATUR_TYPER) for o, namn in utan_hojd(pl)]
+    har_rum, antag = bool((pl.get("meta") or {}).get("rum")), regler.matt(pl.get("meta"))
+    har_dorrar = bool(ord_ or CFG.get("dorrtyper") or CFG.get("dorrar_saknas_pa_plan"))
+    under = forutsattningar.underlagsposter(har_rum, har_dorrar, antag)
+    takfraga = not har_rum or any(x["vad"] == "Jag hittar inte takhöjden." for x in p)
+    p = under + p + (forutsattningar.hojdposter(utan, har_rum, takfraga) if utan or not har_rum else [])
     return p, forutsattningar.text(p)
 
 
@@ -2772,6 +2772,14 @@ def hojd_med_kalla(pl, o):
         return h, "takhöjd i rummet"
     h = _hojd_tal(((pl or {}).get("meta", {}).get("hojder") or {}).get(o.get("typ")))
     return (h, "standard") if h is not None else (None, "")
+
+
+def utan_hojd(pl):
+    """[(objekt, symbolens namn)] för apparaterna som saknar höjd (inte linjer, texter, dolda eller symboler som inte exporteras)."""
+    sy = {s["id"]: s for s in symboler()}
+    return [(o, sy.get(o.get("typ"), {}).get("namn") or str(o.get("typ"))) for o in (pl or {}).get("objekt") or []
+            if not (o.get("pts") or o.get("typ") == "text" or o.get("dold") or sy.get(o.get("typ"), {}).get("ifc") == "")
+            and hojd_av(pl, o) is None]
 
 
 def antagen_hojd(pl, o):
