@@ -69,7 +69,8 @@ Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
 | Frågor om saknade mått, jämförelse med nytt underlag | Dörrkoppling, rumsrecept (kräver PDF-underlag) | |
 | Kabelberäkning (med egna tabellvärden) | Enlinjeschema, ställverk (katalogen är tom), eldragningsförslag | |
 
-IFC-exporten ger en arbetsmodell: objekt utan höjd tas inte med, och väggarna får en schablonhöjd om projektet inte anger takhöjd.
+IFC-exporten skriver IFC 2x3 med typobjekt, rum och kretsar. Objekt utan höjd tas inte med, apparaternas mått är
+schabloner och ledningar saknas. Väggar tas med om projektfilen har `"ifc": {"vaggar": true}`.
 
 3D-visaren hämtar ett bibliotek från nätet och kräver internet. Kataloger och ljusfiler: [KATALOGER.md](KATALOGER.md).
 Standarder: [STANDARDER.md](STANDARDER.md).

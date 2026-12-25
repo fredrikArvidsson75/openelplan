@@ -108,6 +108,8 @@ Alla körs som `python -X utf8 elplan/elplan.py --projekt <mapp> <flagga>`.
 | `--recept-lar RUM NAMN`, `--recept-fyll NAMN` | lär in ett färdigt rum och fyller lika rum (kräver PDF-underlag; `--torr` sparar inget) | när flera rum ska se likadana ut |
 | `--innehall` | jämför rummen med vad rumstypen brukar innehålla | listan är tom tills `elplan/rumsinnehall.json` fyllts på |
 | `--regler` | vilka uttag som följer höjdreglerna i `elplan/regler.json` | vid tvekan om en höjd |
+| `--varfor ID` | varför ett objekt har sin höjd, eller vilka objekt en regel styr | när användaren frågar varifrån ett värde kommer |
+| `--kopplingar` | följer hänvisningarna mellan datafilerna, även symbol → IFC-klass | efter ändring i en datafil |
 
 Antagna mått (dörr 900 × 2100 mm, takhöjd 2500 mm) är inte uppmätta: säg det till användaren. Projektets egna värden
 läggs i `placering.json` → `meta.regler`, och uppgifter om dörrtyper i `elplan_projekt.json` → `dorrtyper`, till exempel
@@ -129,7 +131,7 @@ Saknar användaren en symbol (till exempel en övervakningskamera), lägg den i 
 
 Måtten i `geom` är millimeter på papperet. Formerna är samma som i `elplan/symboler.json`: läs en liknande symbol där
 först. Samma `id` som en inbyggd symbol ersätter den. Kategorier: se `kategorier` i `elplan/symboler.json`, eller lägg
-till en egen under `kategorier` (`id`, `namn`). Starta om programmet och visa användaren symbolen. Vill användaren dela
+till en egen under `kategorier` (`id`, `namn`). Starta om programmet och visa användaren symbolen. Ge symbolen fältet `ifc` (till exempel `"IfcSensor.MOVEMENTSENSOR"`, namnen i IFC 4.3), annars exporteras den utan klass. Vill användaren dela
 den med andra, föreslå en ändring på GitHub och be om ja först.
 
 ## Mått vid utplacering
