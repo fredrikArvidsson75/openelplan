@@ -314,7 +314,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
                 tillatna = next((a.type_of_attribute().declared_type().enumeration_items() for a in arv.all_attributes()
                                  if a.name() == "PredefinedType"), ())
                 p2 = pre if pre in tillatna else SAKNAS_I_2X3.get(pre) if SAKNAS_I_2X3.get(pre) in tillatna else "USERDEFINED"
-                eget = f"{klass4}.{pre}" if p2 == "USERDEFINED" else None
+                eget = (tn if pre == "USERDEFINED" else f"{klass4}.{pre}") if p2 == "USERDEFINED" else None
                 typobjekt[(typklass, tn)] = rot_(typklass, nyckel=f"typ:{typklass}:{tn}", Name=tn, ElementType=eget, PredefinedType=p2)
             typade.setdefault((typklass, tn), []).append(el)
         if o.get("grupp"):
@@ -356,7 +356,7 @@ def projektfil(E):
 
 def inaktuell(E, ut):
     """Sant när arbetsmodellen saknas eller är äldre än något den byggs ur."""
-    kallor = [E.PLACERING_FIL, E.BAKGRUND_FIL, Path(__file__), projektfil(E)]
+    kallor = [E.PLACERING_FIL, E.BAKGRUND_FIL, Path(__file__), Path(__file__).with_name("symboler.json"), projektfil(E)]
     return not ut.exists() or any(k and Path(k).exists() and Path(k).stat().st_mtime > ut.stat().st_mtime for k in kallor)
 
 

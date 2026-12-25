@@ -101,7 +101,9 @@ def kopplingar():
              ("rumsrecept → klasskod", [r.get("klasskod") for r in recept.values()], koder),
              ("ljusregler → klasskod", [k for k in rr_typer if not k.startswith("_")], koder),
              ("rumsnamn → klasskod", [k for k, _ in elplan.KLASSKOD_ORD], koder)]
-    utan_ifc = [s["id"] for s in las("symboler.json", "symboler", []) if "ifc" not in s]
+    import ifc_arbetsmodell          # en felstavad klass är lika bruten som en saknad
+    utan_ifc = [s["id"] for s in las("symboler.json", "symboler", [])
+                if "ifc" not in s or (s["ifc"] and s["ifc"].partition(".")[0] not in ifc_arbetsmodell.IFC2X3)]
     ut = [(n, len(v), sorted({str(x) or "(saknar klasskod)" for x in v if x not in mal})) for n, v, mal in rader]
     ut.append(("symbol → IFC-klass", len(symboler), sorted(utan_ifc)))
     fil = HERE.parent.parent / "el-bibliotek" / "koder" / "bip.csv"          # byråns kodregister, finns inte överallt
