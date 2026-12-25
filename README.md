@@ -77,6 +77,20 @@ Standarder: [STANDARDER.md](STANDARDER.md).
 
 Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 
+## Prova inläsningen på dina ritningar
+
+```
+python elplan/provkor_ritningar.py <mapp med DWG/DXF>
+```
+
+Du får en tabell och en förhandsbild per ritning i `<mapp>/provkorning`. Titta på bilderna: en fil kan läsas utan fel
+och ändå bli tom. DWG kräver [LibreDWG](https://www.gnu.org/software/libredwg/).
+
+`exempel/testritningar/` har små egenritade DXF-filer som återger fel vi sett i riktiga underlag (hus i
+kartkoordinater, meter som enhet, block i block, saknad referensfil). Testet: `python elplan/test_cad_import.py`.
+Hittar du en ritning som går fel: rita en liten fil som ger samma fel, hellre än att skicka originalet. Arkitekten
+har rätten till sin ritning.
+
 ## Hjälp till
 
 Se [CONTRIBUTING.md](CONTRIBUTING.md). Fel och önskemål lämnas under **Issues**.

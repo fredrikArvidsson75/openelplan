@@ -460,14 +460,34 @@ def enhetsfaktor(m, enhet, ej):
         (1.0, "mm (gissat ur storleken, filen anger ingen enhet)")
 
 
+def _storsta_klungan(punkter, max_spann=2_000_000.0, lucka=500_000.0):
+    """Punkterna i mm utan det som ligger för sig långt bort. Ingen planritning är 2 km: då finns skräp vid nollpunkten
+    (namnrutans texter) medan byggnaden ligger i kartkoordinater, eller tvärtom. Delar vid luckor på minst 500 m och
+    behåller klungan med mest linjer (texter avgör bara lika fall);
+    en ritning under 2 km lämnas orörd. punkter: (x, y, 1 för en linjepunkt, 0 för en textpunkt)."""
+    for axel in (0, 1):
+        if not punkter:
+            break
+        punkter = sorted(punkter, key=lambda p: p[axel])
+        if punkter[-1][axel] - punkter[0][axel] <= max_spann:
+            continue
+        klungor = [[punkter[0]]]
+        for p in punkter[1:]:
+            if p[axel] - klungor[-1][-1][axel] > lucka:
+                klungor.append([])
+            klungor[-1].append(p)
+        punkter = max(klungor, key=lambda k: (sum(p[2] for p in k), len(k)))
+    return punkter
+
+
 def fonster(m, ej, faktor):
     """(x0, y0, x1, y1) i mm som förhandsbilden och planytan väljs i. Avvikande enstaka objekt långt bort
     (rubrikfält, förlorade punkter) får inte krympa planen: percentilfönster om det är mycket mindre än
     hela spannet."""
-    xs, ys = [], []
-    for x, y in _punkter(m, ej):
-        xs.append(x * faktor)
-        ys.append(y * faktor)
+    linjer = [(x * faktor, y * faktor, 1) for l, pts, c in m["pl"] if l not in ej for x, y in pts]
+    texter = [(x * faktor, y * faktor, 0) for x, y in _punkter({"pl": [], "tx": m["tx"]}, ej)]
+    punkter = _storsta_klungan(linjer + texter)
+    xs, ys = [p[0] for p in punkter], [p[1] for p in punkter]
     if not xs:
         raise ValueError("Inga synliga linjer att visa. Slå på fler lager.")
     full = [min(xs), min(ys), max(xs), max(ys)]
