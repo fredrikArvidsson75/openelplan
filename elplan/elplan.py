@@ -15667,6 +15667,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, gruppledningar(kropp["data"]))
             elif self.path == "/api/tjockisar":
                 self._skicka(200, ledningsdelar(kropp["data"]))
+            elif self.path == "/api/metadata":
+                self._skicka(200, kodkopplingar.objektpost(sys.modules[__name__], kropp["data"], int(kropp["i"])))
             elif self.path == "/api/material":
                 self._skicka(200, material(kropp["data"]))
             elif self.path == "/api/kabellista":

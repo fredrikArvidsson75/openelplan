@@ -433,7 +433,31 @@ function idRader(o){
   return `<div style="font-size:12px;margin:4px 0"><b>Id</b> ${o.id||'tilldelas vid nästa sparning'} · <b>Rum</b> ${String(rumFor(x,y)||'ej angivet').replace(/&/g,'&amp;').replace(/</g,'&lt;')}<br>${gt}</div>
    <details open><summary>Produkt</summary>${[['tillverkare','Tillverkare'],['artikelnr','Artikelnr'],['e_nr','E-nr']].map(([f,n])=>
      `<div class="row"><span style="width:130px;flex:none;font-size:11px">${n}</span><input type="text" data-prod="${f}" value="${String(o[f]||t[f]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="flex:1;min-width:0"></div>`).join('')}
-   <label style="display:flex;gap:6px;font-size:11px"><input type="checkbox" id="vprodalla"${['tillverkare','artikelnr','e_nr'].some(f=>o[f])?'':' checked'}> gäller alla ${p} (avmarkera för bara det här objektet)</label></details>`}
+   <label style="display:flex;gap:6px;font-size:11px"><input type="checkbox" id="vprodalla"${['tillverkare','artikelnr','e_nr'].some(f=>o[f])?'':' checked'}> gäller alla ${p} (avmarkera för bara det här objektet)</label></details>
+   <details id="vmetad"${localStorage.getItem('elplan.meta')==='0'?'':' open'}><summary>Metadata</summary><div id="vmeta" style="font-size:12px">hämtar …</div></details>`}
+let metaSeq=0;
+const META_FORKLARING={'Id':'Objektets beteckning i projektet. Samma id står i DXF, IFC och listorna.',
+  'BIP':'Typbeteckning enligt BIP (BIM Alliance).','BSAB':'Kod enligt BSAB, här produktionsresultatet som BIP-filen kopplar till typen.',
+  'ATL':'Radnummer i ackordstidlistan för montaget. Inga tider räknas.','E-nummer':'Grossisternas artikelnummer för elmateriel.'};
+async function hamtaMeta(o){
+  const ruta=$('#vmeta');if(!ruta)return;
+  $('#vmetad').ontoggle=e=>localStorage.setItem('elplan.meta',e.target.open?'1':'0');
+  const my=++metaSeq;let m;
+  try{m=await api('/api/metadata',{data:PL,i:PL.objekt.indexOf(o)})}catch(e){ruta.textContent='Kunde inte hämta: '+e.message;return}
+  if(my!==metaSeq||!ruta.isConnected)return;
+  if(!m.objekt){ruta.textContent='Anteckning eller hänvisning: ingen metadata.';return}
+  const p=m.objekt,t=m.typ,g=m.grupp,lista=a=>(a||[]).join(', ');
+  const rader=[['Id',p.id||'tilldelas vid nästa sparning'],['Typ',t.namn],['Status',p.status],['Montage',t.montage],['Rum',p.rum],
+    ['Höjd',p.hojd_mm==null?null:`${p.hojd_mm} mm (${p.hojd_kalla})`],['Grupp',p.grupp],['Säkring',g&&(g.sakring_a?g.sakring_a+' A':g.sakring)],['Kabel',g&&g.kabel],
+    ...(p.langd_plan_mm==null?[]:[['Längd i plan',`${p.langd_plan_mm} mm`]]),...(p.styr.length?[['Styr',lista(p.styr)]]:[]),
+    ['Tillverkare',p.tillverkare],['Artikelnr',p.artikelnr],['E-nummer',p.e_nr],
+    ['BIP',t.bip&&`${t.bip}${t.bip_status==='förslag'?' (förslag)':''}`],
+    ['BSAB',lista(t.bsab)||(t.bsab_kandidater.length?`möjliga: ${lista(t.bsab_kandidater)}`:'')],
+    ['ATL',t.atl.length?`${t.atl.map(a=>a.kod+(a.antal>1?' ×'+a.antal:'')).join(', ')} (${t.atl_status})`:(t.atl_kandidater.length?`möjliga: ${lista(t.atl_kandidater)}`:'')]];
+  ruta.innerHTML='<table style="width:100%;border-collapse:collapse">'+rader.map(([n,v])=>
+    `<tr title="${esc(META_FORKLARING[n]||'')}"><td style="vertical-align:top;padding:1px 6px 1px 0;opacity:.7;white-space:nowrap">${n}</td><td style="word-break:break-word">${v?esc(String(v)):'<span style="opacity:.45">saknas</span>'}</td></tr>`).join('')+
+    `</table><details><summary>Så som det står i filen (${esc(m.schema)})</summary><pre style="font-size:11px;white-space:pre-wrap;word-break:break-word">${esc(JSON.stringify({objekt:p,typ:t,grupp:g},null,1))}</pre></details>`;
+}
 function bindProdukt(o,rot){
   rot.querySelectorAll('[data-prod]').forEach(i=>{i.onchange=()=>{
     pushUndo();const f=i.dataset.prod,v=i.value.trim();
@@ -2342,7 +2366,7 @@ function uiSel(){
   if($('#vmf'))$('#vmf').onchange=e=>{pushUndo();const m=e.target.value;m?o.matas_fran=m:delete o.matas_fran;changed()};
   if($('#vblad'))$('#vblad').onclick=()=>oppnaBlad('/blad/enlinje.pdf'+(o.id?'?id='+encodeURIComponent(o.id):''));
   if($('#vblad2'))$('#vblad2').onclick=()=>oppnaBlad('/blad/stallverk.pdf');
-  bindProdukt(o,v);
+  bindProdukt(o,v);hamtaMeta(o);
 }
 // Projektets krav på objektets regel (krav.json): avslaget, eller kundkraven med källa. Läses ur INFO.krav_per_regel; skrivs aldrig härifrån.
 function kravRad(o){

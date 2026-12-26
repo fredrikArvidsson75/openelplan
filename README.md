@@ -132,6 +132,9 @@ Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 
 ## Metadata
 
+Klicka på ett objekt i ritningen: rutan **Metadata** till höger visar allt som hör till det, med förklaring när du
+håller muspekaren över en rad, och så som det står i filen.
+
 Varje export skriver `<namn>_metadata.json` enligt `elplan/metadata_schema.json` (version `elplan-metadata/2`):
 
 | Del | Innehåll |

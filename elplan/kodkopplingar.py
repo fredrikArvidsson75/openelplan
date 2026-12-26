@@ -247,6 +247,19 @@ def dokument(E, pl, pid=""):
             "objekt": objekt}
 
 
+def objektpost(E, pl, i):
+    """Metadatan för objektet pl['objekt'][i], för sidan: {objekt, typ, grupp} ur samma dokument som skrivs till fil,
+    eller {} för anteckningar och pilar."""
+    o = pl["objekt"][i]
+    d = dokument(E, {**pl, "objekt": [o]}, projekt_id(E))
+    if not d["objekt"]:
+        return {}
+    post = d["objekt"][0]
+    if not o.get("id"):      # inget id än: hitta inte på ett nummer
+        post["id"] = post["nyckel"] = None
+    return {"schema": d["schema"], "objekt": post, "typ": d["typer"][post["typ_nyckel"]], "grupp": d["grupper"].get(post["grupp"])}
+
+
 def skriv_json(E, pl, mal):
     mal.parent.mkdir(parents=True, exist_ok=True)
     mal.write_text(json.dumps(dokument(E, pl, projekt_id(E, skapa=True)), ensure_ascii=False, indent=1), encoding="utf-8")
