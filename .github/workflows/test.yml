@@ -16,3 +16,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements.txt
       - run: python tests/test_start.py
+      - run: python tests/test_egna_regler.py

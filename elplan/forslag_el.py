@@ -39,6 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))      # körs också med python -I, då skriptets mapp inte ligger i sys.path
 import egna_symboler
+import egna_regler
 GENERATOR = "forslag_el.py v1"
 
 # Avstånd från väggens insida till symbolens mittpunkt för väggmonterade symboler (verklig mm vid skala 1:100;
@@ -718,7 +719,7 @@ def sv(n):
 
 
 def las_checklistor(fil):
-    cl = las(fil)
+    cl = egna_regler.checklistor(fil)
     kod_till_grupp = {}
     for g, v in cl["rumstyper"].items():
         for k in v.get("klasskod", []):

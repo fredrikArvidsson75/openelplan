@@ -19,11 +19,12 @@ HERE = Path(__file__).resolve().parent
 ELPLAN_KALLOR = {"takhöjd": "takhöjd i rummet (ELPLAN_REGLER)", "kompis": "kompisens höjd (ELPLAN_REGLER, Datauttagets höjd)", "rumstyp": "rumstypens höjd (rumschecklistor.json)"}
 sys.path.insert(0, str(HERE))
 import elplan  # noqa: E402
+import egna_regler  # noqa: E402
 
 
 def las_regler(sokvag=None):
     """Alla punkter med höjd i rumschecklistor.json: lista av dict med grupp, id, symbol, symboler (symbol plus fältet symboler), hojd_mm (eller None), referens, avstand_mm, status."""
-    cl = json.loads(Path(sokvag or HERE / "rumschecklistor.json").read_text(encoding="utf-8"))
+    cl = egna_regler.checklistor(sokvag)
     ut = []
     grupper = [("alla_rum", cl.get("alla_rum") or {})] + list((cl.get("rumstyper") or {}).items())
     for g, blk in grupper:

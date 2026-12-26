@@ -36,6 +36,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import egna_symboler
+import egna_regler
 import strak
 import belastning as effekt_modul
 
@@ -2328,7 +2329,7 @@ def _rumtyper():
     """rumschecklistor.json: (rumstyper, klasskod -> rumstyp), läst en gång. Tomt när filen inte går att läsa."""
     if not _RUMTYPER:
         try:
-            rt = json.loads((HERE / "rumschecklistor.json").read_text(encoding="utf-8")).get("rumstyper") or {}
+            rt = egna_regler.checklistor().get("rumstyper") or {}
         except (OSError, ValueError):
             rt = {}
         _RUMTYPER["rt"] = rt

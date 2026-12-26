@@ -16,5 +16,8 @@ elplan/firma.json
 elplan/logotyp.png
 kabeltabeller_egna.py
 
+# Dina egna regler och inlagda standarder: publiceras aldrig
+mina_regler/
+
 # Användarens eget träd
 mitt_trad/

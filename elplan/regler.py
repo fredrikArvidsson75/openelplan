@@ -10,15 +10,18 @@ import re
 import sys
 from pathlib import Path
 
+import egna_regler
+
 HERE = Path(__file__).resolve().parent
 NIVAER = ("standard", "firma", "verksamhet", "kund", "projekt", "rum")
 
 
 def _grund():
     try:
-        return json.loads((HERE / "regler.json").read_text(encoding="utf-8")).get("regler") or []
+        inbyggda = json.loads((HERE / "regler.json").read_text(encoding="utf-8")).get("regler") or []
     except (OSError, ValueError):
-        return []
+        inbyggda = []
+    return inbyggda + egna_regler.regelposter()
 
 
 def _verksamhet(meta):

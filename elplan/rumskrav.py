@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+import egna_regler
 from forslag_el import rakna_antal
 
 HERE = Path(__file__).resolve().parent
@@ -111,7 +112,7 @@ def _grupper(alla):
 
 def _punkter(fil):
     """({punktens id: punkten}, rumstyper) ur checklistfilen."""
-    d = json.loads(fil.read_text(encoding="utf-8"))
+    d = egna_regler.checklistor(fil)
     typer = d.get("rumstyper") or {}
     punkter = [p for t in typer.values() for p in t.get("punkter") or []] + d["alla_rum"]["punkter"]
     return {p["id"]: p for p in punkter if "id" in p}, typer

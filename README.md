@@ -57,6 +57,14 @@ flowchart TD
 
 OpenElplan innehåller inga standardkrav i kontrollpunkterna. Du lägger in kraven själv. Med SS 437 01 02 och elinstallationsreglerna SS 436 40 00, som du köper från SEK, kan programmet kontrollera mycket mer. Utan dem arbetar det bara efter de regler som följer med. Programmet hämtar inga standarder själv.
 
+Lägg dina regler i mappen `mina_regler/`, en fil per källa, till exempel `ss437.json`. Programmet hittar dem när det startar.
+Mappen skrivs inte över vid uppdatering och kommer aldrig med till GitHub. Påhittat exempel:
+
+```json
+{"punkter": [{"id": "KOK-2", "text": "Diskmaskin: uttag i skåpet bredvid.", "hojd_mm": 450, "status": "forebild"}],
+ "regler": [{"id": "avstand.uttag_innerhorn", "vad": "matt", "varde": 200}]}
+```
+
 ## Prova själv (Windows)
 
 Det kostar ingenting och kräver ingen AI.
@@ -90,7 +98,7 @@ Bara Claude är provat. Uppgifterna om abonnemang är kontrollerade i december 2
 Assistenten kan lägga in rum och uttag. Du ser och rättar i webbläsaren.
 
 Det assistenten lär sig om dig sparas i `mitt_trad/` (tom mall: `trad_mall/`). **Mappen säkerhetskopieras inte av sig
-själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina_projekt/`, `elplan/firma.json` och
+själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina_regler/`, `mina_projekt/`, `elplan/firma.json` och
 `elplan/logotyp.png`. Har du fyllt på `rumsrecept.json`, `rumsinnehall.json`, `produkter.json` eller `regler.json` i
 `elplan/`, spara undan dem också.
 
