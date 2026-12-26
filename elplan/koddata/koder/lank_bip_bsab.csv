@@ -1,0 +1,619 @@
+﻿fran;till
+El/Belysning/EA1xx-i;SN
+El/Belysning/EA2xx-i;SN
+El/Belysning/EA3xx-i;SN
+El/Belysning/EA4xx-i;SN
+El/Belysning/EA5xx-i;SN
+El/Belysning/EA6xx-i;SNF
+El/Belysning/EA7xx-i;SNF
+El/Elmaskiner/GA3xx;SQB.1
+El/Elmaskiner/GA4xx;SQC.12
+El/Elmaskiner/GA5xx;SQC.23
+El/Elmaskiner/MA1xx;SQC.2
+El/Elmaskiner/MA2xx;SQC.1
+El/Elmaskiner/MA3xx;SQB.2
+El/Kraftförsörjning/CC1xx;SJB.1
+El/Kraftförsörjning/GA1xx;SJD
+El/Kraftförsörjning/GB1xx;SJB.2
+El/Kraftförsörjning/TA1xx;SJC.1
+El/Kraftförsörjning/TA2xx;SJF.4
+El/Kraftförsörjning/TA3xx;SJC.2
+El/Kraftförsörjning/TA4xx;SJC.3
+El/Kraftförsörjning/GA2xx;SHB
+El/Kraftförsörjning/GC1xx;SHD.1
+El/Kraftförsörjning/TB4xx;SJF.3
+El/Kraftförsörjning/CC2xx;SJB.1
+El/Kraftförsörjning/TB3xx;SJF.1
+El/Kraftförsörjning/TZ1xx;SHD
+El/Kraftförsörjning/RB4xx;SHD
+El/Kraftförsörjning/XD9xx;SHD
+El/Kraftförsörjning/BSC1xx;SGB.2
+El/Kablar/WD1xx;SCC
+El/Kablar/WD2xx;SCB
+El/Kablar/WD3xx;SCR
+El/Kablar/WF1xx;SCN
+El/Kablar/WG1xx;SCM
+El/Kablar/WG2xx;SCK
+El/Kablar/WG3xx;SCF
+El/Kablar/WG4xx;SCH
+El/Kablar/WH1xx;SCJ
+El/Kanalisation, förläggningsmaterial/UA1xx;SBB.2
+El/Kanalisation, förläggningsmaterial/UA2xx;SBK.1
+El/Kanalisation, förläggningsmaterial/UB1xx;SBQ
+El/Kanalisation, förläggningsmaterial/UB2xx;SBD.311
+El/Kanalisation, förläggningsmaterial/UB3xx;SBD.312
+El/Kanalisation, förläggningsmaterial/UB4xx;SBD.331
+El/Kanalisation, förläggningsmaterial/UB5xx;SBD.331
+El/Kanalisation, förläggningsmaterial/UB6xx;SBD.32
+El/Kanalisation, förläggningsmaterial/UB7xx;SBD.32
+El/Kanalisation, förläggningsmaterial/UC1xx;SBE
+El/Kanalisation, förläggningsmaterial/UC2xx;SBF.1
+El/Kanalisation, förläggningsmaterial/UC3xx;SBF.3
+El/Kanalisation, förläggningsmaterial/UC4xx;SBF.5
+El/Kanalisation, förläggningsmaterial/UC5xx;SBG.1
+El/Kanalisation, förläggningsmaterial/UC6xx;SBF.2
+El/Kanalisation, förläggningsmaterial/UC7xx;SBF.4
+El/Kanalisation, förläggningsmaterial/UB8xx;SBD.332
+El/Kanalisation, förläggningsmaterial/UC9xx-G;SBG.6
+El/Kanalisation, förläggningsmaterial/UC9xy;SBG.2
+El/Kanalisation, förläggningsmaterial/UH1xx;SBK
+El/Kanalisation, förläggningsmaterial/UH2xx;SBK
+El/Kanalisation, förläggningsmaterial/UA4xx;SBD.3
+El/Kanalisation, förläggningsmaterial/UR1xx;SBL.1
+El/Manövrering och styrning/QA1xx;SLB.1
+El/Manövrering och styrning/QA2xx;SLB
+El/Manövrering och styrning/QA3xx;SLD.2
+El/Manövrering och styrning/QA4xx;SLD
+El/Manövrering och styrning/QA7xx;SLD.7
+El/Reläer, skydd och mätning/TA5xx;SJC.4
+El/Reläer, skydd och mätning/BA1xx;SEB.142
+El/Reläer, skydd och mätning/BC1xx;SEB.141
+El/Reläer, skydd och mätning/BJ1xx;SEB.151
+El/Reläer, skydd och mätning/FA1xx;SEK
+El/Reläer, skydd och mätning/FB1xx;SEK
+El/Reläer, skydd och mätning/FB2xx;SED
+El/Reläer, skydd och mätning/FB3xx;SEK
+El/Reläer, skydd och mätning/FB4xx;SEK
+El/Reläer, skydd och mätning/FC1xx;SEC.3
+El/Reläer, skydd och mätning/FC2xx;SEK
+El/Reläer, skydd och mätning/FC3xx;SEC.22
+El/Reläer, skydd och mätning/FC4xx;SEC.21
+El/Reläer, skydd och mätning/FC5xx;SEC.4
+El/Reläer, skydd och mätning/FN1xx;SEK
+El/Reläer, skydd och mätning/FN2xx;SEK
+El/Reläer, skydd och mätning/FN3xx;SEK
+El/Reläer, skydd och mätning/FN4xx;SEK
+El/Reläer, skydd och mätning/KF8xx;SEB.13
+El/Reläer, skydd och mätning/KF7xx;SEB.12
+El/Reläer, skydd och mätning/KF6xx;SEB.1
+El/Reläer, skydd och mätning/KF1xx;SEB.1
+El/Reläer, skydd och mätning/KF4xx;SEB.1
+El/Reläer, skydd och mätning/KF5xx;SEB.1
+El/Reläer, skydd och mätning/PF1xx;SEG
+El/Reläer, skydd och mätning/PG1xx;SEF.2
+El/Skarvar och förbindningsdon/XE1xx;SDC.413
+El/Skarvar och förbindningsdon/XE2xx;SDC.413
+El/Skarvar och förbindningsdon/ANSL.xxq;SDB.1
+El/Skarvar och förbindningsdon/XE3xx;SDC.42
+El/Skarvar och förbindningsdon/XD7xx;SDD.2
+El/Skarvar och förbindningsdon/XE4xx;SDC.4341
+El/Skarvar och förbindningsdon/XE5xx;SDC.43
+El/Uppvärmning/EB1xx;SPB.11
+El/Uppvärmning/EB2xx;SPB.12
+El/Uppvärmning/EB3xx;SPB.131
+El/Uppvärmning/EB4xx;SPB.183
+El/Uppvärmning/EB5xx;SPB.2
+El/Uttag/XD5xx;SMC
+El/Uttag/XD1xx;SMB.4
+El/Uttag/XD2xx;SMB
+El/Uttag/XD3xx;SMB.3
+El/Uttag/XD4xx;SDC.415
+El/Uttag/XDE5xx;SMC.4
+El/Uttag/XB5xx;SMC
+El/Uttag/XZE5xx;SMC.4
+El/Kopplingsutrustningar/WA1xx;SKC.21
+El/Kopplingsutrustningar/WC1xx;SKC.21
+El/Kopplingsutrustningar/ASxx;SKB.51
+El/Kopplingsutrustningar/AB1xx;SKB.1
+El/Kopplingsutrustningar/AB2xx;SKB.21
+El/Kopplingsutrustningar/AB3xx;SKB.22
+El/Kopplingsutrustningar/AC1xx;SKB.3
+El/Kopplingsutrustningar/AC2xx;SKB.8
+El/Kopplingsutrustningar/AC3xx;SKB.8
+El/Kopplingsutrustningar/AC4xx;SKB.8
+El/Kopplingsutrustningar/AC5xx;SKB.8
+El/Kopplingsutrustningar/AD3xx;SKB.61
+El/Kopplingsutrustningar/AD4xx;SKB.62
+El/Kopplingsutrustningar/QB2xx;SKF.72
+El/Kopplingsutrustningar/QA6xx;SKF.62
+El/Kopplingsutrustningar/QB1xx;SKF.7
+El/Kopplingsutrustningar/WA2xx;SKC.11
+El/Kopplingsutrustningar/XD8xx;SKC.11
+El/Kopplingsutrustningar/AD8xx;SKC.12
+El/Kopplingsutrustningar/WC2xx;SKC.11
+El/Kopplingsutrustningar/US1xx;SKB.211
+El/Stolpar m m/UJ1xx;SBC.21
+El/Stolpar m m/UJ2xx;SBC.22
+El/Stolpar m m/UJ3xx;SBC.23
+El/Stolpar m m/UJ8xx;SBC.1
+El/Stolpar m m/UJ9xx;SBC.8
+El/Jordelektroder, jordningsledare o d/WE1xx;SRB.1
+El/Anordningar för spänningsutjämning och elektrisk separation/WE3xx;SRD.3
+El/Anordningar för spänningsutjämning och elektrisk separation/WE4xx;SRC.1
+El/Kabelskydd i anläggning/UC8xx;DEN.12
+El/Förtillverkade fundament, stolpar, skyltar m m/FSTxx;DEF.33
+El/Förtillverkade fundament, stolpar, skyltar m m/FSTxx;DEN.12
+El/Håltagning/VOID61;BEE
+El/Håltagning/VOID62;BEE
+El/Håltagning/VOID63;BEE
+El/Håltagning/VOID64;BEE
+El/Håltagning/VOID65;BEE
+El/Portmaskiner, Dörrmaskiner m m/ML1xx;WHB.3
+El/Portmaskiner, Dörrmaskiner m m/ML2xx;WHB.32
+El/Portmaskiner, Dörrmaskiner m m/ML3xx;WHB.31
+El/Portmaskiner, Dörrmaskiner m m/ML4xx;WHB.34
+El/Portmaskiner, Dörrmaskiner m m/ML5xx;WHB.35
+El/Styrdon till port, grind, dörr e d/QA5xx;WHC.1
+Tele/Adaptrar i datanät/J3T3xx;SFG.22
+Tele/Allmänt ledningsnät/B3K3xx;TGD.1
+Tele/Allmänt ledningsnät/B3X1xx;TGD.2
+Tele/Allmänt ledningsnät/B3X2xx;TFE
+Tele/Allmänt ledningsnät/B3X3xx;TGD.3
+Tele/Allmänt ledningsnät/B3X4xx;SDC.32
+Tele/Antenn, kabel-TV/F2K1xx;TFC.228
+Tele/Antenn, kabel-TV/F2P1xx;TFC.221
+Tele/Antenn, kabel-TV/F2T1xx;TFC.225
+Tele/Antenn, kabel-TV/F2T2xx;TFC.222
+Tele/Antenn, kabel-TV/F2X1xx;TFC.224
+Tele/Bildöverföring, ITV/F3B1xx;TFC.213
+Tele/Bildöverföring, ITV/F3B1xy;TFC.232
+Tele/Bildöverföring, ITV/F3C1xx;TFC.216
+Tele/Bildöverföring, ITV/F3K1xx;TFC.231
+Tele/Bildöverföring, ITV/F3K2xx;TFC.211
+Tele/Bildöverföring, ITV/F3K3xx;TFC.2111
+Tele/Bildöverföring, ITV/F3P1xx;TFC.5
+Tele/Bildöverföring, ITV/F3P2xx;TFC.33
+Tele/Bildöverföring, ITV/F3S1xx;TFC.212
+Tele/Bildöverföring, ITV/F3P3xx;TFC.351
+Tele/Bildöverföring, ITV/F3P4xx;TFC.352
+Tele/Bildöverföring, ITV/F3P5xx;TFC.214
+Tele/Bildöverföring, ITV/F3X1xx;TFC.116
+Tele/Bokning/C6K1xx;TEB.6
+Tele/Bokning/C6S1xx;TEB.6
+Tele/Brandlarm/H1B1xx;TBB.115
+Tele/Brandlarm/H1B2xx;TBB.115
+Tele/Brandlarm/H1B3xx;TBB.115
+Tele/Brandlarm/H1B4xx;TBB.115
+Tele/Brandlarm/H1B5xx;TBB.115
+Tele/Brandlarm/H1B6xx;TBB.115
+Tele/Brandlarm/H1B7xx;TBB.115
+Tele/Brandlarm/H1B8xx;TBB.115
+Tele/Brandlarm/H1B9xx;TBB.115
+Tele/Brandlarm/H1K1xx;TBB.111
+Tele/Brandlarm/H1K4xx;TBB.111
+Tele/Brandlarm/H1K2xx;TBB.113
+Tele/Brandlarm/H1S3xx;TBB.1141
+Tele/Brandlarm/H1P2xx;TBB.116
+Tele/Brandlarm/H1S1xx;TBB.1141
+Tele/Brandlarm/H1S4xx;TBB.114
+Tele/Brandlarm/H1Q1xx;TBB.154
+Tele/Brandlarm/H1Q2xx;TBB.113
+Tele/Brandlarm/H1X4xx;SDC.32
+Tele/Brandlarm/H1W8xx;TBB.122
+Tele/Brandlarm/H1K3xx;TBB.112
+Tele/Brandlarm/H1P5xx;TBB.1161
+Tele/Brandlarm/H1P3xx;TBB.1162
+Tele/Brandlarm/H9P4xx;TBB.82
+Tele/Brandlarm/H1P4xx;TBB.1182
+Tele/Gaslarm/H9P1xx;TBB.6
+Tele/Centrala dataresurser/J1K1xx;SFB
+Tele/Apparater i entrésignalsystem/C1S2xx;TEB.112
+Tele/Apparater i entrésignalsystem/C1S1xx;TEB.11
+Tele/Apparater i entrésignalsystem/C4S2xx;TEB.12
+Tele/Inbrottslarm/H2B1xx;TBB.24
+Tele/Inbrottslarm/H2B2xx;TBB.24
+Tele/Inbrottslarm/H2B3xx;TBB.24
+Tele/Inbrottslarm/H2B4xx;TBB.24
+Tele/Inbrottslarm/H2B5xx;TBB.24
+Tele/Inbrottslarm/H2B6xx;TBB.24
+Tele/Inbrottslarm/H2B7xx;TBB.24
+Tele/Inbrottslarm/H2B8xx;TBB.24
+Tele/Inbrottslarm/H2B9xx;TBB.24
+Tele/Inbrottslarm/H2K1xx;TBB.21
+Tele/Inbrottslarm/H2K2xx;TBB.22
+Tele/Inbrottslarm/H2K3xx;TBB.26
+Tele/Inbrottslarm/H2P2xx;TBB.25
+Tele/Inbrottslarm/H2P3xx;TBB.25
+Tele/Inbrottslarm/H2S1xx;TBB.23
+Tele/Inbrottslarm/H2S3xx;TBB.231
+Tele/Inbrottslarm/H2Q1xx;TBB.282
+Tele/Inbrottslarm/H2Q2xx;TBB.281
+Tele/Interntelefon/E3K3xx;TFE.212
+Tele/Interntelefon/E3K4xx;TFE.32
+Tele/Interntelefon/E3P2xx;TFE.4123
+Tele/Interntelefon/E3K1xx;TFE.721
+Tele/Interntelefon/E3P3xx;TFE.722
+Tele/Kallelsesignal/C2K1xx;TEB.21
+Tele/Kallelsesignal/C2K2xx;TEB.21
+Tele/Kallelsesignal/C2P1xx;TEB.23
+Tele/Kallelsesignal/C2S1xx;TEB.22
+Tele/Kallelsesignal/C2S2xx;TEB.222
+Tele/Kommunikationsenheter/J2K3xx;SFF.3
+Tele/Kommunikationsenheter/J2K4xx;SFF.2
+Tele/Kommunikationsenheter/J2K5xx;SFF.1
+Tele/Kösignal/C5K1xx;TEB.41
+Tele/Kösignal/C5P2xx;TEB.431
+Tele/Kösignal/C5S1xx;TEB.42
+Tele/Kösignal/C5S3xx;TEB.44
+Tele/Ljuddistribution/F1K1xx;TFC.111
+Tele/Ljuddistribution/F1P2xx;TFC.115
+Tele/Ljuddistribution/F1S1xx;TFC.112
+Tele/Ljuddistribution/F1T2xx;TFC.113
+Tele/Ljuddistribution/F1B1xx;TFC.114
+Tele/Ljuddistribution/F1X1xx;TFC.116
+Tele/Lokala dataresurser/J4K1xx;SFB.1
+Tele/Nödsignal/H5K1xx;TBB.31
+Tele/Nödsignal/H5P2xx;TBB.35
+Tele/Nödsignal/H5S1xx;TBB.33
+Tele/Nödsignal/H5S2xx;TBB.331
+Tele/Passerkontroll/H4B1xx;TBC.431
+Tele/Passerkontroll/H4K1xx;TBC.41
+Tele/Passerkontroll/H4K2xx;TBC.42
+Tele/Passerkontroll/H4S1xx;TBC.43
+Tele/Passerkontroll/H4S2xx;TBC.111
+Tele/Passerkontroll/H4Q2xx;TBC.44
+Tele/Passerkontroll/H4P3xx;TBC.12
+Tele/Passerkontroll/H4X1xx;TBC.4
+Tele/Passerkontroll/H4X4xx;TBC.44
+Tele/Passerkontroll/H4X5xx;TBC.141
+Tele/Passerkontroll/H4X6xx;TBC.142
+Tele/Passerkontroll/H4B5xx;TBB.24
+Tele/Personsökning/C3P2xx;TEB.5161
+Tele/Personsökning/C3S1xx;TEB.511
+Tele/Personsökning/C3S3xx;TEB.515
+Tele/Personsökning/C3T1xx;TEB.513
+Tele/Personsökning/C3T3xx;TEB.512
+Tele/Porttelefon/E2B1xx;TFE.424
+Tele/Porttelefon/E2K1xx;TFE.421
+Tele/Porttelefon/E2S1xx;TFE.423
+Tele/Telefon/E1K3xx;TFE.211
+Tele/Telefon/E1K4xx;TFE.31
+Tele/Telefon/E1P2xx;TFE.4121
+Tele/Tidgivning/G1K1xx;TEC.11
+Tele/Tidgivning/G1K2xx;TEC.12
+Tele/Tidgivning/G1P2xx;TEC.13
+Tele/Utrymningslarm/H6P2xx;TBB.54
+Tele/Utrymningslarm/H6K1xx;TBB.51
+Tele/Utrymningslarm/H6K2xx;TBB.52
+Tele/Utrymningslarm/H6S1xx;TBB.53
+Tele/Utrymningslarm/H6P3xx;TBB.541
+Tele/Utrymningslarm/H6P4xx;TBB.542
+Tele/Utrymningslarm/H6P5xx;TBB.55
+Tele/Apparater i mobiltelefonsystem/F6K1xx;TFE.531
+Tele/Apparater i mobiltelefonsystem/F6T1xx;TFE.533
+Tele/Apparater i mobiltelefonsystem/F6T3xx;TFE.532
+Tele/Apparater i mobiltelefonsystem/F6P2xx;TFE.53
+Tele/Apparater i mobiltelefonsystem/F6K6xx;TFE.534
+Tele/Apparater i mobiltelefonsystem/F6K7xx;TFE.534
+Tele/Hisstelefon/E4K1xx;TFE.711
+Tele/Hisstelefon/E4P2xx;TFE.712
+Tele/Mätare/D2S3xx;UG
+Tele/Integrerade Säkerhetssystem/H9Q1xx;TBB.282
+Tele/Integrerade Säkerhetssystem/H9P2xx;TBB.25
+Tele/Integrerade Säkerhetssystem/H9K1xx;TBB.21
+Tele/Integrerade Säkerhetssystem/H9B9xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9S3xx;TBB.231
+Tele/Integrerade Säkerhetssystem/H9B3xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9Q2xx;TBB.282
+Tele/Integrerade Säkerhetssystem/H9B7xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9B8xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9B5xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9B1xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9S1xx;TBB.23
+Tele/Integrerade Säkerhetssystem/H9P3xx;TBB.25
+Tele/Integrerade Säkerhetssystem/H9B2xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9B6xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9K2xx;TBB.22
+Tele/Integrerade Säkerhetssystem/H9B4xx;TBB.24
+Tele/Integrerade Säkerhetssystem/H9K3xx;TBB.26
+Tele/Integrerade Säkerhetssystem/H9K8xx;TBB.2
+Tele/Radiokommunikation/F5T1xx;TFD.17
+Tele/Systemkomponenter, program m m i bussystem/D0K4xx;SGE.12
+Tele/Systemkomponenter, program m m i bussystem/D0K6xx;SGE.12
+Tele/Systemkomponenter, program m m i bussystem/D1K3xx;SGC.111
+Tele/Systemkomponenter, program m m i bussystem/GA6xx;SGB.12
+Tele/Systemkomponenter, program m m i bussystem/D1P1xx;SGD.12
+Tele/Systemkomponenter, program m m i bussystem/D0K7xx;SGE.12
+Tele/Givare, vakter m m i elsystem/D2B9xx;SLF.22
+Tele/Branddörrkontroll/H7S2xx;TKB.42
+Tele/Branddörrkontroll/H7S5xx;TKB.621
+Tele/Branddörrkontroll/H7B1xx;TKB.43
+Tele/Överfallslarm/H3S1xx;TBB.23
+Tele/Kanalisation, förläggningsmaterial/UA3xx;SBK.2
+Tele/Kanalisation, förläggningsmaterial/UH3xx;SBK.3
+Tele/Överordnat manöver- och presentationssystem/D3K1xx;TBK.61
+Tele/Överordnat manöver- och presentationssystem/D3A1xx;TBK.621
+Styr/Givare för nivå/GL0xx;UBF
+Styr/Givare för nivå/GL1xx;UBF
+Styr/Givare för nivå/GL2xx;UBF
+Styr/Givare för nivå/GL3xx;UBF
+Styr/Givare för nivå/GL4xx;UBF
+Styr/Givare för nivå/GL6xx;UBF
+Styr/Givare för nivå/GL7xx;UBF
+Styr/Givare för nivå/GL8xx;UBF
+Styr/Givare för nivå/GL9xx;UBF
+Styr/Givare för tryck/GP0xx;UBC.12
+Styr/Givare för tryck/GP1xx;UBC.12
+Styr/Givare för tryck/GP1xy;UBC.32
+Styr/Givare för tryck/GP2xx;UBC.12
+Styr/Givare för tryck/GP3xx;UBC.12
+Styr/Givare för tryck/GP4xx;UBC.12
+Styr/Givare för tryck/GP5xx;UBC.12
+Styr/Givare för tryck/GP6xx;UBC.12
+Styr/Givare för tryck/GP7xx;UBC.12
+Styr/Givare för tryck/GP8xx;UBC.12
+Styr/Givare för tryck/GP9xx;UBC.12
+Styr/Givare för tryck/GP2xy;UBC.32
+Styr/Givare för tryck/GP3xy;UBC.32
+Styr/Givare för tryck/GP4xy;UBC.32
+Styr/Givare för tryck/GP5xy;UBC.32
+Styr/Givare för tryck/GP6xy;UBC.32
+Styr/Givare för tryck/GP7xy;UBC.32
+Styr/Givare för tryck/GP8xy;UBC.32
+Styr/Apparatlådor, kopplingsboxar m m/ALxx;SBH.1
+Styr/Apparatlådor, kopplingsboxar m m/KLAxx;SBH.2
+Styr/Dataterminalutrustningar/Axx;SFC.3
+Styr/Dataterminalutrustningar/Pxx;SFC.3
+Styr/Dataterminalutrustningar/Sxx;SFC.1
+Styr/Givare, vakter m m i elsystem/GN0xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GRN0xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GN1xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN2xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN3xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN4xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN5xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN6xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN7xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN8xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GN9xx;SLF.22
+Styr/Givare, vakter m m i elsystem/GRN1xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN2xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN3xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN4xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN5xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN6xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN7xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN8xx;SLF.2
+Styr/Givare, vakter m m i elsystem/GRN9xx;SLF.2
+Styr/Apparater i händelseaktiverade signalsystem/SEIMxx;TEB.11
+Styr/Apparater i händelseaktiverade signalsystem/TL1xx;TEB.111
+Styr/Apparater i händelseaktiverade signalsystem/TL2xx;TEB.111
+Styr/Apparater i händelseaktiverade signalsystem/TL3xx;TEB.111
+Styr/Apparater i händelseaktiverade signalsystem/TL4xx;TEB.111
+Styr/Apparater i händelseaktiverade signalsystem/TL5xx;TEB.111
+Styr/Apparater i ljud- eller bildöverföringssystem/HDxx;TFC.222
+Styr/Adaptrar i datanät/CV1xx;SFG.3
+Styr/Adaptrar i datanät/CV2xx;SFG.3
+Styr/Adaptrar i datanät/CV3xx;SFG.3
+Styr/Adaptrar i datanät/CV4xx;SFG.3
+Styr/Adaptrar i datanät/CV5xx;SFG.3
+Styr/Adaptrar i datanät/CV0xx;SFG.3
+Styr/Givare/G0;UB
+Styr/Givare/G1;UB
+Styr/Givare/G2;UB
+Styr/Givare/G3;UB
+Styr/Givare/G4;UB
+Styr/Givare/G5;UB
+Styr/Givare/G6;UB
+Styr/Givare/G7;UB
+Styr/Givare/G8;UB
+Styr/Givare/G9;UB
+Styr/Givare med sammansatt funktion/GZ0xx;UBA
+Styr/Givare med sammansatt funktion/GTO0xx;UBA
+Styr/Givare med sammansatt funktion/GZ1xx;UBA
+Styr/Givare med sammansatt funktion/GZ2xx;UBA
+Styr/Givare med sammansatt funktion/GZ3xx;UBA
+Styr/Givare med sammansatt funktion/GZ4xx;UBA
+Styr/Givare med sammansatt funktion/GZ5xx;UBA
+Styr/Givare med sammansatt funktion/GZ6xx;UBA
+Styr/Givare med sammansatt funktion/GZ7xx;UBA
+Styr/Givare med sammansatt funktion/GZ8xx;UBA
+Styr/Givare med sammansatt funktion/GZ9xx;UBA
+Styr/Givare med sammansatt funktion/GTO1xx;UBA
+Styr/Givare med sammansatt funktion/GTO2xx;UBA
+Styr/Givare med sammansatt funktion/GTO3xx;UBA
+Styr/Givare med sammansatt funktion/GTO4xx;UBA
+Styr/Givare med sammansatt funktion/GTO5xx;UBA
+Styr/Givare med sammansatt funktion/GTO6xx;UBA
+Styr/Givare med sammansatt funktion/GTO7xx;UBA
+Styr/Givare med sammansatt funktion/GTO8xx;UBA
+Styr/Givare med sammansatt funktion/GTO9xx;UBA
+Styr/Givare för temperatur/GT0xx;UCB.1
+Styr/Givare för temperatur/GT0xy;UCB.2
+Styr/Givare för temperatur/GT1xx;UBB.12
+Styr/Givare för temperatur/GT1xy;UBB.22
+Styr/Givare för temperatur/GT1yy;UBB.32
+Styr/Givare för temperatur/GT2xx;UBB.12
+Styr/Givare för temperatur/GT2xy;UBB.22
+Styr/Givare för temperatur/GT2yy;UBB.32
+Styr/Givare för temperatur/GT3xx;UBB.12
+Styr/Givare för temperatur/GT3xy;UBB.22
+Styr/Givare för temperatur/GT3yy;UBB.32
+Styr/Givare för temperatur/GT3yx;UBB.42
+Styr/Givare för temperatur/GT4xx;UBB.12
+Styr/Givare för temperatur/GT4xy;UBB.22
+Styr/Givare för temperatur/GT4yy;UBB.32
+Styr/Givare för temperatur/GT5xx;UBB.12
+Styr/Givare för temperatur/GT5xy;UBB.22
+Styr/Givare för temperatur/GT5yy;UBB.32
+Styr/Givare för temperatur/GT6xx;UBB.12
+Styr/Givare för temperatur/GT6xy;UBB.22
+Styr/Givare för temperatur/GT7xx;UBB.12
+Styr/Givare för temperatur/GT7xy;UBB.22
+Styr/Givare för temperatur/GT8xx;UBB.12
+Styr/Givare för temperatur/GT8xy;UBB.22
+Styr/Givare för temperatur/GT8yy;UBB.32
+Styr/Givare för temperatur/GT9xx;UBB.12
+Styr/Givare för temperatur/GT9xy;UBB.22
+Styr/Givare för temperatur/GT6yy;UBB.32
+Styr/Givare för temperatur/GT7yy;UBB.32
+Styr/Givare för temperatur/GT9yy;UBB.32
+Styr/Givare för fukt/GM1xx;UBD.12
+Styr/Givare för fukt/GM2xx;UBD.12
+Styr/Givare för fukt/GM3xx;UBD.12
+Styr/Givare för fukt/GM4xx;UBD.21
+Styr/Givare för fukt/GM5xx;UBD.11
+Styr/Givare för fukt/GM6xx;UBD.21
+Styr/Givare för fukt/GM7xx;UBD.22
+Styr/Givare för fukt/GM8xx;UBD.21
+Styr/Givare för fukt/GM9xx;UBD.21
+Styr/Givare för fukt/GM1xy;UBD.22
+Styr/Givare för fukt/GM2xy;UBD.22
+Styr/Givare för fukt/GM3xy;UBD.22
+Styr/Givare för fukt/GM4xy;UBD.11
+Styr/Givare för fukt/GM5xy;UBD.21
+Styr/Givare för fukt/GM6xy;UBD.11
+Styr/Givare för fukt/GM7xy;UBD.12
+Styr/Givare för fukt/GM8xy;UBD.11
+Styr/Givare för fukt/GM9xy;UBD.11
+Styr/Givare för flöde/FLO0xx;UBE.3
+Styr/Givare för flöde/GF0xx;UBE
+Styr/Givare för flöde/GF1xx;UBE.12
+Styr/Givare för flöde/GF2xx;UBE.12
+Styr/Givare för flöde/GF3xx;UBE.12
+Styr/Givare för flöde/GF4xx;UBE.12
+Styr/Givare för flöde/GF5xx;UBE.12
+Styr/Givare för flöde/GF6xx;UBE.12
+Styr/Givare för flöde/GF7xx;UBE.12
+Styr/Givare för flöde/GF8xx;UBE.12
+Styr/Givare för flöde/GF9xx;UBE.12
+Styr/Givare för flöde/GF1xy;UBE.32
+Styr/Givare för flöde/GF2xy;UBE.32
+Styr/Givare för flöde/GF3xy;UBE.32
+Styr/Givare för flöde/GF4xy;UBE.32
+Styr/Givare för flöde/GF5xy;UBE.32
+Styr/Givare för flöde/GF6xy;UBE.32
+Styr/Givare för flöde/GF7xy;UBE.32
+Styr/Givare för flöde/GF8xy;UBE.32
+Styr/Givare för flöde/GF9xy;UBE.32
+Styr/Givare för hastighet/GS0xx;UBH.12
+Styr/Givare för hastighet/GS1xx;UBH.12
+Styr/Givare för hastighet/GS2xx;UBH.12
+Styr/Givare för hastighet/GS3xx;UBH.12
+Styr/Givare för hastighet/GS4xx;UBH.12
+Styr/Givare för hastighet/GS5xx;UBH.12
+Styr/Givare för hastighet/GS6xx;UBH.12
+Styr/Givare för hastighet/GS7xx;UBH.12
+Styr/Givare för hastighet/GS8xx;UBH.12
+Styr/Givare för hastighet/GS9xx;UBH.12
+Styr/Givare för hastighet/GS1xy;UBH.32
+Styr/Givare för hastighet/GS2xy;UBH.32
+Styr/Givare för hastighet/GS3xy;UBH.32
+Styr/Givare för hastighet/GS4xy;UBH.32
+Styr/Givare för hastighet/GS5xy;UBH.32
+Styr/Givare för hastighet/GS6xy;UBH.32
+Styr/Givare för hastighet/GS7xy;UBH.32
+Styr/Givare för hastighet/GS8xy;UBH.32
+Styr/Givare för hastighet/GS9xy;UBH.32
+Styr/Givare för koncentration/GQ0xx;UBK.12
+Styr/Givare för koncentration/GQ1xx;UBK.12
+Styr/Givare för koncentration/GQ2xx;UBK.12
+Styr/Givare för koncentration/GQ3xx;UBK.12
+Styr/Givare för koncentration/GQ4xx;UBK.12
+Styr/Givare för koncentration/GQ5xx;UBK.12
+Styr/Givare för koncentration/GQ6xx;UBK.12
+Styr/Givare för koncentration/GQ7xx;UBK.12
+Styr/Givare för koncentration/GQ8xx;UBK.12
+Styr/Givare för koncentration/GQ9xx;UBK.12
+Styr/Givare för koncentration/GQ0xz;UBK.22
+Styr/Givare för koncentration/GQ1xy;UBK.32
+Styr/Givare för koncentration/GQ1xz;UBK.22
+Styr/Givare för koncentration/GQ2xy;UBK.32
+Styr/Givare för koncentration/GQ2xz;UBK.22
+Styr/Givare för koncentration/GQ3xy;UBK.32
+Styr/Givare för koncentration/GQ3xz;UBK.22
+Styr/Givare för koncentration/GQ4xy;UBK.32
+Styr/Givare för koncentration/GQ4xz;UBK.22
+Styr/Givare för koncentration/GQ5xy;UBK.32
+Styr/Givare för koncentration/GQ5xz;UBK.22
+Styr/Givare för koncentration/GQ6xy;UBK.32
+Styr/Givare för koncentration/GQ6xz;UBK.22
+Styr/Givare för koncentration/GQ7xy;UBK.32
+Styr/Givare för koncentration/GQ7xz;UBK.22
+Styr/Givare för koncentration/GQ8xy;UBK.32
+Styr/Givare för koncentration/GQ8xz;UBK.22
+Styr/Givare för koncentration/GQ9xy;UBK.32
+Styr/Givare för koncentration/GQ9xz;UBK.22
+Styr/Givare för diverse mätstorheter/GX0xx;UBY
+Styr/Givare för diverse mätstorheter/GX1xx;UBY
+Styr/Givare för diverse mätstorheter/GX2xx;UBY
+Styr/Givare för diverse mätstorheter/GX3xx;UBY
+Styr/Givare för diverse mätstorheter/GX4xx;UBY
+Styr/Givare för diverse mätstorheter/GX5xx;UBY
+Styr/Givare för diverse mätstorheter/GX6xx;UBY
+Styr/Givare för diverse mätstorheter/GX7xx;UBY
+Styr/Givare för diverse mätstorheter/GX8xx;UBY
+Styr/Givare för diverse mätstorheter/GX9xx;UBY
+Styr/Styrfunktionsenheter/K1xx;UC
+Styr/Styrfunktionsenheter/K2xx;UC
+Styr/Styrfunktionsenheter/K3xx;UC
+Styr/Styrfunktionsenheter/K4xx;UC
+Styr/Styrfunktionsenheter/K5xx;UC
+Styr/Styrfunktionsenheter/K0xx;UC
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK1xx;UCA
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK2xx;UCA
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK3xx;UCA
+Styr/Styrfunktionsenheter för temperatur/RC1xx;UCB
+Styr/Styrfunktionsenheter för temperatur/RC2xx;UCB
+Styr/Styrfunktionsenheter för temperatur/RC3xx;UCB
+Styr/Ställdon för spjäll/ST1xx;UEB.11
+Styr/Ställdon för spjäll/ST2xx;UEB.12
+Styr/Ställdon för spjäll/ST3xx;UEB.12
+Styr/Ställdon för spjäll/ST4xx;UEB.13
+Styr/Ställdon för spjäll/ST5xx;UEB.14
+Styr/Ställdon för spjäll/ST6xx;UEB.14
+Styr/Ställdon för spjäll/ST7xx;UEB.14
+Styr/Ställdon för spjäll/ST8xx;UEB.14
+Styr/Ställdon för ventil/STV1xx;UEC.11
+Styr/Ställdon för ventil/STV2xx;UEC.13
+Styr/Ställdon för ventil/STV3xx;UEC.13
+Styr/Ställdon för ventil/STV5xx;UEC.14
+Styr/Ställdon för ventil/STV6xx;UEC.14
+Styr/Ställdon för ventil/STV7xx;UEC.12
+Styr/Ställdon för ventil/STV8xx;UEC.12
+Styr/Styr- och logikenheter i programmerbara styrsystem/K1xx;SFD.1
+Styr/Styr- och logikenheter i programmerbara styrsystem/K2xx;SFD.1
+Styr/Styr- och logikenheter i programmerbara styrsystem/K9xx;SFD.1
+Styr/Styr- och logikenheter i programmerbara styrsystem/KEN1xx;SFD.4
+Styr/Mätare/MQxx;UG
+Styr/Mätare med sammansatt funktion/VMM8xx;UGA
+Styr/Mätare med sammansatt funktion/MF1xx;UGA.50
+Styr/Mätare med sammansatt funktion/MKQ8xx;UGK.3
+Styr/Reläer och reläskydd/REL3xx;SEB.11
+Styr/Givare för strålning/GR0xx;UBL
+Styr/Givare för strålning/GR1xx;UBL
+Styr/Givare för strålning/GR2xx;UBL
+Styr/Givare för strålning/GR3xx;UBL
+Styr/Givare för strålning/GR4xx;UBL
+Styr/Givare för strålning/GR5xx;UBL
+Styr/Givare för strålning/GR6xx;UBL
+Styr/Givare för strålning/GR7xx;UBL
+Styr/Givare för strålning/GR8xx;UBL
+Styr/Givare för strålning/GR9xx;UBL
+Styr/Skarvar och förbindningsdon/ANSL.xxs;SDB.1
+Styr/Belysningsmateriel/SI6xx;SNT.16
+Styr/Belysningsmateriel/SI9xx;SNT.16
+Styr/Belysningsmateriel/TA6xx;SNT.23
+Styr/Kanalisation/UG1xx;SBQ
+Styr/Manövrering och styrning/QA8xx;SLD.3
+Styr/Kopplingsutrustningar/AS0xx;SKB.51
+Styr/Kopplingsutrustningar/AS1xx;SKB.51
+Styr/Kopplingsutrustningar/AS2xx;SKB.51
+Styr/Kopplingsutrustningar/AS3xx;SKB.1
+Styr/Kopplingsutrustningar/AS4xx;SKB.51
+Styr/Kopplingsutrustningar/AS5xx;SKB.51
+Styr/Kopplingsutrustningar/AS7xx;SKB.51
+Styr/Kopplingsutrustningar/AS6xx;SKB51
+Styr/Apparater med sammansatt funktion/FB5xx;SEA.1
+Styr/Systemkomponenter/SPA1xx;SGB.1
+Styr/Systemkomponenter/SPA2xx;SGB.2

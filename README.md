@@ -130,6 +130,20 @@ Standarder: [STANDARDER.md](STANDARDER.md).
 
 Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 
+## BIP, BSAB och ATL
+
+Materiallistan, objektlistan, IFC:n och `_metadata.json` har BIP-kod, BSAB-kod och ATL-radnummer. BIP och BSAB kommer ur
+BIM Alliances BIP-fil (MIT), se `elplan/koddata/KALLOR.txt`. För ATL följer bara radnumren med, som förslag: listan och
+tiderna får du från rättighetsinnehavarna.
+
+## Beräkningar direkt
+
+- **Kabel per grupp:** `--gruppkabel` räknar utlösning (C-kurva) och spänningsfall vid full säkringsström. Utan din
+  kabeltabell räknas resistansen ur resistiviteten och **strömtåligheten kontrolleras inte**.
+- **Ljus:** `--ljusrum` räknar lux på ritade rum med **påhittade armaturer**. Talen gäller ingen verklig armatur; byt i
+  `elplan/ljus_auto.py` eller lägg in ljusfiler i projektfilen.
+- **Selektivitet:** kräver tillverkarens tabeller, se `KATALOGER.md`.
+
 ## Lagernamn enligt SB 11
 
 Vid export kan DXF:ens lager namnges enligt uppbyggnaden i SB 11 (till exempel `E-63----EB-`): rutan «Lager enligt SB 11

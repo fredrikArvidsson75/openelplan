@@ -12,6 +12,7 @@ som förut tills de flyttats (se FLYTTAD.txt).
 
 Koordinater: millimeter, verkligt mått, y uppåt."""
 import firma
+import kodkopplingar
 import argparse
 import bisect
 import contextlib
@@ -545,6 +546,9 @@ def symboler():
         _SYMBOLER_CACHE["m"] = m
         _SYMBOLER_CACHE["v"] = _montera(egna_symboler.lagg_pa(json.loads(fil.read_text(encoding="utf-8")))["symboler"])
     return [dict(s) for s in _SYMBOLER_CACHE["v"]]
+
+
+kodkopplingar.symbolkalla = symboler
 
 
 def symbolbibliotek():
@@ -1982,12 +1986,18 @@ class Dxf:
         self.rader = []
         self.skala = skala
         self.T = None if t_ar_ident(T) else T      # koordinatsystemet filen skrivs i; bara placeringen av punkter ändras
+        self.objekt = None      # id för objektet som ritas just nu: skrivs som XDATA på varje entitet (pekar in i metadata-JSON)
 
     def g(self, kod, varde):
         self.rader.append(f"{kod}\r\n{varde}")
 
     def f(self, v):
         return f"{v:.3f}"
+
+    def x(self):
+        if self.objekt:
+            self.g("1001", "ELPLAN")
+            self.g("1000", f"id={self.objekt}")
 
     def _p(self, p):
         return t_pa(self.T, p[0], p[1]) if self.T else (p[0], p[1])
@@ -1997,12 +2007,14 @@ class Dxf:
         for k, v in (("0", "LINE"), ("8", lager)) + ((("6", lt),) if lt else ()) + (("10", self.f(a[0])), ("20", self.f(a[1])), ("30", "0.0"),
                      ("11", self.f(b[0])), ("21", self.f(b[1])), ("31", "0.0")):
             self.g(k, v)
+        self.x()
 
     def cirkel(self, lager, c, r, lt=None):
         c = self._p(c)
         for k, v in (("0", "CIRCLE"), ("8", lager)) + ((("6", lt),) if lt else ()) + (("10", self.f(c[0])), ("20", self.f(c[1])), ("30", "0.0"),
                      ("40", self.f(r))):
             self.g(k, v)
+        self.x()
 
     def solid(self, lager, a, b, c):
         """Fylld triangel (SOLID); a, b, c i ritningens koordinater."""
@@ -2013,6 +2025,7 @@ class Dxf:
                      ("12", self.f(c[0])), ("22", self.f(c[1])), ("32", "0.0"),
                      ("13", self.f(c[0])), ("23", self.f(c[1])), ("33", "0.0")):
             self.g(k, v)
+        self.x()
 
     def text(self, lager, p, h, txt, rot=0):
         p = self._p(p)
@@ -2021,6 +2034,7 @@ class Dxf:
         for k, v in (("0", "TEXT"), ("8", lager), ("10", self.f(p[0])), ("20", self.f(p[1])), ("30", "0.0"),
                      ("40", self.f(h)), ("1", txt), ("50", self.f(rot))):
             self.g(k, v)
+        self.x()
 
     def textm(self, lager, p, h, txt, rot=0):
         """Text med h i motorns mått, samma h som PDF:en får (teckenstorleken 1,1 h). DXF:ens höjd är versalhöjden."""
@@ -2036,6 +2050,7 @@ class Dxf:
             rubrik += [("40", self.f(bredd)), ("41", self.f(bredd))]
         for k, v in rubrik:
             self.g(k, v)
+        self.x()
         for pt in pts:
             x, y = self._p(pt)
             for k, v in (("0", "VERTEX"), ("8", lager), ("10", self.f(x)), ("20", self.f(y)), ("30", "0.0")):
@@ -2058,6 +2073,8 @@ class Dxf:
                      ("40", self.f((BEF_STRECK_DXF_MM[0] + BEF_STRECK_DXF_MM[1]) * self.skala)),
                      ("49", self.f(BEF_STRECK_DXF_MM[0] * self.skala)),
                      ("49", self.f(-BEF_STRECK_DXF_MM[1] * self.skala)), ("0", "ENDTAB"),
+                     ("0", "TABLE"), ("2", "APPID"), ("70", "2"), ("0", "APPID"), ("2", "ACAD"), ("70", "0"),
+                     ("0", "APPID"), ("2", "ELPLAN"), ("70", "0"), ("0", "ENDTAB"),
                      ("0", "TABLE"), ("2", "LAYER"), ("70", str(len(lager_def) + 1)),
                      ("0", "LAYER"), ("2", "0"), ("70", "0"), ("62", "7"), ("6", "CONTINUOUS")):
             h.append(f"{k}\r\n{v}")
@@ -5593,7 +5610,11 @@ def exportera_dxf(pl, bak, mal=None):
             if rad.strip():
                 d.textm(lg, (tx, ty), 2.0 * s, rad, g.get("text_vinkel") or 0)
     fa_stv = stallverk_fotavtryck(pl)
+    numrerad = copy.deepcopy(pl)
+    tilldela_id(numrerad)
+    dxf_id = {id(o): n.get("id") for o, n in zip(pl["objekt"], numrerad["objekt"])}
     for o in pl["objekt"]:
+        d.objekt = None if o.get("typ") in ("moln", "text") else dxf_id.get(id(o))      # anteckningar är inga objekt i metadata
         bef = bool(o.get("bef"))
         if (bef and meta.get("export_utan_befintligt")) or o.get("dold"):      # dold: räknas men ritas inte (se blad_urval)
             continue
@@ -5676,6 +5697,7 @@ def exportera_dxf(pl, bak, mal=None):
             d.textm("E-TEXT", (o["x"] + tl_d[0] * planskala(sym_r, s), o["y"] + tl_d[1] * planskala(sym_r, s)), h_d * s, sym_txt)
         if id_pa and o.get("id") and not bef and e_d is None and not id_i_symbolen(sym, o, s):
             d.textm("E-TEXT", fotavtryck_etikettpunkt(o, s, fa_o) if fa_o else (o["x"] + 2.4 * s, o["y"] - 4.6 * s), 1.1 * s, o["id"])
+    d.objekt = None
     if id_pa:      # id på linjeobjekten, som på symbolerna
         for o in pl["objekt"]:
             e = ((etik_d.get(id(o)) or {}).get("linje") or linje_id_etikett(o, s)) if o.get("typ") in LINJE_ID_TYPER and not o.get("bef") else None
@@ -9386,10 +9408,13 @@ def material(pl):
     antal = {}
     _n = _nya(pl)["objekt"]
     for o in _n:
-        if o["typ"] in ids:
-            antal[o["typ"]] = antal.get(o["typ"], 0) + 1
-    rader = [{"kategori": kat.get(x.get("kategori"), "Övrigt"), "post": x["namn"], "antal": antal[x["id"]],
-              "enhet": "st", "anm": x.get("anm", "")} for x in syms if antal.get(x["id"])]
+        if o["typ"] in ids and o["typ"] != "moln":      # reservationsmolnet är ingen apparat
+            # montaget skiljer raderna bara där ATL-raden beror på det
+            nyckel = (o["typ"], "utanpåliggande" if kodkopplingar.har_montagevarianter(o["typ"]) and monteras_utanpa(o, pl) else "infälld")
+            antal[nyckel] = antal.get(nyckel, 0) + 1
+    rader = [{"kategori": kat.get(x.get("kategori"), "Övrigt"), "post": x["namn"], "typ": x["id"], "montage": m, "antal": antal[(x["id"], m)],
+              "enhet": "st", "anm": "utanpåliggande" if m == "utanpåliggande" else ""}      # symbolens anm är interna noter
+             for x in syms for m in ("infälld", "utanpåliggande") if antal.get((x["id"], m))]
     stege = {}
     for o in _n:
         if o["typ"] == "kabelstege" and not o.get("lodrat"):
@@ -9456,6 +9481,8 @@ def material(pl):
             (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag")]
         rader += infallt_material(_kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
     rader += utanpa_material(pl)
+    for r in rader:
+        r.update(kodkopplingar.for_rad(r["post"], r.pop("typ", ""), r.pop("montage", "infälld")))
     return rader
 
 
@@ -9469,9 +9496,9 @@ def exportera_material_csv(pl, mal=None):
     mal.parent.mkdir(parents=True, exist_ok=True)
     with open(mal, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Kategori", "Post", "Antal", "Enhet", "Anmärkning"])
+        w.writerow(["Kategori", "Post", "Antal", "Enhet", "Anmärkning"] + kodkopplingar.CSV_RUBRIK)
         for r in material(pl):
-            w.writerow([r["kategori"], r["post"], _sv(r["antal"]), r["enhet"], r["anm"]])
+            w.writerow([r["kategori"], r["post"], _sv(r["antal"]), r["enhet"], r["anm"]] + kodkopplingar.csv_varden(r))
     return mal
 
 
@@ -10143,6 +10170,22 @@ KABEL_KNIPPE = 3            # antagen anhopning vid strömtåligheten: tre kabla
 _KABEL_DIM = re.compile(r"(\d+)\s*(?:×|x|G)\s*(\d+(?:[.,]\d+)?)", re.I)
 
 
+KOPPAR_RHO = 0.0225      # ohm·mm²/m, räknevärde för kopparledare i drift; används bara när R-tabellen inte är ifylld
+
+
+def kabel_r_mohm(area):
+    """Resistans i mOhm/m för en kopparledare: ur kabeltabellen, annars räknad ur resistiviteten."""
+    _kabelmotor()
+    import kabeltabeller
+    return (kabeltabeller.R_CU.get(area) or (None,))[0] or 1000.0 * KOPPAR_RHO / area
+
+
+def spanningsfall_pct(area, strom, langd_m, fas):
+    """Spänningsfall i procent i koppar (resistivt, cos phi 1): 230 V enfas eller 400 V trefas."""
+    k, u = (math.sqrt(3), 400.0) if fas == 3 else (2.0, 230.0)
+    return 100.0 * k * strom * langd_m * kabel_r_mohm(area) / 1000.0 / u
+
+
 def kabel_grans_m(i_n, area):
     """Längsta längd i meter för en gruppledning med dvärgbrytare C och i_n A i koppar med area mm² (fasledare och PE lika stora)
     så att felbortkopplingen håller: Zef <= 0,95 · U0 / Ia (SEK Handbok 421 utg 5, formel D.5), U0 230 V, Ia = 10 · In (C-kurva, tabell
@@ -10150,7 +10193,7 @@ def kabel_grans_m(i_n, area):
     ZefM (nätet och kabeln uppströms centralen) är okänd och ingår inte, så gränsen är något för gynnsam."""
     _kabelmotor()
     import kabeltabeller
-    zph = 2 * kabeltabeller.R_CU[area][0] / 1000.0
+    zph = 2 * kabel_r_mohm(area) / 1000.0
     return 0.95 * 230.0 / (10.0 * i_n) / zph
 
 
@@ -10178,13 +10221,14 @@ def grupp_langd_m(pl):
     return {g: v for g, v in sum_.items() if g not in ofullst}
 
 
-def grupp_kabelkrav(pl):
+def grupp_kabelkrav(pl, utan_tabell=False):
     """{grupp: {i_n, fas (1, 3 eller None), langd_m, area, grans_m, marginal_pct}} för projektets grupper med säkring högst 32 A och känd
     längd. area är den minsta av KABEL_AREOR som klarar både strömtåligheten (_kabel_min_area) och felbortkopplingen på gruppens längd
     (kabel_grans_m); None när ingen av dem gör det. Spänningsfallet ingår inte: det kräver gruppens verkliga last, som inte är angiven."""
     _kabelmotor()
     import kabeltabeller
-    if not any(v[0] for v in kabeltabeller.R_CU.values()):     # inga tabellvärden ifyllda (OpenElplan från start): inget att kontrollera mot
+    har_tabell = any(v[0] for v in kabeltabeller.R_CU.values())
+    if not har_tabell and not utan_tabell:      # inga tabellvärden ifyllda (OpenElplan från start): inga kablar föreslås eller skrivs
         return {}
     langd = grupp_langd_m(pl)
     ut = {}
@@ -10194,7 +10238,7 @@ def grupp_kabelkrav(pl):
         if not i_n or i_n > KABEL_MAX_I_N or g not in langd:
             continue
         fas = int(_grupp_fas(info) or 0) or None
-        lag = _kabel_min_area(i_n, fas or 1)
+        lag = _kabel_min_area(i_n, fas or 1) if har_tabell else None
         val = next((a for a in KABEL_AREOR if a >= (lag or 0) and langd[g] <= kabel_grans_m(i_n, a)), None)
         gr = kabel_grans_m(i_n, val) if val else None
         ut[g] = {"i_n": i_n, "fas": fas, "langd_m": round(langd[g], 1), "area": val, "grans_m": round(gr, 1) if gr else None,
@@ -10810,7 +10854,7 @@ def objektlista(pl):
     typer = (pl.get("meta") or {}).get("typer") or {}
     rader = []
     for o in pl.get("objekt", []):
-        if not o.get("id") or o.get("bef") or o["typ"] in VANING_TYPER or o.get("koppling"):      # pilen och fortsättningen är inget eget material
+        if not o.get("id") or o.get("bef") or o["typ"] in VANING_TYPER or o["typ"] == "moln" or o.get("koppling"):      # pilen och fortsättningen är inget eget material
             continue
         p = id_prefix(o["typ"], syms)
         if p is None:      # typen finns inte (längre) i symbolbiblioteket; se varningen i varningar()
@@ -10819,7 +10863,7 @@ def objektlista(pl):
         g = o.get("grupp") or ""
         info = pl.get("grupper", {}).get(g, {}) if g else {}
         sak = str(info.get("sakring", "")).strip()
-        rader.append({"id": o["id"], "post": _namn_av(o, syms),
+        rader.append({**kodkopplingar.koder(o["typ"], montage="utanpåliggande" if monteras_utanpa(o, pl) else "infälld"), "id": o["id"], "post": _namn_av(o, syms),
                       "rum": rum_for(pl, x, y) or "ej angivet", "grupp": g or "ingen grupp",
                       "sakring": (_med_enhet(sak) if sak else (STYR_SAKRING if _styrgrupp(info) else "ej angiven")) if g else "",
                       "kabel": (grupp_kabeltext(info) or "ej angiven") if g else "",
@@ -10840,10 +10884,10 @@ def exportera_objektlista_csv(pl, mal=None):
     mal.parent.mkdir(parents=True, exist_ok=True)
     with open(mal, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Id", "Post", "Rum", "Grupp", "Säkring", "Kabel", "Matar", "E-nummer", "X mm", "Y mm", "Anmärkning"])
+        w.writerow(["Id", "Post", "Rum", "Grupp", "Säkring", "Kabel", "Matar", "E-nummer", "X mm", "Y mm", "Anmärkning"] + kodkopplingar.CSV_RUBRIK)
         for r in rader:
             w.writerow([r["id"], r["post"], r["rum"], r["grupp"], r["sakring"], r["kabel"], r["matar"], r["e_nr"],
-                        r["x"], r["y"], r["anm"]])
+                        r["x"], r["y"], r["anm"]] + kodkopplingar.csv_varden(r))
     return mal
 
 
@@ -14562,6 +14606,9 @@ def _materialsidor(doc, pl, PW, PH, marg, pap_namn, s):
         tx(fitz.Point(kol_x[2] - tbredd(a, "helv", 10), y[0]), a, fontsize=10, fontname="helv")
         tx(fitz.Point(kol_x[3], y[0]), r["enhet"], fontsize=10, fontname="helv")
         tx(fitz.Point(kol_x[4], y[0]), r["anm"], fontsize=8, fontname="helv", color=(0.35, 0.35, 0.35))
+        if kodkopplingar.kort(r):
+            y[0] += 9
+            tx(fitz.Point(kol_x[1], y[0]), kodkopplingar.kort(r), fontsize=7, fontname="helv", color=(0.35, 0.35, 0.35))
         y[0] += 6
         sida[0].draw_line(fitz.Point(marg, y[0]), fitz.Point(PW - marg, y[0]), width=0.3, color=(0.7, 0.7, 0.7))
     y[0] += 22
@@ -15575,6 +15622,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 dxf = exportera_dxf(pl, bak)
                 pdf = exportera_pdf(pl, bak)
                 csv_fil = exportera_material_csv(pl)
+                kodkopplingar.skriv_json(sys.modules[__name__], pl, PDF_FIL.with_name(PDF_FIL.stem + "_metadata.json"))
                 kabel_csv = exportera_kabellista_csv(pl)
                 exportera_kabellista_pdf(pl)
                 objekt_csv = exportera_objektlista_csv(pl)
@@ -15939,6 +15987,10 @@ def main():
                           "inte_kontrollerat": rumskrav.inte_provat(pl)}, ensure_ascii=False, indent=1))
         return
     if a.ljusrum:
+        if not CFG.get("ljusrum"):      # inget inställt: ritade rum med påhittade armaturer
+            import ljus_auto
+            print(ljus_auto.text(las_placering()))
+            return
         over = {"lumen": a.lumen, "takhojd_mm": a.takhojd, "flytta": {}, "mal": {}}
         for f in a.flytta or []:
             try:
@@ -16009,10 +16061,20 @@ def main():
         return
     if a.gruppkabel:
         pl = las_placering()
-        print(f"Projekt {CFG['namn']}: kabelarea per grupp (C-kurva, felbortkoppling på sträckan i plan, ZefM ej inräknad, spänningsfall ej med)")
-        for g, k in grupp_kabelkrav(pl).items():
+        _kabelmotor()
+        import kabeltabeller
+        har = any(v[0] for v in kabeltabeller.R_CU.values())
+        print(f"Projekt {CFG['namn']}: kabelarea per grupp (C-kurva, felbortkoppling på sträckan i plan, ZefM ej inräknad)")
+        if not har:
+            print("  STRÖMTÅLIGHETEN ÄR INTE KONTROLLERAD: fyll i kabeltabeller_egna.py ur din egen standard. Resistansen är räknad ur resistiviteten.")
+        krav = grupp_kabelkrav(pl, utan_tabell=True)
+        if not krav:
+            print("  Inga grupper med säkring och känd längd (sätt säkring och rita centralen).")
+        for g, k in krav.items():
             kab = str(pl.get("grupper", {}).get(g, {}).get("kabel") or "").strip()
-            print(f"  {g:<4} {k['i_n']:g} A  {k['fas'] or '-'}-fas  {k['langd_m']:>6.1f} m  kräver {k['area'] or 'ingen klarar'} mm² (gräns {k['grans_m']} m, marginal {k['marginal_pct']} %)  angiven: {kabel_k3(kab) or '-'}")
+            du = f"{spanningsfall_pct(k['area'], k['i_n'], k['langd_m'], k['fas']):.1f} %".replace(".", ",") if k["area"] else "-"
+            vad = "kräver" if har else "utlösningen kräver minst"
+            print(f"  {g:<4} {k['i_n']:g} A  {str(k['fas']) + '-fas' if k['fas'] else 'fas ej angiven'}  {k['langd_m']:>6.1f} m  {vad} {k['area'] or 'ingen klarar'} mm² (gräns {k['grans_m']} m, marginal {k['marginal_pct']} %)  spänningsfall vid full säkringsström {du}  angiven: {kabel_k3(kab) or '-'}")
         if a.skriv:
             andrade = grupp_kabel_skriv(pl)
             spara_placering(pl)
@@ -16036,6 +16098,7 @@ def main():
         if a.sb11:
             pl.setdefault("meta", {})["export_sb11"] = True
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))
+        print("Metadata:", kodkopplingar.skriv_json(sys.modules[__name__], pl, PDF_FIL.with_name(PDF_FIL.stem + "_metadata.json")))
         for v in varningar(pl):
             print("VARNING:", v)
         if nyare_underlagsfiler():

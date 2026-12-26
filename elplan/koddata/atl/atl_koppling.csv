@@ -1,0 +1,60 @@
+﻿symbol;variant;delmoment;atl_kod;antal;status
+armpanel;;armatur uppsatt;11.002.112;1;förslag
+armpanel_ip65;;armatur uppsatt;11.002.110;1;förslag
+armpanel_pir;;armatur uppsatt;11.002.112;1;förslag
+armatur;;armatur uppsatt;11.002.110;1;förslag
+armatur_pir;;armatur uppsatt;11.002.110;1;förslag
+armatur_kok;;armatur uppsatt;11.002.110;1;förslag
+armatur_wcd;;armatur uppsatt;11.002.110;1;förslag
+armatur_hall;;armatur uppsatt;11.002.110;1;förslag
+armatur_spegel;;armatur uppsatt;11.002.110;1;förslag
+armatur_vagg;;armatur uppsatt;11.002.110;1;förslag
+armatur_vagg_dorr;;armatur uppsatt;11.002.110;1;förslag
+armatur_bank;;armatur uppsatt;11.002.110;1;förslag
+armatur_bank;;tillägg under överskåp;11.007.120;1;förslag
+nodbel;;armatur uppsatt;11.002.110;1;förslag
+nodbel_vagg;;armatur uppsatt;11.002.110;1;förslag
+skylt;;armatur uppsatt;11.002.110;1;förslag
+armlin;;armatur uppsatt;11.002.110;1;förslag
+armlin;;tillägg armaturmått;11.007.100;1;förslag
+armlin_elrum;;armatur uppsatt;11.002.110;1;förslag
+armlin_elrum;;tillägg armaturmått;11.007.100;1;förslag
+armlin_nod;;armatur uppsatt;11.002.110;1;förslag
+armlin_nod;;tillägg armaturmått;11.007.100;1;förslag
+uttag1;infälld;apparat uppsatt och ansluten;8.502.100;1;förslag
+uttag1;utanpåliggande;apparat uppsatt och ansluten;8.502.101;1;förslag
+uttag_dubbel;infälld;apparat uppsatt och ansluten;8.502.110;1;förslag
+uttag_dubbel;utanpåliggande;apparat uppsatt och ansluten;8.502.111;1;förslag
+uttag_tak;infälld;apparat uppsatt och ansluten;8.502.110;1;förslag
+uttag_tak;utanpåliggande;apparat uppsatt och ansluten;8.502.111;1;förslag
+uttag_horn;;apparat uppsatt och ansluten;8.502.121;1;förslag
+uttag_perilex;infälld;apparat uppsatt och ansluten;8.502.110;1;förslag
+uttag_perilex;utanpåliggande;apparat uppsatt och ansluten;8.502.111;1;förslag
+uttag3;;uttagsdon uppsatt och anslutet;8.535.100;1;förslag
+brytare;infälld;apparat uppsatt och ansluten;8.502.100;1;förslag
+brytare;utanpåliggande;apparat uppsatt och ansluten;8.502.101;1;förslag
+vaxelbrytare;infälld;apparat uppsatt och ansluten;8.502.100;1;förslag
+vaxelbrytare;utanpåliggande;apparat uppsatt och ansluten;8.502.101;1;förslag
+trappbrytare;infälld;apparat uppsatt och ansluten;8.502.110;1;förslag
+trappbrytare;utanpåliggande;apparat uppsatt och ansluten;8.502.111;1;förslag
+tryckknapp;infälld;apparat uppsatt och ansluten;8.502.100;1;förslag
+tryckknapp;utanpåliggande;apparat uppsatt och ansluten;8.502.101;1;förslag
+tryckknapp4;infälld;apparat uppsatt och ansluten;8.502.120;1;förslag
+tryckknapp4;utanpåliggande;apparat uppsatt och ansluten;8.502.121;1;förslag
+dimmer;infälld;apparat uppsatt och ansluten;8.502.100;1;förslag
+dimmer;utanpåliggande;apparat uppsatt och ansluten;8.502.101;1;förslag
+givare;;apparat uppsatt och ansluten;8.502.111;1;förslag
+daliaktor;;apparat uppsatt och ansluten;8.528.110;1;förslag
+sakerhetsbrytare1;;apparat uppsatt och ansluten;8.546.100;1;förslag
+sakerhetsbrytare3;;apparat uppsatt och ansluten;8.542.100;1;förslag
+dosa;;koppling i dosa;7.684.110;1;förslag
+datauttag;;uppskalning av kabelände;20.759.01;2;förslag
+datauttag;;kontaktering av jack inklusive ijackning, oskärmad;20.759.05;2;förslag
+datauttag;;underdel på dosa;20.759.09;1;förslag
+datauttag;;kompletteringsdetaljer (centrumplatta, monteringsbricka, blindpropp);20.759.10;1;förslag
+datauttag_tak;;uppskalning av kabelände;20.759.01;2;förslag
+datauttag_tak;;kontaktering av jack inklusive ijackning, oskärmad;20.759.05;2;förslag
+datauttag_tak;;underdel på dosa;20.759.09;1;förslag
+datauttag_tak;;kompletteringsdetaljer (centrumplatta, monteringsbricka, blindpropp);20.759.10;1;förslag
+wifi;;teleapparat uppsatt och ansluten;20.501.110;1;förslag
+vaxelriktare;;-;-;0;ingen rad

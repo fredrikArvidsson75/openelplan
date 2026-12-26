@@ -131,6 +131,9 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
    (utanför dörren för badrum och förråd).
 6. Kontrollera igen. Det som programmet inte kan avgöra frågar du användaren om.
 7. Exportera: `--projekt <mapp> --export`. Öppna PDF:en och titta innan du säger att den är klar.
+   Kabel: `--gruppkabel`. Har användaren sin egen SS 436 40 00: fyll `elplan/kabeltabeller_egna.py` ur deras PDF (kopia
+   av `kabeltabeller.py`, `TOMMA = False`); värdena följer inte med i git. Gissa aldrig ett tabellvärde. Ljus: `--ljusrum`
+   (påhittade armaturer, säg det när du redovisar talen). Varje export skriver `_metadata.json` (schema elplan-metadata/1).
    `--export` skriver PDF och DXF. Materiallistan får du med `--material`. Vill beställaren ha lager enligt SB 11: lägg till
    `--sb11` och säg att lagerlistan ska stämmas av mot deras krav (tabellen: `elplan/sb11_lager.json`).
 

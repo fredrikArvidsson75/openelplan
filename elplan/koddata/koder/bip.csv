@@ -1,0 +1,618 @@
+﻿id;kod;rubrik;ar_lov;huvudgrupp
+El/Belysning/EA1xx-i;EA1xx-i;Armatur, lysrör;ja;El
+El/Belysning/EA2xx-i;EA2xx-i;Armatur, LED;ja;El
+El/Belysning/EA3xx-i;EA3xx-i;Armatur, halogen;ja;El
+El/Belysning/EA4xx-i;EA4xx-i;Armatur, glödljus;ja;El
+El/Belysning/EA5xx-i;EA5xx-i;Armatur, urladdningslampa;ja;El
+El/Belysning/EA6xx-i;EA6xx-i;Nödbelysning;ja;El
+El/Belysning/EA7xx-i;EA7xx-i;Utrymningsskylt med belysning;ja;El
+El/Elmaskiner/GA3xx;GA3xx;Likströmsgenerator;ja;El
+El/Elmaskiner/GA4xx;GA4xx;Synkrongenerator;ja;El
+El/Elmaskiner/GA5xx;GA5xx;Asynkrongenerator;ja;El
+El/Elmaskiner/MA1xx;MA1xx;Asynkronmotor;ja;El
+El/Elmaskiner/MA2xx;MA2xx;Synkronmotor;ja;El
+El/Elmaskiner/MA3xx;MA3xx;Likströmsmotor;ja;El
+El/Kraftförsörjning/CC1xx;CC1xx;Laddningsbart batteri;ja;El
+El/Kraftförsörjning/GA1xx;GA1xx;Strömförsörjningsaggregat;ja;El
+El/Kraftförsörjning/GB1xx;GB1xx;Ej laddningsbart batteri;ja;El
+El/Kraftförsörjning/TA1xx;TA1xx;Krafttransformator;ja;El
+El/Kraftförsörjning/TA2xx;TA2xx;Frekvensomriktare;ja;El
+El/Kraftförsörjning/TA3xx;TA3xx;Isolertransformator;ja;El
+El/Kraftförsörjning/TA4xx;TA4xx;Skiljetransformator;ja;El
+El/Kraftförsörjning/GA2xx;GA2xx;Reservkraftsaggregat;ja;El
+El/Kraftförsörjning/GC1xx;GC1xx;Solcellspanel;ja;El
+El/Kraftförsörjning/TB4xx;TB4xx;Växelriktare;ja;El
+El/Kraftförsörjning/CC2xx;CC2xx;Energilager;ja;El
+El/Kraftförsörjning/TB3xx;TB3xx;Likriktare;ja;El
+El/Kraftförsörjning/TZ1xx;TZ1xx;Energihub;ja;El
+El/Kraftförsörjning/RB4xx;RB4xx;Solsträngsoptimerare;ja;El
+El/Kraftförsörjning/XD9xx;XD9xx;Distributionsbox för likströmsproduktion;ja;El
+El/Kraftförsörjning/BSC1xx;BSC1xx;Brandspjällsscentral (övervakningscentral);ja;El
+El/Kablar/WD1xx;WD1xx;Installationskabel;ja;El
+El/Kablar/WD2xx;WD2xx;Kraftkabel;ja;El
+El/Kablar/WD3xx;WD3xx;Hängspiralkabel;ja;El
+El/Kablar/WF1xx;WF1xx;Bussystemskabel;ja;El
+El/Kablar/WG1xx;WG1xx;Styrkabel;ja;El
+El/Kablar/WG2xx;WG2xx;Anslutningskabel;ja;El
+El/Kablar/WG3xx;WG3xx;Teleledning;ja;El
+El/Kablar/WG4xx;WG4xx;Koaxialkabel;ja;El
+El/Kablar/WH1xx;WH1xx;Fiberkabel;ja;El
+El/Kanalisation, förläggningsmaterial/UA1xx;UA1xx;Fundament;ja;El
+El/Kanalisation, förläggningsmaterial/UA2xx;UA2xx;Elstativ;ja;El
+El/Kanalisation, förläggningsmaterial/UB1xx;UB1xx;Elinstallationsrör (VP-rör);ja;El
+El/Kanalisation, förläggningsmaterial/UB2xx;UB2xx;Kabelstege;ja;El
+El/Kanalisation, förläggningsmaterial/UB3xx;UB3xx;Kabelstege, förstärkt;ja;El
+El/Kanalisation, förläggningsmaterial/UB4xx;UB4xx;Kabelränna, lätt;ja;El
+El/Kanalisation, förläggningsmaterial/UB5xx;UB5xx;Kabelränna, tung;ja;El
+El/Kanalisation, förläggningsmaterial/UB6xx;UB6xx;Trådstege, lätt;ja;El
+El/Kanalisation, förläggningsmaterial/UB7xx;UB7xx;Trådstege, tung;ja;El
+El/Kanalisation, förläggningsmaterial/UC1xx;UC1xx;Dosa;ja;El
+El/Kanalisation, förläggningsmaterial/UC2xx;UC2xx;Ellist;ja;El
+El/Kanalisation, förläggningsmaterial/UC3xx;UC3xx;Installationskanal;ja;El
+El/Kanalisation, förläggningsmaterial/UC4xx;UC4xx;Elkanal;ja;El
+El/Kanalisation, förläggningsmaterial/UC5xx;UC5xx;Uttagsstav;ja;El
+El/Kanalisation, förläggningsmaterial/UC6xx;UC6xx;Golvkanal;ja;El
+El/Kanalisation, förläggningsmaterial/UC7xx;UC7xx;Vårdrumspanel;ja;El
+El/Kanalisation, förläggningsmaterial/UB8xx;UB8xx;Armaturskena. (Endast hållande av armatur och av kablar. Ej strömförande.);ja;El
+El/Kanalisation, förläggningsmaterial/UC9xx-G;UC9xx-G;Golvbox;ja;El
+El/Kanalisation, förläggningsmaterial/UC9xy;UC9xy;Uttagsbox;ja;El
+El/Kanalisation, förläggningsmaterial/UH1xx;UH1xx;Elskåp;ja;El
+El/Kanalisation, förläggningsmaterial/UH2xx;UH2xx;Batteriskåp;ja;El
+El/Kanalisation, förläggningsmaterial/UA4xx;UA4xx;Upphängningar, konsoler och fästen för kabelstegar, trådstegar och kabelrännor;ja;El
+El/Kanalisation, förläggningsmaterial/UR1xx;UR1xx;Fästdon för apparater, el- och telekablar, ledare mm;ja;El
+El/Manövrering och styrning/QA1xx;QA1xx;Strömställare, installation;ja;El
+El/Manövrering och styrning/QA2xx;QA2xx;Strömställare, kraft;ja;El
+El/Manövrering och styrning/QA3xx;QA3xx;Manöverströmställare;ja;El
+El/Manövrering och styrning/QA4xx;QA4xx;Gränslägesbrytare;ja;El
+El/Manövrering och styrning/QA7xx;QA7xx;Nödstoppsdon;ja;El
+El/Reläer, skydd och mätning/TA5xx;TA5xx;Mättransformator;ja;El
+El/Reläer, skydd och mätning/BA1xx;BA1xx;Spänningsrelä;ja;El
+El/Reläer, skydd och mätning/BC1xx;BC1xx;Strömrelä;ja;El
+El/Reläer, skydd och mätning/BJ1xx;BJ1xx;Effektrelä;ja;El
+El/Reläer, skydd och mätning/FA1xx;FA1xx;Spänningsskydd;ja;El
+El/Reläer, skydd och mätning/FB1xx;FB1xx;Jordfelsskydd;ja;El
+El/Reläer, skydd och mätning/FB2xx;FB2xx;Jordfelsbrytare;ja;El
+El/Reläer, skydd och mätning/FB3xx;FB3xx;Längsdifferentialskydd;ja;El
+El/Reläer, skydd och mätning/FB4xx;FB4xx;Transformatordifferentialskydd;ja;El
+El/Reläer, skydd och mätning/FC1xx;FC1xx;Automatsäkring (dvärgbrytare);ja;El
+El/Reläer, skydd och mätning/FC2xx;FC2xx;Överströmsskydd;ja;El
+El/Reläer, skydd och mätning/FC3xx;FC3xx;Diazedsäkring;ja;El
+El/Reläer, skydd och mätning/FC4xx;FC4xx;Knivsäkring;ja;El
+El/Reläer, skydd och mätning/FC5xx;FC5xx;Finsäkring;ja;El
+El/Reläer, skydd och mätning/FN1xx;FN1xx;Termiskt skydd;ja;El
+El/Reläer, skydd och mätning/FN2xx;FN2xx;Effektmätande skydd;ja;El
+El/Reläer, skydd och mätning/FN3xx;FN3xx;Frekvensmätande skydd;ja;El
+El/Reläer, skydd och mätning/FN4xx;FN4xx;Impedansmätande skydd;ja;El
+El/Reläer, skydd och mätning/KF8xx;KF8xx;Tidrelä;ja;El
+El/Reläer, skydd och mätning/KF7xx;KF7xx;Signalrelä;ja;El
+El/Reläer, skydd och mätning/KF6xx;KF6xx;Fasbrottsrelä;ja;El
+El/Reläer, skydd och mätning/KF1xx;KF1xx;Hjälprelä;ja;El
+El/Reläer, skydd och mätning/KF4xx;KF4xx;Impulsrelä;ja;El
+El/Reläer, skydd och mätning/KF5xx;KF5xx;Jordfelsrelä;ja;El
+El/Reläer, skydd och mätning/PF1xx;PF1xx;Larmtablå;ja;El
+El/Reläer, skydd och mätning/PG1xx;PG1xx;Elmätare;ja;El
+El/Skarvar och förbindningsdon/XE1xx;XE1xx;Huvudjordskena;ja;El
+El/Skarvar och förbindningsdon/XE2xx;XE2xx;Sekundärjordskena;ja;El
+El/Skarvar och förbindningsdon/ANSL.xxq;ANSL.xxq;Elektriska förbindningar;ja;El
+El/Skarvar och förbindningsdon/XE3xx;XE3xx;Anslutningsdon i telesystem;ja;El
+El/Skarvar och förbindningsdon/XD7xx;XD7xx;Fördelningsbox;ja;El
+El/Skarvar och förbindningsdon/XE4xx;XE4xx;Referensjord;ja;El
+El/Skarvar och förbindningsdon/XE5xx;XE5xx;Anslutningsdon i spänningsutjämningssystem;ja;El
+El/Uppvärmning/EB1xx;EB1xx;Elradiator;ja;El
+El/Uppvärmning/EB2xx;EB2xx;Elkonvektor;ja;El
+El/Uppvärmning/EB3xx;EB3xx;Infravärmare;ja;El
+El/Uppvärmning/EB4xx;EB4xx;Handdukstork;ja;El
+El/Uppvärmning/EB5xx;EB5xx;Elvärmekabel;ja;El
+El/Uttag/XD5xx;XD5xx;Uttagscentral (lågspänning);ja;El
+El/Uttag/XD1xx;XD1xx;Uttag, allmän;ja;El
+El/Uttag/XD2xx;XD2xx;Uttag, kraft;ja;El
+El/Uttag/XD3xx;XD3xx;Uttag, lamputtag;ja;El
+El/Uttag/XD4xx;XD4xx;Snabbkoppling;ja;El
+El/Uttag/XDE5xx;XDE5xx;Uttagscentral Elbilsladdare;ja;El
+El/Uttag/XB5xx;XB5xx;Uttagscentral (högspänning);ja;El
+El/Uttag/XZE5xx;XZE5xx;Kombinerad elbilsladdare;ja;El
+El/Kopplingsutrustningar/WA1xx;WA1xx;Kontaktskena > 1 000 VAC;ja;El
+El/Kopplingsutrustningar/WC1xx;WC1xx;Kontaktskena ≤ 1 000 VAC;ja;El
+El/Kopplingsutrustningar/ASxx;ASxx;Apparatskåp;ja;El
+El/Kopplingsutrustningar/AB1xx;AB1xx;Utomhusställverk, högspänning;ja;El
+El/Kopplingsutrustningar/AB2xx;AB2xx;Inomhusställverk, högspänning;ja;El
+El/Kopplingsutrustningar/AB3xx;AB3xx;Lågspänningsställverk inomhus;ja;El
+El/Kopplingsutrustningar/AC1xx;AC1xx;Kabelskåp;ja;El
+El/Kopplingsutrustningar/AC2xx;AC2xx;Fördelningscentral;ja;El
+El/Kopplingsutrustningar/AC3xx;AC3xx;Normcentral;ja;El
+El/Kopplingsutrustningar/AC4xx;AC4xx;Gruppcentral annan;ja;El
+El/Kopplingsutrustningar/AC5xx;AC5xx;Nödbelysningscentral;ja;El
+El/Kopplingsutrustningar/AD3xx;AD3xx;Mätarskåp;ja;El
+El/Kopplingsutrustningar/AD4xx;AD4xx;Mätartavla;ja;El
+El/Kopplingsutrustningar/QB2xx;QB2xx;Säkerhetsbrytare, Elkopplare;ja;El
+El/Kopplingsutrustningar/QA6xx;QA6xx;Kontaktor, elkopplare;ja;El
+El/Kopplingsutrustningar/QB1xx;QB1xx;Säkerhetsbrytare;ja;El
+El/Kopplingsutrustningar/WA2xx;WA2xx;Kanalskenelement > 1000 VAC;ja;El
+El/Kopplingsutrustningar/XD8xx;XD8xx;Inmatningslåda till kanalskena;ja;El
+El/Kopplingsutrustningar/AD8xx;AD8xx;Utmatningslåda för kanalskena;ja;El
+El/Kopplingsutrustningar/WC2xx;WC2xx;Kanalskena ≤ 1000 VAC;ja;El
+El/Kopplingsutrustningar/US1xx;US1xx;Tryckavlastningskanaler från ställverk;ja;El
+El/Stolpar m m/UJ1xx;UJ1xx;Stolpar och master för vägbelysning e d;ja;El
+El/Stolpar m m/UJ2xx;UJ2xx;Belysningsmaster i sportanläggning, industrianläggning e d;ja;El
+El/Stolpar m m/UJ3xx;UJ3xx;Stolpar och master för spårområdesbelysning e d;ja;El
+El/Stolpar m m/UJ8xx;UJ8xx;Stolpar för ledningar;ja;El
+El/Stolpar m m/UJ9xx;UJ9xx;Diverse stolpar m m;ja;El
+El/Jordelektroder, jordningsledare o d/WE1xx;WE1xx;Jordspett /Jordspjut för jordning och åskskydd;ja;El
+El/Anordningar för spänningsutjämning och elektrisk separation/WE3xx;WE3xx;Spänningsutjämningsledare (Lina);ja;El
+El/Anordningar för spänningsutjämning och elektrisk separation/WE4xx;WE4xx;Ledare i åskskyddssystem;ja;El
+El/Kabelskydd i anläggning/UC8xx;UC8xx;Kabelskydd av plaströr, plastrännor o d;ja;El
+El/Förtillverkade fundament, stolpar, skyltar m m/FSTxx;FSTxx;Fundament för elstolpe;ja;El
+El/Håltagning/VOID61;VOID61;Håltagning, cirkulär (VOID);ja;El
+El/Håltagning/VOID62;VOID62;Håltagning, rektangulär (VOID);ja;El
+El/Håltagning/VOID63;VOID63;Fördjupning (Recess);ja;El
+El/Håltagning/VOID64;VOID64;Ingjutet föremål (Cast in item);ja;El
+El/Håltagning/VOID65;VOID65;Grop;ja;El
+El/Portmaskiner, Dörrmaskiner m m/ML1xx;ML1xx;Dörrstängare;ja;El
+El/Portmaskiner, Dörrmaskiner m m/ML2xx;ML2xx;Dörrautomatik till slagdörr;ja;El
+El/Portmaskiner, Dörrmaskiner m m/ML3xx;ML3xx;Dörrautomatik till skjutdörr;ja;El
+El/Portmaskiner, Dörrmaskiner m m/ML4xx;ML4xx;Dörrautomatik till pendeldörr;ja;El
+El/Portmaskiner, Dörrmaskiner m m/ML5xx;ML5xx;Dörrautomatik till roterdörr;ja;El
+El/Styrdon till port, grind, dörr e d/QA5xx;QA5xx;Aktiveringslist, Armbågskontakt;ja;El
+Tele/Adaptrar i datanät/J3T3xx;J3T3xx;Adapter fibertranceiver;ja;Tele
+Tele/Allmänt ledningsnät/B3K3xx;B3K3xx;Kopplingspanel;ja;Tele
+Tele/Allmänt ledningsnät/B3X1xx;B3X1xx;Datauttag;ja;Tele
+Tele/Allmänt ledningsnät/B3X2xx;B3X2xx;Teleuttag;ja;Tele
+Tele/Allmänt ledningsnät/B3X3xx;B3X3xx;Fiberuttag;ja;Tele
+Tele/Allmänt ledningsnät/B3X4xx;B3X4xx;Spridningsplint;ja;Tele
+Tele/Antenn, kabel-TV/F2K1xx;F2K1xx;Centralutrustning;ja;Tele
+Tele/Antenn, kabel-TV/F2P1xx;F2P1xx;Mottagare;ja;Tele
+Tele/Antenn, kabel-TV/F2T1xx;F2T1xx;Antenn;ja;Tele
+Tele/Antenn, kabel-TV/F2T2xx;F2T2xx;Förstärkare;ja;Tele
+Tele/Antenn, kabel-TV/F2X1xx;F2X1xx;Uttag;ja;Tele
+Tele/Bildöverföring, ITV/F3B1xx;F3B1xx;Kameraenhet för TV-övervakning;ja;Tele
+Tele/Bildöverföring, ITV/F3B1xy;F3B1xy;Kameraenhet i videokonferenssystem;ja;Tele
+Tele/Bildöverföring, ITV/F3C1xx;F3C1xx;Bildlagringsenhet;ja;Tele
+Tele/Bildöverföring, ITV/F3K1xx;F3K1xx;Centralenhet;ja;Tele
+Tele/Bildöverföring, ITV/F3K2xx;F3K2xx;Centralapparat;ja;Tele
+Tele/Bildöverföring, ITV/F3K3xx;F3K3xx;Videoväxel;ja;Tele
+Tele/Bildöverföring, ITV/F3P1xx;F3P1xx;Display;ja;Tele
+Tele/Bildöverföring, ITV/F3P2xx;F3P2xx;Projektor;ja;Tele
+Tele/Bildöverföring, ITV/F3S1xx;F3S1xx;Manöverpanel;ja;Tele
+Tele/Bildöverföring, ITV/F3P3xx;F3P3xx;Projektionsdukar;ja;Tele
+Tele/Bildöverföring, ITV/F3P4xx;F3P4xx;Monitor;ja;Tele
+Tele/Bildöverföring, ITV/F3P5xx;F3P5xx;Mottagare (display);ja;Tele
+Tele/Bildöverföring, ITV/F3X1xx;F3X1xx;Uttag;ja;Tele
+Tele/Bokning/C6K1xx;C6K1xx;Centralapparat;ja;Tele
+Tele/Bokning/C6S1xx;C6S1xx;Manöverenhet;ja;Tele
+Tele/Brandlarm/H1B1xx;H1B1xx;Rökdetektor;ja;Tele
+Tele/Brandlarm/H1B2xx;H1B2xx;Värmedetektor;ja;Tele
+Tele/Brandlarm/H1B3xx;H1B3xx;Flersensordetektor (Multidetektor);ja;Tele
+Tele/Brandlarm/H1B4xx;H1B4xx;Samplande detektor;ja;Tele
+Tele/Brandlarm/H1B5xx;H1B5xx;Rökdetektor med larmdon;ja;Tele
+Tele/Brandlarm/H1B6xx;H1B6xx;Gasdetektor;ja;Tele
+Tele/Brandlarm/H1B7xx;H1B7xx;Linjerökdetektor;ja;Tele
+Tele/Brandlarm/H1B8xx;H1B8xx;Gränslägesbrytare;ja;Tele
+Tele/Brandlarm/H1B9xx;H1B9xx;Detektor, övrig;ja;Tele
+Tele/Brandlarm/H1K1xx;H1K1xx;Centralapparat;ja;Tele
+Tele/Brandlarm/H1K4xx;H1K4xx;Brandlarmcentral;ja;Tele
+Tele/Brandlarm/H1K2xx;H1K2xx;Undercentral;ja;Tele
+Tele/Brandlarm/H1S3xx;H1S3xx;Brandförsvarstablåer;ja;Tele
+Tele/Brandlarm/H1P2xx;H1P2xx;Larmdon;ja;Tele
+Tele/Brandlarm/H1S1xx;H1S1xx;Larmtryckknapp;ja;Tele
+Tele/Brandlarm/H1S4xx;H1S4xx;Larmlagringstablå;ja;Tele
+Tele/Brandlarm/H1Q1xx;H1Q1xx;Adressenhet;ja;Tele
+Tele/Brandlarm/H1Q2xx;H1Q2xx;I/O-enhet (styrenhet);ja;Tele
+Tele/Brandlarm/H1X4xx;H1X4xx;Spridningsplint;ja;Tele
+Tele/Brandlarm/H1W8xx;H1W8xx;Samplingsrör;ja;Tele
+Tele/Brandlarm/H1K3xx;H1K3xx;Filter;ja;Tele
+Tele/Brandlarm/H1P5xx;H1P5xx;Akustiska larmdon;ja;Tele
+Tele/Brandlarm/H1P3xx;H1P3xx;Optiskt larmdon;ja;Tele
+Tele/Brandlarm/H9P4xx;H9P4xx;Apparater i vätskelarmsystem;ja;Tele
+Tele/Brandlarm/H1P4xx;H1P4xx;Brandinformationstablå;ja;Tele
+Tele/Gaslarm/H9P1xx;H9P1xx;Larmpanel för gas;ja;Tele
+Tele/Centrala dataresurser/J1K1xx;J1K1xx;Centralenhet/Server;ja;Tele
+Tele/Apparater i entrésignalsystem/C1S2xx;C1S2xx;Anropsapparat;ja;Tele
+Tele/Apparater i entrésignalsystem/C1S1xx;C1S1xx;Manöverapparat;ja;Tele
+Tele/Apparater i entrésignalsystem/C4S2xx;C4S2xx;Upptagetmarkering;ja;Tele
+Tele/Inbrottslarm/H2B1xx;H2B1xx;Magnetkontakt;ja;Tele
+Tele/Inbrottslarm/H2B2xx;H2B2xx;Rörelsedetektor;ja;Tele
+Tele/Inbrottslarm/H2B3xx;H2B3xx;Glaskrossdetektor, Analysatorenhet;ja;Tele
+Tele/Inbrottslarm/H2B4xx;H2B4xx;Vibrationsdetektor;ja;Tele
+Tele/Inbrottslarm/H2B5xx;H2B5xx;Låskolvskontakt och mikrobrytare;ja;Tele
+Tele/Inbrottslarm/H2B6xx;H2B6xx;Seismisk detektor;ja;Tele
+Tele/Inbrottslarm/H2B7xx;H2B7xx;Kapacitansdetektor;ja;Tele
+Tele/Inbrottslarm/H2B8xx;H2B8xx;Ljusdetektor;ja;Tele
+Tele/Inbrottslarm/H2B9xx;H2B9xx;Detektor, övrig (t ex trampdetektor, foliedetektor, tråddetektor);ja;Tele
+Tele/Inbrottslarm/H2K1xx;H2K1xx;Centralapparat;ja;Tele
+Tele/Inbrottslarm/H2K2xx;H2K2xx;Undercentral;ja;Tele
+Tele/Inbrottslarm/H2K3xx;H2K3xx;Överföringsutrustning;ja;Tele
+Tele/Inbrottslarm/H2P2xx;H2P2xx;Akustiskt larmdon;ja;Tele
+Tele/Inbrottslarm/H2P3xx;H2P3xx;Optiskt larmdon;ja;Tele
+Tele/Inbrottslarm/H2S1xx;H2S1xx;Manöverenhet;ja;Tele
+Tele/Inbrottslarm/H2S3xx;H2S3xx;Förbikopplare;ja;Tele
+Tele/Inbrottslarm/H2Q1xx;H2Q1xx;Adressenhet;ja;Tele
+Tele/Inbrottslarm/H2Q2xx;H2Q2xx;I/O-enhet (styrenhet);ja;Tele
+Tele/Interntelefon/E3K3xx;E3K3xx;Växel, intern;ja;Tele
+Tele/Interntelefon/E3K4xx;E3K4xx;Basstation, intern;ja;Tele
+Tele/Interntelefon/E3P2xx;E3P2xx;Apparat, intern;ja;Tele
+Tele/Interntelefon/E3K1xx;E3K1xx;Centralapparat;ja;Tele
+Tele/Interntelefon/E3P3xx;E3P3xx;Anropsapparat;ja;Tele
+Tele/Kallelsesignal/C2K1xx;C2K1xx;Centralenhet;ja;Tele
+Tele/Kallelsesignal/C2K2xx;C2K2xx;Undercentral;ja;Tele
+Tele/Kallelsesignal/C2P1xx;C2P1xx;Display;ja;Tele
+Tele/Kallelsesignal/C2S1xx;C2S1xx;Manöverapparat;ja;Tele
+Tele/Kallelsesignal/C2S2xx;C2S2xx;Anropsapparat;ja;Tele
+Tele/Kommunikationsenheter/J2K3xx;J2K3xx;Switch;ja;Tele
+Tele/Kommunikationsenheter/J2K4xx;J2K4xx;Router;ja;Tele
+Tele/Kommunikationsenheter/J2K5xx;J2K5xx;Modem;ja;Tele
+Tele/Kösignal/C5K1xx;C5K1xx;Centralapparat;ja;Tele
+Tele/Kösignal/C5P2xx;C5P2xx;Nummertablå;ja;Tele
+Tele/Kösignal/C5S1xx;C5S1xx;Manöverapparat;ja;Tele
+Tele/Kösignal/C5S3xx;C5S3xx;Biljettautomat;ja;Tele
+Tele/Ljuddistribution/F1K1xx;F1K1xx;Centralapparat;ja;Tele
+Tele/Ljuddistribution/F1P2xx;F1P2xx;Högtalare;ja;Tele
+Tele/Ljuddistribution/F1S1xx;F1S1xx;Manöverapparat (Prator);ja;Tele
+Tele/Ljuddistribution/F1T2xx;F1T2xx;Förstärkare;ja;Tele
+Tele/Ljuddistribution/F1B1xx;F1B1xx;Mikrofon;ja;Tele
+Tele/Ljuddistribution/F1X1xx;F1X1xx;Uttag;ja;Tele
+Tele/Lokala dataresurser/J4K1xx;J4K1xx;Lokal dator/klientdator;ja;Tele
+Tele/Nödsignal/H5K1xx;H5K1xx;Centralapparat;ja;Tele
+Tele/Nödsignal/H5P2xx;H5P2xx;Larmdon;ja;Tele
+Tele/Nödsignal/H5S1xx;H5S1xx;Manöverapparat;ja;Tele
+Tele/Nödsignal/H5S2xx;H5S2xx;Anropsapparat;ja;Tele
+Tele/Passerkontroll/H4B1xx;H4B1xx;Kodläsare;ja;Tele
+Tele/Passerkontroll/H4K1xx;H4K1xx;Centralapparat;ja;Tele
+Tele/Passerkontroll/H4K2xx;H4K2xx;Undercentral;ja;Tele
+Tele/Passerkontroll/H4S1xx;H4S1xx;Manöverapparat (Manöverpanel);ja;Tele
+Tele/Passerkontroll/H4S2xx;H4S2xx;Öppnaknapp (Tryckknapp);ja;Tele
+Tele/Passerkontroll/H4Q2xx;H4Q2xx;I/O-enhet;ja;Tele
+Tele/Passerkontroll/H4P3xx;H4P3xx;Optiskt larmdon;ja;Tele
+Tele/Passerkontroll/H4X1xx;H4X1xx;Eltryckeslås;ja;Tele
+Tele/Passerkontroll/H4X4xx;H4X4xx;Dörrcentraler;ja;Tele
+Tele/Passerkontroll/H4X5xx;H4X5xx;Elslutbleck för fallås;ja;Tele
+Tele/Passerkontroll/H4X6xx;H4X6xx;Elslutbleck för regellås;ja;Tele
+Tele/Passerkontroll/H4B5xx;H4B5xx;Mikrobrytare;ja;Tele
+Tele/Personsökning/C3P2xx;C3P2xx;Mottagare;ja;Tele
+Tele/Personsökning/C3S1xx;C3S1xx;Manöverapparat;ja;Tele
+Tele/Personsökning/C3S3xx;C3S3xx;Kodgivare;ja;Tele
+Tele/Personsökning/C3T1xx;C3T1xx;Antenn;ja;Tele
+Tele/Personsökning/C3T3xx;C3T3xx;Sändare;ja;Tele
+Tele/Porttelefon/E2B1xx;E2B1xx;Porttelefon;ja;Tele
+Tele/Porttelefon/E2K1xx;E2K1xx;Centralapparat;ja;Tele
+Tele/Porttelefon/E2S1xx;E2S1xx;Manöverapparat;ja;Tele
+Tele/Telefon/E1K3xx;E1K3xx;Växel, allmän;ja;Tele
+Tele/Telefon/E1K4xx;E1K4xx;Basstation, allmän;ja;Tele
+Tele/Telefon/E1P2xx;E1P2xx;Apparat, allmän;ja;Tele
+Tele/Tidgivning/G1K1xx;G1K1xx;Centralapparat/Huvudur;ja;Tele
+Tele/Tidgivning/G1K2xx;G1K2xx;Undercentral;ja;Tele
+Tele/Tidgivning/G1P2xx;G1P2xx;Sekundärur;ja;Tele
+Tele/Utrymningslarm/H6P2xx;H6P2xx;Larmdon;ja;Tele
+Tele/Utrymningslarm/H6K1xx;H6K1xx;Centralapparater;ja;Tele
+Tele/Utrymningslarm/H6K2xx;H6K2xx;Manöverpanel(utrymningsmikrofon);ja;Tele
+Tele/Utrymningslarm/H6S1xx;H6S1xx;Larmknappar;ja;Tele
+Tele/Utrymningslarm/H6P3xx;H6P3xx;Akustiska Larmdon;ja;Tele
+Tele/Utrymningslarm/H6P4xx;H6P4xx;Optiska Larmdon;ja;Tele
+Tele/Utrymningslarm/H6P5xx;H6P5xx;Högtalare;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6K1xx;F6K1xx;Centralapparat;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6T1xx;F6T1xx;Antenn;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6T3xx;F6T3xx;Repeater;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6P2xx;F6P2xx;Apparater, allmän;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6K6xx;F6K6xx;Fördelare;ja;Tele
+Tele/Apparater i mobiltelefonsystem/F6K7xx;F6K7xx;Avtappare;ja;Tele
+Tele/Hisstelefon/E4K1xx;E4K1xx;Centralapparat;ja;Tele
+Tele/Hisstelefon/E4P2xx;E4P2xx;Apparat;ja;Tele
+Tele/Mätare/D2S3xx;D2S3xx;Elektrisk våg;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9Q1xx;H9Q1xx;Adressenhet;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9P2xx;H9P2xx;Akustiskt larmdon;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9K1xx;H9K1xx;Centralapparat;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B9xx;H9B9xx;Detektor, övrig (t ex trampdetektor, foliedetektor, tråddetektor);ja;Tele
+Tele/Integrerade Säkerhetssystem/H9S3xx;H9S3xx;Förbikopplare;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B3xx;H9B3xx;Glaskrossdetektor, Analysatorenhet;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9Q2xx;H9Q2xx;I/O-enhet (styrenhet);ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B7xx;H9B7xx;Kapacitansdetektor;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B8xx;H9B8xx;Ljusdetektor;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B5xx;H9B5xx;Låskolvskontakt och mikrobrytare;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B1xx;H9B1xx;Magnetkontakt;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9S1xx;H9S1xx;Manöverenhet;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9P3xx;H9P3xx;Optiskt larmdon;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B2xx;H9B2xx;Rörelsedetektor;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B6xx;H9B6xx;Seismisk detektor;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9K2xx;H9K2xx;Undercentral;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9B4xx;H9B4xx;Vibrationsdetektor;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9K3xx;H9K3xx;Överföringsutrustning;ja;Tele
+Tele/Integrerade Säkerhetssystem/H9K8xx;H9K8xx;Larmbox;ja;Tele
+Tele/Radiokommunikation/F5T1xx;F5T1xx;Antenn;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/D0K4xx;D0K4xx;Gränssnittsenhet, Router;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/D0K6xx;D0K6xx;Gränssnittsenhet, Gateway;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/D1K3xx;D1K3xx;Digitalingång, KNX-system;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/GA6xx;GA6xx;Strömförsörjningsaggregat;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/D1P1xx;D1P1xx;Displayer med signal- och manövertablåer;ja;Tele
+Tele/Systemkomponenter, program m m i bussystem/D0K7xx;D0K7xx;Spjällmodul för att hantera spjällmotorer;ja;Tele
+Tele/Givare, vakter m m i elsystem/D2B9xx;D2B9xx;Närvarodetektor, KNX-system;ja;Tele
+Tele/Branddörrkontroll/H7S2xx;H7S2xx;Branddörrstängningsknapp;ja;Tele
+Tele/Branddörrkontroll/H7S5xx;H7S5xx;Manöverpanel röklucka;ja;Tele
+Tele/Branddörrkontroll/H7B1xx;H7B1xx;Magnetkontakt för branddörr;ja;Tele
+Tele/Överfallslarm/H3S1xx;H3S1xx;Manöverenhet, larmknapp;ja;Tele
+Tele/Kanalisation, förläggningsmaterial/UA3xx;UA3xx;Telestativ;ja;Tele
+Tele/Kanalisation, förläggningsmaterial/UH3xx;UH3xx;Teleskåp;ja;Tele
+Tele/Överordnat manöver- och presentationssystem/D3K1xx;D3K1xx;Centralapparater;ja;Tele
+Tele/Överordnat manöver- och presentationssystem/D3A1xx;D3A1xx;Manöverpaneler (pekskärm);ja;Tele
+Styr/Givare för nivå/GL0xx;GL0xx;Börvärdesomställare för nivå;ja;Styr
+Styr/Givare för nivå/GL1xx;GL1xx;Reglerande, nivå;ja;Styr
+Styr/Givare för nivå/GL2xx;GL2xx;Begränsande, nivå;ja;Styr
+Styr/Givare för nivå/GL3xx;GL3xx;Styrande, nivå;ja;Styr
+Styr/Givare för nivå/GL4xx;GL4xx;Mätande, nivå;ja;Styr
+Styr/Givare för nivå/GL6xx;GL6xx;Vakt Larmande-stegvis, nivå;ja;Styr
+Styr/Givare för nivå/GL7xx;GL7xx;Vakt Larmande/Styrande, nivå;ja;Styr
+Styr/Givare för nivå/GL8xx;GL8xx;Vakt, nivå;ja;Styr
+Styr/Givare för nivå/GL9xx;GL9xx;Reglerande nivå med Börvärdesomställare+Forceringsknapp;ja;Styr
+Styr/Givare för tryck/GP0xx;GP0xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Börvärdesomställare;ja;Styr
+Styr/Givare för tryck/GP1xx;GP1xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Reglerande;ja;Styr
+Styr/Givare för tryck/GP1xy;GP1xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, reglerande funktion;ja;Styr
+Styr/Givare för tryck/GP2xx;GP2xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Begränsande;ja;Styr
+Styr/Givare för tryck/GP3xx;GP3xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Styrande;ja;Styr
+Styr/Givare för tryck/GP4xx;GP4xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Mätande;ja;Styr
+Styr/Givare för tryck/GP5xx;GP5xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Styrande stegvis;ja;Styr
+Styr/Givare för tryck/GP6xx;GP6xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för tryck/GP7xx;GP7xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för tryck/GP8xx;GP8xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Vakt;ja;Styr
+Styr/Givare för tryck/GP9xx;GP9xx;Kanalmonterade Tryckgivare, kontinuerliga elektriska, Reglerande med Börvärdesomställare+Forceringsknapp;ja;Styr
+Styr/Givare för tryck/GP2xy;GP2xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Begränsande;ja;Styr
+Styr/Givare för tryck/GP3xy;GP3xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Styrande;ja;Styr
+Styr/Givare för tryck/GP4xy;GP4xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Mätande;ja;Styr
+Styr/Givare för tryck/GP5xy;GP5xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Styrande stegvis;ja;Styr
+Styr/Givare för tryck/GP6xy;GP6xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för tryck/GP7xy;GP7xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för tryck/GP8xy;GP8xy;Rörmonterade Tryckgivare, kontinuerliga elektriska, Vakt;ja;Styr
+Styr/Apparatlådor, kopplingsboxar m m/ALxx;ALxx;Apparatlåda;ja;Styr
+Styr/Apparatlådor, kopplingsboxar m m/KLAxx;KLAxx;Kopplingslåda;ja;Styr
+Styr/Dataterminalutrustningar/Axx;Axx;Pekskärm;ja;Styr
+Styr/Dataterminalutrustningar/Pxx;Pxx;Bildskärm;ja;Styr
+Styr/Dataterminalutrustningar/Sxx;Sxx;Manöverpanel, Pekdon, Tangentbord;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN0xx;GN0xx;Närvarodetektor. Med börvärdesomställare;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN0xx;GRN0xx;Närvarogivare/detektor med ljusmätning. Med börvärdesomställare;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN1xx;GN1xx;Närvarodetektor. Reglerande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN2xx;GN2xx;Närvarodetektor. Begränsande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN3xx;GN3xx;Närvarodetektor. Styrande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN4xx;GN4xx;Närvarodetektor. Mätande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN5xx;GN5xx;Närvarodetektor. Styrande-stegvis;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN6xx;GN6xx;Närvarodetektor. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN7xx;GN7xx;Närvarodetektor. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN8xx;GN8xx;Närvarodetektor. Vakt;ja;Styr
+Styr/Givare, vakter m m i elsystem/GN9xx;GN9xx;Närvarodetektor. Gränsläge;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN1xx;GRN1xx;Närvarogivare/detektor med ljusmätning. Reglerande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN2xx;GRN2xx;Närvarogivare/detektor med ljusmätning. Begränsande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN3xx;GRN3xx;Närvarogivare/detektor med ljusmätning. Styrande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN4xx;GRN4xx;Närvarogivare/detektor med ljusmätning. Mätande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN5xx;GRN5xx;Närvarogivare/detektor med ljusmätning. Styrande-stegvis;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN6xx;GRN6xx;Närvarogivare/detektor med ljusmätning. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN7xx;GRN7xx;Närvarogivare/detektor med ljusmätning. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN8xx;GRN8xx;Närvarogivare/detektor med ljusmätning. Vakt;ja;Styr
+Styr/Givare, vakter m m i elsystem/GRN9xx;GRN9xx;Närvarogivare/detektor med ljusmätning. Gränsläge;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/SEIMxx;SEIMxx;Manöverapparat, styr;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/TL1xx;TL1xx;Tryckknappslåda. 1 Till Funktion;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/TL2xx;TL2xx;Tryckknappslåda. 2 Till/Från Funktion;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/TL3xx;TL3xx;Tryckknappslåda. 3 Nödstopp;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/TL4xx;TL4xx;Tryckknappslåda. 4 Multifunktion. Rumstyrning;ja;Styr
+Styr/Apparater i händelseaktiverade signalsystem/TL5xx;TL5xx;Tryckknappslåda. 5 Enl. Spec;ja;Styr
+Styr/Apparater i ljud- eller bildöverföringssystem/HDxx;HDxx;Hjälpdon/Förstärkare;ja;Styr
+Styr/Adaptrar i datanät/CV1xx;CV1xx;Konverter. 1 M-Bus;ja;Styr
+Styr/Adaptrar i datanät/CV2xx;CV2xx;Konverter. 2 Profibus;ja;Styr
+Styr/Adaptrar i datanät/CV3xx;CV3xx;Konverter. 3 Modbus;ja;Styr
+Styr/Adaptrar i datanät/CV4xx;CV4xx;Konverter. 4 KNX;ja;Styr
+Styr/Adaptrar i datanät/CV5xx;CV5xx;Konverter. 5 BACnet/IP;ja;Styr
+Styr/Adaptrar i datanät/CV0xx;CV0xx;Konverter. Protokoll ej fastställt;ja;Styr
+Styr/Givare/G0;G0;Givare. 0 Börvärdesomställare;ja;Styr
+Styr/Givare/G1;G1;Givare. 1 Reglerande. (Gäller även rumsregulator för TRA-lösning);ja;Styr
+Styr/Givare/G2;G2;Givare. 2 Begränsande;ja;Styr
+Styr/Givare/G3;G3;Givare. 3 Styrande;ja;Styr
+Styr/Givare/G4;G4;Givare. 4 Mätande;ja;Styr
+Styr/Givare/G5;G5;Givare. 5 Styrande-stegvis;ja;Styr
+Styr/Givare/G6;G6;Givare. 6 Vakt Larmande-stegvis;ja;Styr
+Styr/Givare/G7;G7;Givare. 7 Vakt Larmande/Styrande;ja;Styr
+Styr/Givare/G8;G8;Givare. 8 Vakt;ja;Styr
+Styr/Givare/G9;G9;Givare. 9 Gränsläge;ja;Styr
+Styr/Givare med sammansatt funktion/GZ0xx;GZ0xx;Givare för två eller flera funktioner. Med börvärdesomställare;ja;Styr
+Styr/Givare med sammansatt funktion/GTO0xx;GTO0xx;Givare+BV+TK+HastOmk. Med börvärdesomställare;ja;Styr
+Styr/Givare med sammansatt funktion/GZ1xx;GZ1xx;Givare för två eller flera funktioner. Reglerande;ja;Styr
+Styr/Givare med sammansatt funktion/GZ2xx;GZ2xx;Givare för två eller flera funktioner. Begränsande;ja;Styr
+Styr/Givare med sammansatt funktion/GZ3xx;GZ3xx;Givare för två eller flera funktioner. Styrande;ja;Styr
+Styr/Givare med sammansatt funktion/GZ4xx;GZ4xx;Givare för två eller flera funktioner. Mätande;ja;Styr
+Styr/Givare med sammansatt funktion/GZ5xx;GZ5xx;Givare för två eller flera funktioner.Styrande-stegvis;ja;Styr
+Styr/Givare med sammansatt funktion/GZ6xx;GZ6xx;Givare för två eller flera funktioner.Vakt Larmande-stegvis;ja;Styr
+Styr/Givare med sammansatt funktion/GZ7xx;GZ7xx;Givare för två eller flera funktioner. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare med sammansatt funktion/GZ8xx;GZ8xx;Givare för två eller flera funktioner.Vakt;ja;Styr
+Styr/Givare med sammansatt funktion/GZ9xx;GZ9xx;Givare för två eller flera funktioner. Gränsläge;ja;Styr
+Styr/Givare med sammansatt funktion/GTO1xx;GTO1xx;Givare+BV+TK+HastOmk. Reglerande;ja;Styr
+Styr/Givare med sammansatt funktion/GTO2xx;GTO2xx;Givare+BV+TK+HastOmk. Begränsande;ja;Styr
+Styr/Givare med sammansatt funktion/GTO3xx;GTO3xx;Givare+BV+TK+HastOmk. Styrande;ja;Styr
+Styr/Givare med sammansatt funktion/GTO4xx;GTO4xx;Givare+BV+TK+HastOmk. Mätande;ja;Styr
+Styr/Givare med sammansatt funktion/GTO5xx;GTO5xx;Givare+BV+TK+HastOmk. Styrande-stegvis;ja;Styr
+Styr/Givare med sammansatt funktion/GTO6xx;GTO6xx;Givare+BV+TK+HastOmk. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare med sammansatt funktion/GTO7xx;GTO7xx;Givare+BV+TK+HastOmk. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare med sammansatt funktion/GTO8xx;GTO8xx;Givare+BV+TK+HastOmk. Vakt;ja;Styr
+Styr/Givare med sammansatt funktion/GTO9xx;GTO9xx;Givare+BV+TK+HastOmk. Gränsläge;ja;Styr
+Styr/Givare för temperatur/GT0xx;GT0xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska, Med börvärdesomställare;ja;Styr
+Styr/Givare för temperatur/GT0xy;GT0xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Med börvärdesomställare;ja;Styr
+Styr/Givare för temperatur/GT1xx;GT1xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för temperatur/GT1xy;GT1xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för temperatur/GT1yy;GT1yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska.Reglerande.;ja;Styr
+Styr/Givare för temperatur/GT2xx;GT2xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för temperatur/GT2xy;GT2xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska, begränsande;ja;Styr
+Styr/Givare för temperatur/GT2yy;GT2yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska, begränsande funktion;ja;Styr
+Styr/Givare för temperatur/GT3xx;GT3xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska, Styrande;ja;Styr
+Styr/Givare för temperatur/GT3xy;GT3xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska, Styrande;ja;Styr
+Styr/Givare för temperatur/GT3yy;GT3yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska, Styrande;ja;Styr
+Styr/Givare för temperatur/GT3yx;GT3yx;Utomhusmonterade, kontinuerliga elektriska, styrande funktion;ja;Styr
+Styr/Givare för temperatur/GT4xx;GT4xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för temperatur/GT4xy;GT4xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för temperatur/GT4yy;GT4yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för temperatur/GT5xx;GT5xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska, Styrande-stegvis;ja;Styr
+Styr/Givare för temperatur/GT5xy;GT5xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Stegvis styrande funktion;ja;Styr
+Styr/Givare för temperatur/GT5yy;GT5yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska. Stegvis styrande funktion;ja;Styr
+Styr/Givare för temperatur/GT6xx;GT6xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för temperatur/GT6xy;GT6xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för temperatur/GT7xx;GT7xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för temperatur/GT7xy;GT7xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för temperatur/GT8xx;GT8xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska. Frysvakt;ja;Styr
+Styr/Givare för temperatur/GT8xy;GT8xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Frysvakt;ja;Styr
+Styr/Givare för temperatur/GT8yy;GT8yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska. Frysvakt;ja;Styr
+Styr/Givare för temperatur/GT9xx;GT9xx;Kanalmonterade Temperaturgivare, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för temperatur/GT9xy;GT9xy;Rumsmonterade Temperaturgivare, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för temperatur/GT6yy;GT6yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för temperatur/GT7yy;GT7yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska, Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för temperatur/GT9yy;GT9yy;Rörmonterade Temperaturgivare, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för fukt/GM1xx;GM1xx;Kanalmonterade fuktgivare, kontinuerliga elektriska, reglerande funktion;ja;Styr
+Styr/Givare för fukt/GM2xx;GM2xx;Kanalmonterade fuktgivare, , kontinuerliga elektriska, begränsad funktion;ja;Styr
+Styr/Givare för fukt/GM3xx;GM3xx;Kanalmonterade fuktgivare, , kontinuerliga elektriska, styrande funktion;ja;Styr
+Styr/Givare för fukt/GM4xx;GM4xx;Rumsmonterade fuktgivare, stegvis elektriska, mätande funktion;ja;Styr
+Styr/Givare för fukt/GM5xx;GM5xx;Kanalmonterade Fuktgivare, stegvis elektriska, Styrande-stegvis;ja;Styr
+Styr/Givare för fukt/GM6xx;GM6xx;Rumsmonterade Fuktgivare, stegvis elektriska, fuktvakt, larmande funktion;ja;Styr
+Styr/Givare för fukt/GM7xx;GM7xx;Rumsmonterade Fuktgivare, kontinuerliga elektriska, fuktvakt, Larmande/Styrande;ja;Styr
+Styr/Givare för fukt/GM8xx;GM8xx;Rumsmonterade Fuktgivare, stegvis elektriska, vakt;ja;Styr
+Styr/Givare för fukt/GM9xx;GM9xx;Rumsmonterade Fuktgivare, stegvis elektriska. Gränsläge;ja;Styr
+Styr/Givare för fukt/GM1xy;GM1xy;Rumsmonterade fuktgivare, kontinuerliga elektriska, reglerande funktion;ja;Styr
+Styr/Givare för fukt/GM2xy;GM2xy;Rumsmonterade fuktgivare, kontinuerliga elektriska, begränsad funktion;ja;Styr
+Styr/Givare för fukt/GM3xy;GM3xy;Rumsmonterade fuktgivare, kontinuerliga elektriska, styrande funktion;ja;Styr
+Styr/Givare för fukt/GM4xy;GM4xy;Kanalmonterade fuktgivare, stegvis elektriska, mätande funktion;ja;Styr
+Styr/Givare för fukt/GM5xy;GM5xy;Rumsmonterade Fuktgivare, stegvis elektriska, Styrande-stegvis;ja;Styr
+Styr/Givare för fukt/GM6xy;GM6xy;Kanalmonterade Fuktgivare, stegvis elektriska, fuktvakt, larmande funktion;ja;Styr
+Styr/Givare för fukt/GM7xy;GM7xy;Kanalmonterade Fuktgivare, kontinuerliga elektriska, fuktvakt, Larmande/Styrande;ja;Styr
+Styr/Givare för fukt/GM8xy;GM8xy;Kanalmonterade Fuktgivare, stegvis elektriska, vakt;ja;Styr
+Styr/Givare för fukt/GM9xy;GM9xy;Kanalmonterade Fuktgivare, stegvis elektriska. Gränsläge;ja;Styr
+Styr/Givare för flöde/FLO0xx;FLO0xx;Flödesvakt;ja;Styr
+Styr/Givare för flöde/GF0xx;GF0xx;Givare, Flöde. Med börvärdesomställare;ja;Styr
+Styr/Givare för flöde/GF1xx;GF1xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för flöde/GF2xx;GF2xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för flöde/GF3xx;GF3xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för flöde/GF4xx;GF4xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för flöde/GF5xx;GF5xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för flöde/GF6xx;GF6xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för flöde/GF7xx;GF7xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för flöde/GF8xx;GF8xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för flöde/GF9xx;GF9xx;Kanalmonterade Flödesgivare , kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för flöde/GF1xy;GF1xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för flöde/GF2xy;GF2xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för flöde/GF3xy;GF3xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för flöde/GF4xy;GF4xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för flöde/GF5xy;GF5xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för flöde/GF6xy;GF6xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för flöde/GF7xy;GF7xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för flöde/GF8xy;GF8xy;Rörmonterade Flödesgivare , kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för flöde/GF9xy;GF9xy;Rörmonterade Flödesgivare , kontinuerliga elektriska.Gränsläge;ja;Styr
+Styr/Givare för hastighet/GS0xx;GS0xx;Kanalmonterade, Givare, Hastighet, kontinuerliga elektriska. Med börvärdesomställare;ja;Styr
+Styr/Givare för hastighet/GS1xx;GS1xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för hastighet/GS2xx;GS2xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för hastighet/GS3xx;GS3xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för hastighet/GS4xx;GS4xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för hastighet/GS5xx;GS5xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för hastighet/GS6xx;GS6xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för hastighet/GS7xx;GS7xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för hastighet/GS8xx;GS8xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för hastighet/GS9xx;GS9xx;Kanalmonterade Givare, Hastighet, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för hastighet/GS1xy;GS1xy;Rörmonterade, Givare, Hastighet, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för hastighet/GS2xy;GS2xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för hastighet/GS3xy;GS3xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för hastighet/GS4xy;GS4xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för hastighet/GS5xy;GS5xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för hastighet/GS6xy;GS6xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för hastighet/GS7xy;GS7xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för hastighet/GS8xy;GS8xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för hastighet/GS9xy;GS9xy;Rörmonterade Givare, Hastighet, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för koncentration/GQ0xx;GQ0xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Med börvärdesomställare;ja;Styr
+Styr/Givare för koncentration/GQ1xx;GQ1xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för koncentration/GQ2xx;GQ2xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för koncentration/GQ3xx;GQ3xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för koncentration/GQ4xx;GQ4xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för koncentration/GQ5xx;GQ5xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ6xx;GQ6xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ7xx;GQ7xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för koncentration/GQ8xx;GQ8xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för koncentration/GQ9xx;GQ9xx;Kanalmonterade, Givare, Koncentration, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för koncentration/GQ0xz;GQ0xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Med börvärdesomställare;ja;Styr
+Styr/Givare för koncentration/GQ1xy;GQ1xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för koncentration/GQ1xz;GQ1xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Reglerande;ja;Styr
+Styr/Givare för koncentration/GQ2xy;GQ2xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för koncentration/GQ2xz;GQ2xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Begränsande;ja;Styr
+Styr/Givare för koncentration/GQ3xy;GQ3xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för koncentration/GQ3xz;GQ3xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande;ja;Styr
+Styr/Givare för koncentration/GQ4xy;GQ4xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för koncentration/GQ4xz;GQ4xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Mätande;ja;Styr
+Styr/Givare för koncentration/GQ5xy;GQ5xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ5xz;GQ5xz;Rummonterade, Givare, Koncentration, kontinuerliga elektriska. Styrande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ6xy;GQ6xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ6xz;GQ6xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för koncentration/GQ7xy;GQ7xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för koncentration/GQ7xz;GQ7xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för koncentration/GQ8xy;GQ8xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för koncentration/GQ8xz;GQ8xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Vakt;ja;Styr
+Styr/Givare för koncentration/GQ9xy;GQ9xy;Rörmonterade, Givare, Koncentration, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för koncentration/GQ9xz;GQ9xz;Rumsmonterade, Givare, Koncentration, kontinuerliga elektriska. Gränsläge;ja;Styr
+Styr/Givare för diverse mätstorheter/GX0xx;GX0xx;Givare övrigt. Med börvärdesomställare;ja;Styr
+Styr/Givare för diverse mätstorheter/GX1xx;GX1xx;Givare övrigt. Reglerande;ja;Styr
+Styr/Givare för diverse mätstorheter/GX2xx;GX2xx;Givare övrigt. Begränsande;ja;Styr
+Styr/Givare för diverse mätstorheter/GX3xx;GX3xx;Givare övrigt. Styrande;ja;Styr
+Styr/Givare för diverse mätstorheter/GX4xx;GX4xx;Givare övrigt. Mätande;ja;Styr
+Styr/Givare för diverse mätstorheter/GX5xx;GX5xx;Givare övrigt. Styrande-stegvis;ja;Styr
+Styr/Givare för diverse mätstorheter/GX6xx;GX6xx;Givare övrigt. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för diverse mätstorheter/GX7xx;GX7xx;Givare övrigt. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för diverse mätstorheter/GX8xx;GX8xx;Givare övrigt. Vakt;ja;Styr
+Styr/Givare för diverse mätstorheter/GX9xx;GX9xx;Givare övrigt. Gränsläge;ja;Styr
+Styr/Styrfunktionsenheter/K1xx;K1xx;Styrfunktionsenhet. 1 M-Bus;ja;Styr
+Styr/Styrfunktionsenheter/K2xx;K2xx;Styrfunktionsenhet. 2 Profibus;ja;Styr
+Styr/Styrfunktionsenheter/K3xx;K3xx;Styrfunktionsenhet. 3 Modbus;ja;Styr
+Styr/Styrfunktionsenheter/K4xx;K4xx;Styrfunktionsenhet. 4 KNX;ja;Styr
+Styr/Styrfunktionsenheter/K5xx;K5xx;Styrfunktionsenhet. 5 BACnet/IP;ja;Styr
+Styr/Styrfunktionsenheter/K0xx;K0xx;Styrfunktionsenhet. Protokoll ej fastställt;ja;Styr
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK1xx;RCK1xx;Reglercentral kommunicerande;ja;Styr
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK2xx;RCK2xx;Reglercentral kommunicerande med reläenhet;ja;Styr
+Styr/Styrfunktionsenheter med sammansatt funktion/RCK3xx;RCK3xx;Reglercentral kommunicerande med modulerande utgång 0-10V;ja;Styr
+Styr/Styrfunktionsenheter för temperatur/RC1xx;RC1xx;Reglercentral. 1 Temperatur, lokal;ja;Styr
+Styr/Styrfunktionsenheter för temperatur/RC2xx;RC2xx;Reglercentral. 2 Börvärdesomställare, lokal;ja;Styr
+Styr/Styrfunktionsenheter för temperatur/RC3xx;RC3xx;Reglercentral. 3 Börvärdesomställare+TK;ja;Styr
+Styr/Ställdon för spjäll/ST1xx;ST1xx;1 Ställdon, Spjäll två-läges;ja;Styr
+Styr/Ställdon för spjäll/ST2xx;ST2xx;2 Ställdon, Spjäll två-läges med fjäder mot stängt läge.;ja;Styr
+Styr/Ställdon för spjäll/ST3xx;ST3xx;3 Ställdon, Spjäll två-läges med fjäder mot öppet läge.;ja;Styr
+Styr/Ställdon för spjäll/ST4xx;ST4xx;4 Ställdon, Spjäll kontinuerlig verkan;ja;Styr
+Styr/Ställdon för spjäll/ST5xx;ST5xx;5 Ställdon, Spjäll kontinuerlig med fjäder mot stängt läge.;ja;Styr
+Styr/Ställdon för spjäll/ST6xx;ST6xx;6 Ställdon, Spjäll kontinuerlig med fjäder mot öppet läge.;ja;Styr
+Styr/Ställdon för spjäll/ST7xx;ST7xx;7 Ställdon för brandgasspjäll, 2-läges med fjäder mot stängt läge.;ja;Styr
+Styr/Ställdon för spjäll/ST8xx;ST8xx;8 Ställdon för brandgasspjäll, 2-läges med fjäder mot öppet läge.;ja;Styr
+Styr/Ställdon för ventil/STV1xx;STV1xx;1 Ställdon, Ventil två-läges med On/Off funktion;ja;Styr
+Styr/Ställdon för ventil/STV2xx;STV2xx;2 Ställdon, Ventil tvåvägs kontinuerlig;ja;Styr
+Styr/Ställdon för ventil/STV3xx;STV3xx;3 Ställdon, Ventil trevägs kontinuerlig;ja;Styr
+Styr/Ställdon för ventil/STV5xx;STV5xx;5 Ställdon, Ventil kontinuerlig med fjäder mot stängt läge;ja;Styr
+Styr/Ställdon för ventil/STV6xx;STV6xx;6 Ställdon, Ventil kontinuerlig med fjäder mot öppet läge;ja;Styr
+Styr/Ställdon för ventil/STV7xx;STV7xx;7 Ställdon, Ventil två-läges On/Off funktion med fjäder mot stängt läge;ja;Styr
+Styr/Ställdon för ventil/STV8xx;STV8xx;8 Ställdon, Ventil två-läges On/Off funktion med fjäder mot öppet läge;ja;Styr
+Styr/Styr- och logikenheter i programmerbara styrsystem/K1xx;K1xx;Kontrollenheter PLC;ja;Styr
+Styr/Styr- och logikenheter i programmerbara styrsystem/K2xx;K2xx;Kontrollenheter, DatorUnderCentral / Digital Direct Controller, DUC/DDC;ja;Styr
+Styr/Styr- och logikenheter i programmerbara styrsystem/K9xx;K9xx;Kontrollenheter, övriga;ja;Styr
+Styr/Styr- och logikenheter i programmerbara styrsystem/KEN1xx;KEN1xx;Kommunikationsenheter i kontrollenheter;ja;Styr
+Styr/Mätare/MQxx;MQxx;Energimätare;ja;Styr
+Styr/Mätare med sammansatt funktion/VMM8xx;VMM8xx;Värmemängdsmätare (energimätare), STYR;ja;Styr
+Styr/Mätare med sammansatt funktion/MF1xx;MF1xx;Flödesmätare;ja;Styr
+Styr/Mätare med sammansatt funktion/MKQ8xx;MKQ8xx;Mätare för koncentration, rörmonterade;ja;Styr
+Styr/Reläer och reläskydd/REL3xx;REL3xx;Hjälprelä för styrning;ja;Styr
+Styr/Givare för strålning/GR0xx;GR0xx;Ljusgivare, Givare för strålning. Med börvärdesomställare;ja;Styr
+Styr/Givare för strålning/GR1xx;GR1xx;Ljusgivare, Givare för strålning. Reglerande;ja;Styr
+Styr/Givare för strålning/GR2xx;GR2xx;Ljusgivare, Givare för strålning. Begränsande;ja;Styr
+Styr/Givare för strålning/GR3xx;GR3xx;Ljusgivare, Givare för strålning. Styrande;ja;Styr
+Styr/Givare för strålning/GR4xx;GR4xx;Ljusgivare, Givare för strålning. Mätande;ja;Styr
+Styr/Givare för strålning/GR5xx;GR5xx;Ljusgivare, Givare för strålning. Styrande-stegvis;ja;Styr
+Styr/Givare för strålning/GR6xx;GR6xx;Ljusgivare, Givare för strålning. Vakt Larmande-stegvis;ja;Styr
+Styr/Givare för strålning/GR7xx;GR7xx;Ljusgivare, Givare för strålning. Vakt Larmande/Styrande;ja;Styr
+Styr/Givare för strålning/GR8xx;GR8xx;Vakt Larmande/Styrande. Vakt;ja;Styr
+Styr/Givare för strålning/GR9xx;GR9xx;Ljusgivare, Givare för strålning. Gränsläge;ja;Styr
+Styr/Skarvar och förbindningsdon/ANSL.xxs;ANSL.xxs;Elektriska förbindningar;ja;Styr
+Styr/Belysningsmateriel/SI6xx;SI6xx;Indikeringstablå med Signallampa. Larmande;ja;Styr
+Styr/Belysningsmateriel/SI9xx;SI9xx;Indikeringstablå med Signallampa. Kombinerad;ja;Styr
+Styr/Belysningsmateriel/TA6xx;TA6xx;Elektroniska drivdon;ja;Styr
+Styr/Kanalisation/UG1xx;UG1xx;Elinstallationsrör för styr (VP-rör);ja;Styr
+Styr/Manövrering och styrning/QA8xx;QA8xx;Manöveromkopplare;ja;Styr
+Styr/Kopplingsutrustningar/AS0xx;AS0xx;Sammansatt apparatskåp;ja;Styr
+Styr/Kopplingsutrustningar/AS1xx;AS1xx;Apparatskåp för fläktar mm;ja;Styr
+Styr/Kopplingsutrustningar/AS2xx;AS2xx;Apparatskåp för Pumpar mm;ja;Styr
+Styr/Kopplingsutrustningar/AS3xx;AS3xx;Apparatskåp för kemiska ämnen. Tex Kolmonoxid-givare;ja;Styr
+Styr/Kopplingsutrustningar/AS4xx;AS4xx;Apparatskåp för anliggningsgivare;ja;Styr
+Styr/Kopplingsutrustningar/AS5xx;AS5xx;Apparatskåp för Differentialtryckvakter;ja;Styr
+Styr/Kopplingsutrustningar/AS7xx;AS7xx;Apparatskåp för ställdon med fjäderåtergångsmotor;ja;Styr
+Styr/Kopplingsutrustningar/AS6xx;AS6xx;Apparatskåp för Signalomvandlare;ja;Styr
+Styr/Apparater med sammansatt funktion/FB5xx;FB5xx;Personskyddsautomat;ja;Styr
+Styr/Systemkomponenter/SPA1xx;SPA1xx;Strömförsörjningsaggregat i installationsbussystem;ja;Styr
+Styr/Systemkomponenter/SPA2xx;SPA2xx;Strömförsörjningsaggregat i fältbussystem;ja;Styr

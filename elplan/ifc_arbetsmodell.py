@@ -13,6 +13,7 @@ som symbolens rotation pekar på (högst SNAPP_MM). Objekt utan höjd i planen t
 
 Körning för hand:   python ifc_arbetsmodell.py <elplan_projekt.json>"""
 import firma
+import kodkopplingar
 import json
 import math
 import os
@@ -175,6 +176,9 @@ def ifc_klass(kod):
     return (*IFC2X3.get(klass, ("IfcBuildingElementProxy", None)), klass, pre or "NOTDEFINED")
 
 
+UTANPA_FN = None      # elplan.monteras_utanpa, satt i main: väljer ATL-raden för montaget
+
+
 def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_fn=None, vaggar_med=True, omrade_pa_typ=None, bort=None):
     """Skriver modellen till ut: typobjekt per symbol, rum, grupper som kretsar och elobjekten. vaggar_med=False ger en ren elfil
     (väggarna används ändå för att sätta apparaterna mot väggen). Returnerar (antal elobjekt, antal utan höjd eller läge)."""
@@ -266,7 +270,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
                   HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=varde(v)) for k, v in varden.items()])
         rot_("IfcRelDefinesByProperties", nyckel="rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
 
-    def bip_uppsattning(el, typ_id, typkod):
+    def bip_uppsattning(el, typ_id, typkod, o=None):
         """Uppsättningen BIP som beställarens CAD-krav begär: plan och teknikområdets BSAB-kod (och BIP-typkoden om den finns)."""
         omrade = "kanalisation" if typ_id in BARARE else (omrade_pa_typ or {}).get(typ_id) or "el"
         # StoreyName och BSABe (byggdel) är namnen i CAD-krav 7.8 s. 7; Typkod är vårt tillägg
@@ -274,6 +278,14 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         ps = rot_("IfcPropertySet", nyckel="bip-egenskaper:" + el.GlobalId, Name="BIP",
                   HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=E("IfcLabel", str(v))) for k, v in varden.items() if v])
         rot_("IfcRelDefinesByProperties", nyckel="bip-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
+        k = kodkopplingar.koder(typ_id, montage="utanpåliggande" if o is not None and UTANPA_FN and UTANPA_FN(o, pl) else "infälld")
+        # BSABwr är produktionsresultatet (BIP-filens koppling); BSABe ovan är byggdelen
+        v_ = kodkopplingar.csv_varden(k)      # samma värden och avskiljare som i CSV-listorna
+        extra = {n: v for n, v in zip(("BIP", "BSABwr", "ATL", "ATLKandidater"), v_) if v}
+        if extra:
+            ks = rot_("IfcPropertySet", nyckel="kod-egenskaper:" + el.GlobalId, Name="Koder",
+                      HasProperties=[E("IfcPropertySingleValue", Name=n, NominalValue=E("IfcLabel", str(v))) for n, v in extra.items()])
+            rot_("IfcRelDefinesByProperties", nyckel="kod-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ks)
 
     delar = []
     vaggar = vaggytor(bak, inst.get("utelamna") or [])
@@ -353,7 +365,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         if kalla_fn:
             varden["Höjdens källa"] = hkalla
         egenskaper(el, varden)
-        bip_uppsattning(el, o.get("typ"), (bip_pa_typ or {}).get(o.get("typ")))
+        bip_uppsattning(el, o.get("typ"), (bip_pa_typ or {}).get(o.get("typ")), o)
         delar.append(el)
         med += 1
     for o in pl.get("objekt", []):          # kabelstegar och armaturskenor: ett segment per rak sträcka i planen
@@ -448,12 +460,13 @@ def main(argv):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import elplan
 
-    global HOJD_FN
+    global HOJD_FN, UTANPA_FN
     HOJD_FN = lambda p, o: elplan.hojd_for_export(p, o)[0]
+    UTANPA_FN = elplan.monteras_utanpa
     elplan.oppna_projekt(str(Path(argv[0]).resolve()), spara_senaste=False)
     pl = elplan.las_placering()
     namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
-    bip_pa_typ = {s["id"]: s["bip"] for s in elplan.symboler() if s.get("bip") and s["bip"] != "ANSL"}      # ANSL är ingen BIP-kod
+    bip_pa_typ = kodkopplingar.symbol_bip()      # samma källa som listorna och metadata-filen
     ifc_pa_typ = {s["id"]: s["ifc"] for s in elplan.symboler() if "ifc" in s}
     kalla = lambda p, o: elplan.hojd_for_export(p, o)[1]
     omrade_pa_typ = {s["id"]: "tele" for s in elplan.symboler() if "TELE" in str(s.get("lager", "")).upper()}
