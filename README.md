@@ -14,6 +14,31 @@ ritningen innan du gör det.
 **Status: tidig testversion.** Delar av verktyget saknar data, se [LUCKOR.md](LUCKOR.md).
 OpenElplan är ett hjälpmedel. Den som projekterar ansvarar för resultatet.
 
+## Så fungerar det
+
+```mermaid
+flowchart LR
+  subgraph IN["Du lägger in"]
+    PDF["Arkitektens plan<br/>PDF, DWG, DXF"]
+    FIRMA["firma.json<br/>din byrå och logotyp"]
+  end
+  BG["Bakgrund byggs"]
+  RITA["Du placerar symboler<br/>i webbläsaren"]
+  PL[("placering.json<br/>allt du gjort")]
+  subgraph UT["Du får ut"]
+    R["Ritning PDF och DXF"]
+    M["Materiallista och objektlista"]
+    IFC["IFC-modell"]
+  end
+  PDF --> BG --> RITA --> PL
+  FIRMA --> R
+  PL --> R
+  PL --> M
+  PL --> IFC
+```
+
+Fler scheman finns i [ARKITEKTUR.md](ARKITEKTUR.md).
+
 ## Prova själv (Windows)
 
 Det kostar ingenting och kräver ingen AI.
