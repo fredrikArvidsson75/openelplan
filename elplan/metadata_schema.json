@@ -305,6 +305,18 @@
      },
      "till": {
       "type": "string"
+     },
+     "tillverkare": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "artikelnr": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [
@@ -321,7 +333,9 @@
      "hojd_kalla",
      "e_nr",
      "styr",
-     "egenskaper"
+     "egenskaper",
+     "tillverkare",
+     "artikelnr"
     ],
     "additionalProperties": false
    }

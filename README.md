@@ -140,7 +140,7 @@ Varje export skriver `<namn>_metadata.json` enligt `elplan/metadata_schema.json`
 | `typer` | per typ och montage: namn, BIP, BSAB, ATL-radnummer och hur säkra de är |
 | `grupper` | säkring, kabel, matar |
 | `rum` | namn och kontur |
-| `objekt` | id, nyckel (projekt-id/objekt-id), ny eller befintlig, grupp, rum, läge, höjd och varifrån den kommer, styrning; linjer med punkter och längd |
+| `objekt` | id, nyckel (projekt-id/objekt-id), ny eller befintlig, grupp, rum, läge, höjd och varifrån den kommer, tillverkare, artikelnummer och E-nummer, styrning; linjer med punkter och längd |
 
 `null` betyder att uppgiften saknas. Osäkra koder ligger i `bsab_kandidater` och `atl_kandidater`, aldrig i de fastlagda fälten.
 DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC-filen har samma id. Befintliga objekt har inget id.

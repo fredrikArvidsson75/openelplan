@@ -9416,10 +9416,13 @@ def material(pl):
         if o["typ"] in ids and o["typ"] != "moln":      # reservationsmolnet är ingen apparat
             # montaget skiljer raderna bara där ATL-raden beror på det
             nyckel = (o["typ"], "utanpåliggande" if kodkopplingar.har_montagevarianter(o["typ"]) and monteras_utanpa(o, pl) else "infälld")
+            prefix = id_prefix(o["typ"], {x["id"]: x for x in syms}) or ""
+            nyckel += tuple(kodkopplingar.produkt(pl, o, prefix).values())      # olika produkt ger egen rad: det är den som köps
             antal[nyckel] = antal.get(nyckel, 0) + 1
-    rader = [{"kategori": kat.get(x.get("kategori"), "Övrigt"), "post": x["namn"], "typ": x["id"], "montage": m, "antal": antal[(x["id"], m)],
-              "enhet": "st", "anm": "utanpåliggande" if m == "utanpåliggande" else ""}      # symbolens anm är interna noter
-             for x in syms for m in ("infälld", "utanpåliggande") if antal.get((x["id"], m))]
+    rader = [{"kategori": kat.get(x.get("kategori"), "Övrigt"), "post": x["namn"], "typ": x["id"], "montage": k[1], "antal": antal[k],
+              "enhet": "st", "anm": "utanpåliggande" if k[1] == "utanpåliggande" else "",      # symbolens anm är interna noter
+              **dict(zip(kodkopplingar.PRODUKTFALT, k[2:]))}
+             for x in syms for k in sorted(antal) if k[0] == x["id"]]
     stege = {}
     for o in _n:
         if o["typ"] == "kabelstege" and not o.get("lodrat"):
@@ -9501,9 +9504,9 @@ def exportera_material_csv(pl, mal=None):
     mal.parent.mkdir(parents=True, exist_ok=True)
     with open(mal, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Kategori", "Post", "Antal", "Enhet", "Anmärkning"] + kodkopplingar.CSV_RUBRIK)
+        w.writerow(["Kategori", "Post", "Antal", "Enhet", "Anmärkning"] + kodkopplingar.CSV_RUBRIK + kodkopplingar.PRODUKT_RUBRIK + ["E-nummer"])
         for r in material(pl):
-            w.writerow([r["kategori"], r["post"], _sv(r["antal"]), r["enhet"], r["anm"]] + kodkopplingar.csv_varden(r))
+            w.writerow([r["kategori"], r["post"], _sv(r["antal"]), r["enhet"], r["anm"]] + kodkopplingar.csv_varden(r) + [r.get(f, "") for f in kodkopplingar.PRODUKTFALT])
     return mal
 
 
@@ -10857,7 +10860,6 @@ def objektlista(pl):
     pl = copy.deepcopy(pl)
     tilldela_id(pl)
     syms = {s["id"]: s for s in symboler()}
-    typer = (pl.get("meta") or {}).get("typer") or {}
     rader = []
     for o in pl.get("objekt", []):
         if not o.get("id") or o.get("bef") or o["typ"] in VANING_TYPER or o["typ"] == "moln" or o.get("koppling"):      # pilen och fortsättningen är inget eget material
@@ -10874,7 +10876,7 @@ def objektlista(pl):
                       "sakring": (_med_enhet(sak) if sak else (STYR_SAKRING if _styrgrupp(info) else "ej angiven")) if g else "",
                       "kabel": (grupp_kabeltext(info) or "ej angiven") if g else "",
                       "matar": str(info.get("matar", "")).strip(),
-                      "e_nr": str((typer.get(p) or {}).get("e_nr", "")).strip(),
+                      **kodkopplingar.produkt(pl, o, p),
                       "x": round(x), "y": round(y), "anm": str(o.get("anm", "")).strip(),
                       "_n": (p, int(re.search(r"(\d+)$", o["id"]).group(1)))})
     rader.sort(key=lambda r: r.pop("_n"))
@@ -10890,10 +10892,10 @@ def exportera_objektlista_csv(pl, mal=None):
     mal.parent.mkdir(parents=True, exist_ok=True)
     with open(mal, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Id", "Post", "Rum", "Grupp", "Säkring", "Kabel", "Matar", "E-nummer", "X mm", "Y mm", "Anmärkning"] + kodkopplingar.CSV_RUBRIK)
+        w.writerow(["Id", "Post", "Rum", "Grupp", "Säkring", "Kabel", "Matar", "E-nummer", "X mm", "Y mm", "Anmärkning"] + kodkopplingar.CSV_RUBRIK + kodkopplingar.PRODUKT_RUBRIK)
         for r in rader:
             w.writerow([r["id"], r["post"], r["rum"], r["grupp"], r["sakring"], r["kabel"], r["matar"], r["e_nr"],
-                        r["x"], r["y"], r["anm"]] + kodkopplingar.csv_varden(r))
+                        r["x"], r["y"], r["anm"]] + kodkopplingar.csv_varden(r) + [r["tillverkare"], r["artikelnr"]])
     return mal
 
 
@@ -14612,9 +14614,11 @@ def _materialsidor(doc, pl, PW, PH, marg, pap_namn, s):
         tx(fitz.Point(kol_x[2] - tbredd(a, "helv", 10), y[0]), a, fontsize=10, fontname="helv")
         tx(fitz.Point(kol_x[3], y[0]), r["enhet"], fontsize=10, fontname="helv")
         tx(fitz.Point(kol_x[4], y[0]), r["anm"], fontsize=8, fontname="helv", color=(0.35, 0.35, 0.35))
-        if kodkopplingar.kort(r):
+        under = " · ".join(x for x in (" ".join(v for v in (r.get("tillverkare"), r.get("artikelnr")) if v),
+                                       f"E {r['e_nr']}" if r.get("e_nr") else "", kodkopplingar.kort(r)) if x)
+        if under:
             y[0] += 9
-            tx(fitz.Point(kol_x[1], y[0]), kodkopplingar.kort(r), fontsize=7, fontname="helv", color=(0.35, 0.35, 0.35))
+            tx(fitz.Point(kol_x[1], y[0]), under, fontsize=7, fontname="helv", color=(0.35, 0.35, 0.35))
         y[0] += 6
         sida[0].draw_line(fitz.Point(marg, y[0]), fitz.Point(PW - marg, y[0]), width=0.3, color=(0.7, 0.7, 0.7))
     y[0] += 22

@@ -165,6 +165,16 @@ def projekt_id(E, skapa=False):
     return ny
 
 
+PRODUKTFALT = ("tillverkare", "artikelnr", "e_nr")
+PRODUKT_RUBRIK = ["Tillverkare", "Artikelnummer"]
+
+
+def produkt(pl, o, prefix):
+    """{tillverkare, artikelnr, e_nr} för ett objekt: objektets eget värde går före typens (meta.typer[prefix])."""
+    typ = ((pl.get("meta") or {}).get("typer") or {}).get(prefix) or {}
+    return {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT}
+
+
 def _tom(v):
     return None if v in ("", "ej angiven", "ej angivet", "ingen grupp", None) else v
 
@@ -194,7 +204,6 @@ def dokument(E, pl, pid=""):
     E.tilldela_id(pl)
     syms = {s["id"]: s for s in E.symboler()}
     meta = pl.get("meta") or {}
-    typer_meta = meta.get("typer") or {}
     typer, grupper, objekt = {}, {}, []
     for g, info in (pl.get("grupper") or {}).items():
         sak = str(info.get("sakring", "")).strip()
@@ -224,7 +233,7 @@ def dokument(E, pl, pid=""):
         post = {"nyckel": f"{pid}/{oid}" if pid and oid else None, "id": oid, "typ_nyckel": tn, "status": "befintlig" if o.get("bef") else "ny",
                 "grupp": g or None, "rum": _tom(E.rum_for(pl, x, y)), "x_mm": round(x), "y_mm": round(y), "rot_grader": o.get("rot", 0),
                 "hojd_mm": h, "hojd_kalla": kalla or None,
-                "e_nr": _tom(str(o.get("e_nr") or (typer_meta.get(prefix) or {}).get("e_nr", "")).strip()),
+                **{f: _tom(v) for f, v in produkt(pl, o, prefix).items()},
                 "styr": styr, "egenskaper": egna}
         if linje:
             post.update(_linje(E, o))

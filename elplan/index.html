@@ -428,10 +428,19 @@ function idRader(o){
   const p=idPrefix(o);if(p===null)return '';
   const [x,y]=o.pts?o.pts[0]:[o.x,o.y];
   const g=o.grupp?((PL.grupper||{})[o.grupp]||{}):null;
-  const e=(((PL.meta||{}).typer||{})[p]||{}).e_nr||'';
+  const t=(((PL.meta||{}).typer||{})[p]||{});
   const gt=g===null?'ingen grupp':`${o.grupp} · säkring ${g.sakring?medEnhet(g.sakring):(g.styr?'-':'ej angiven')} · kabel ${g.kabel?g.kabel:'ej angiven'}${g.matar?' · matar '+g.matar:''}`;
   return `<div style="font-size:12px;margin:4px 0"><b>Id</b> ${o.id||'tilldelas vid nästa sparning'} · <b>Rum</b> ${String(rumFor(x,y)||'ej angivet').replace(/&/g,'&amp;').replace(/</g,'&lt;')}<br>${gt}</div>
-   <div class="row">E-nr <input type="text" id="ve" value="${String(e).replace(/"/g,'&quot;')}" style="flex:1" title="Gäller alla objekt av typen ${p}."> <span style="font-size:11px">gäller alla ${p}</span></div>`}
+   <details open><summary>Produkt</summary>${[['tillverkare','Tillverkare'],['artikelnr','Artikelnr'],['e_nr','E-nr']].map(([f,n])=>
+     `<div class="row"><span style="width:130px;flex:none;font-size:11px">${n}</span><input type="text" data-prod="${f}" value="${String(o[f]||t[f]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="flex:1;min-width:0"></div>`).join('')}
+   <label style="display:flex;gap:6px;font-size:11px"><input type="checkbox" id="vprodalla"${['tillverkare','artikelnr','e_nr'].some(f=>o[f])?'':' checked'}> gäller alla ${p} (avmarkera för bara det här objektet)</label></details>`}
+function bindProdukt(o,rot){
+  rot.querySelectorAll('[data-prod]').forEach(i=>{i.onchange=()=>{
+    pushUndo();const f=i.dataset.prod,v=i.value.trim();
+    if(rot.querySelector('#vprodalla').checked){const p=idPrefix(o);PL.meta=PL.meta||{};PL.meta.typer=PL.meta.typer||{};(PL.meta.typer[p]=PL.meta.typer[p]||{})[f]=v;delete o[f]}
+    else if(v)o[f]=v;else delete o[f];
+    changed()}});
+}
 const LAGERNAMN={'E-GR-FRAGA':'Granskning: titta på (rosa)','E-GR-KLAR':'Granskning: åtgärdat (gult)','E-UTTAG':'Uttag','E-BELYSNING':'Belysning','E-KRAFT':'Kraft','E-CENTRAL':'Central','E-KANAL':'Kabelstege','E-ARMRANNA':'Armaturskena','E-MARK':'Markrör','E-GOLV':'Golvyta','E-GENOMF':'Genomföringar','E-TELE':'Tele','E-TEXT':'Text','E-LEDNING':'Gruppledningar','E-BEFINTLIGT':'Befintligt','E-MOBLER':'Tänkt möblering'};
 let dolda=new Set();
 try{dolda=new Set(JSON.parse(localStorage.getItem('elplan.dolda')||'[]'))}catch(e){dolda=new Set()}
@@ -1251,7 +1260,7 @@ async function hamtaMaterial(){
   if(my!==matSeq)return;
   const tb=$('#mtab tbody');const f=n=>String(n).replace('.',',');
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  tb.innerHTML=rader.length?rader.map(r=>`<tr title="${esc([r.anm,[r.bip&&'BIP '+r.bip,(r.bsab||[]).length&&'BSAB '+r.bsab.join(', '),(r.atl||[]).length&&'ATL '+r.atl.map(x=>x.kod).join(', ')].filter(Boolean).join(' · ')].filter(Boolean).join('\n'))}"><td>${esc(r.post)}</td><td style="text-align:right">${f(r.antal)}</td><td>${r.enhet}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">Inget placerat än.</td></tr>';
+  tb.innerHTML=rader.length?rader.map(r=>`<tr title="${esc([r.anm,[[r.tillverkare,r.artikelnr].filter(Boolean).join(' '),r.e_nr&&'E '+r.e_nr,r.bip&&'BIP '+r.bip,(r.bsab||[]).length&&'BSAB '+r.bsab.join(', '),(r.atl||[]).length&&'ATL '+r.atl.map(x=>x.kod).join(', ')].filter(Boolean).join(' · ')].filter(Boolean).join('\n'))}"><td>${esc(r.post)}</td><td style="text-align:right">${f(r.antal)}</td><td>${r.enhet}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">Inget placerat än.</td></tr>';
 }
 function changed(skipUndo){dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);redraw();uiGroups();uiSel();uiHojder();hamtaRutter()}
 async function save(){
@@ -2333,7 +2342,7 @@ function uiSel(){
   if($('#vmf'))$('#vmf').onchange=e=>{pushUndo();const m=e.target.value;m?o.matas_fran=m:delete o.matas_fran;changed()};
   if($('#vblad'))$('#vblad').onclick=()=>oppnaBlad('/blad/enlinje.pdf'+(o.id?'?id='+encodeURIComponent(o.id):''));
   if($('#vblad2'))$('#vblad2').onclick=()=>oppnaBlad('/blad/stallverk.pdf');
-  if($('#ve'))$('#ve').onchange=e=>{PL.meta=PL.meta||{};const p=idPrefix(o);PL.meta.typer=PL.meta.typer||{};(PL.meta.typer[p]=PL.meta.typer[p]||{}).e_nr=e.target.value.trim();dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250)};
+  bindProdukt(o,v);
 }
 // Projektets krav på objektets regel (krav.json): avslaget, eller kundkraven med källa. Läses ur INFO.krav_per_regel; skrivs aldrig härifrån.
 function kravRad(o){
