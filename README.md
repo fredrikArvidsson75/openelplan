@@ -145,8 +145,9 @@ Gratisplanen omfattar gatuprojekt, beräkningar och PDF-rapport. Varje beräknin
 - Claude: lägg till [Swelux ur kopplingskatalogen](https://claude.ai/directory/swelux) och logga in.
 - ChatGPT och andra assistenter: se [swelux.ai/ai](https://swelux.ai/ai). MCP-adressen är `https://swelux.ai/mcp`.
 
-Säg sedan till assistenten, till exempel: «Räkna belysningen för parkeringen i Swelux, stolpar 8 m, klass P2.» Stolparnas
-läge förs in på planen i OpenElplan.
+Säg sedan till assistenten, till exempel: «Räkna gångvägen i Swelux, stolpar 6 m, klass P2.» Stolparnas läge förs in på
+planen i OpenElplan. Gratisplanen har gatuprojekt: en parkering kan där bara räknas ungefärligt, som ett spann mellan två
+stolpar.
 
 Utan Swelux räknar `elplan/ljus_ute.py` lux på marken ur armaturens LDT-fil. Det prövar ingen belysningsklass.
 

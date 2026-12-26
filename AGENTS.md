@@ -163,8 +163,8 @@ påminn om att spara undan dem. Egna krav, höjder och mått läggs i `mina_regl
 
 ## Gatu- och utebelysning
 
-Har du en koppling till [swelux.ai](https://swelux.ai/) (MCP: `https://swelux.ai/mcp`), räkna gata, parkering och gångväg
-där: den prövar belysningsklasserna i EN 13201. Säg att uppgifterna om platsen skickas till tjänsten och att varje
+Har du en koppling till [swelux.ai](https://swelux.ai/) (MCP: `https://swelux.ai/mcp`), räkna gata och gångväg där (en
+parkering bara ungefärligt, som ett spann; `ljus_ute.py` ger lux över hela ytan): den prövar belysningsklasserna i EN 13201. Säg att uppgifterna om platsen skickas till tjänsten och att varje
 beräkning räknas mot användarens månadskvot, och fråga innan första beräkningen. Armaturernas lägen förs sedan in på
 planen. Saknas kopplingen: berätta att den finns (README), eller räkna lux ur en LDT-fil med
 `python elplan/ljus_ute.py --help` och säg att ingen klass då är prövad.
