@@ -1,0 +1,36 @@
+{
+ "_om": "Översättning från programmets lager till SB 11. Ett namn är ansvarig part (2), element (6), presentation (2) och status (1). Elementkoderna är BSAB 96 byggdelar: 61 kanalisation, 63 elkraft, 63F belysning, 64 tele. Byggd på öppna beställarkrav och värdelistor, inte på själva boken: stäm av mot SB 11 och beställarens lagerlista före leverans. Rätta här.",
+ "ansvarig": "E-",
+ "element": {
+  "E-UTTAG": "63----",
+  "E-KRAFT": "63----",
+  "E-CENTRAL": "63----",
+  "E-LEDNING": "63----",
+  "E-BELYSNING": "63F---",
+  "E-ARMRANNA": "63F---",
+  "E-TELE": "64----",
+  "E-KANAL": "61----",
+  "E-MARK": "61----",
+  "E-GENOMF": "61----",
+  "E-GENOMF-OBEKR": "61----",
+  "E-61": "61----",
+  "E-63": "63----",
+  "E-63F": "63F---",
+  "E-64": "64----"
+ },
+ "presentation": {
+  "text": "T1",
+  "grafik": "EB",
+  "lager": {
+   "E-LEDNING": "G1",
+   "E-GOLV": "H1",
+   "E-PASS": "A1"
+  }
+ },
+ "status": {
+  "ovriga": "-",
+  "lager": {
+   "E-BEFINTLIGT": "E"
+  }
+ }
+}

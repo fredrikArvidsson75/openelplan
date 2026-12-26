@@ -5715,6 +5715,9 @@ def exportera_dxf(pl, bak, mal=None):
     mal.parent.mkdir(parents=True, exist_ok=True)
     lager = {**LAGER, **({"E-GOLV": GOLV_FARG} if golv else {}), **({"E-GENOMF": GENOMF_FARG} if genomf else {}),
              **({"E-GENOMF-OBEKR": GENOMF_OBEKR_FARG} if any(g.get("obekraftad") for g in genomf) else {})}
+    if meta.get("export_sb11", CFG.get("lagerstandard") == "sb11"):
+        import sb11
+        d.rader, lager = sb11.oversatt(d.rader, lager)
     mal.write_bytes(d.tillbaka(lager))
     return mal
 
@@ -15761,6 +15764,7 @@ def main():
     ap.add_argument("--ritningsskala", type=float, help="skala för utritningen, standard samma som underlaget")
     ap.add_argument("--visa-pt", help="planytan i PDF-punkter: x0,y0,x1,y1 (y nedåt, som i PDF) (med --nytt)")
     ap.add_argument("--kal", help="kalibrering ax,ay,bx,by,verkligt_mm: två PDF-punkter med känt avstånd (med --nytt)")
+    ap.add_argument("--sb11", action="store_true", help="med --export: lagernamn enligt SB 11 i DXF:en (tabellen i sb11_lager.json)")
     ap.add_argument("--symboler", action="store_true", help="lista symbolernas id (fältet «typ») och avsluta")
     ap.add_argument("--material", action="store_true", help="skriv materiallistan för projektet och avsluta")
     ap.add_argument("--lagg-in", metavar="FIL.json", help="lägg in rum, objekt och grupper ur en JSON-fil och avsluta")
@@ -16029,6 +16033,8 @@ def main():
             sys.exit("Exporten avbröts, numreringen av armaturerna stämmer inte:\n  " + "\n  ".join(lv)
                      + "\nRätta med: python littera.py <uppdragsmapp> --skriv   (eller --trots-littera för en export som inte går ut)")
         pl, bak = las_placering(), las_bakgrund()
+        if a.sb11:
+            pl.setdefault("meta", {})["export_sb11"] = True
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))
         for v in varningar(pl):
             print("VARNING:", v)

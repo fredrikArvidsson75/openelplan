@@ -131,7 +131,8 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
    (utanför dörren för badrum och förråd).
 6. Kontrollera igen. Det som programmet inte kan avgöra frågar du användaren om.
 7. Exportera: `--projekt <mapp> --export`. Öppna PDF:en och titta innan du säger att den är klar.
-   `--export` skriver PDF och DXF. Materiallistan får du med `--material`.
+   `--export` skriver PDF och DXF. Materiallistan får du med `--material`. Vill beställaren ha lager enligt SB 11: lägg till
+   `--sb11` och säg att lagerlistan ska stämmas av mot deras krav (tabellen: `elplan/sb11_lager.json`).
 
 `--kontroll` räknar bara det som har ett antal i checklistan, och säger under `inte_kontrollerat` vad som inte är prövat. Att listan är tom betyder inte att anläggningen är rätt:
 placering, höjder, gruppindelning och säkerhet granskas inte fullt ut.

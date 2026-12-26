@@ -263,6 +263,7 @@ body.eget #bollhuvud{cursor:default}
   <div style="font-size:12px;margin-bottom:6px">
     <label style="display:flex;gap:6px;align-items:center;margin-top:3px" title="Utelämnar de befintliga objekten (lagret E-BEFINTLIGT) ur både DXF och PDF. Utan kryssning följer de med, grå och streckade."><input type="checkbox" id="xbef"> Utan befintligt i export (DXF och PDF)</label>
     <label style="display:flex;gap:6px;align-items:center;margin-top:3px" title="Utelämnar underlagets bakgrund (A-BAKGRUND, A-LACKBOX) ur DXF:en, så att bara el-lagren följer med när de klistras in på ett annat underlag."><input type="checkbox" id="xbarae"> Bara el i DXF (utan bakgrund)</label>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:3px" title="Lagren i DXF:en namnges enligt SB 11 (till exempel E-63----EB-). Översättningen står i sb11_lager.json."><input type="checkbox" id="xsb11"> Lager enligt SB 11 i DXF</label>
     <label style="display:flex;gap:6px;align-items:center;margin-top:3px" title="Tre märken på verkliga hörn i underlaget (lager E-PASS), med koordinater. Passa dem mot samma hörn i det andra underlaget (ALIGN) eller kopiera med ett av dem som baspunkt."><input type="checkbox" id="xpass"> Passmärken i DXF (lager E-PASS)</label>
     <label id="xramrad" style="display:none;gap:6px;align-items:center;margin-top:3px" title="Vilket koordinatsystem DXF:en skrivs i. Underlagets: filens egna koordinater, så att exporten hamnar över DWG:n."><span>Koordinater i DXF</span>
       <select id="xram" style="flex:1;min-width:0"><option value="auto">automatiskt</option><option value="projekt">projektets egna</option><option value="underlag">underlagets (filens)</option></select></label>
@@ -1722,7 +1723,7 @@ function syncMetaUI(){
   const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
   $('#xcs').checked=m.centralschema_i_pdf!==false;$('#xid').checked=!!m.id_pa_ritning;$('#huvud').value=m.huvudsakring||'';
   const en=m.enlinje||{};['central','bilaga','matning','ik','ledningssystem','kapsling'].forEach(k=>{$('#enl_'+k).value=en[k]||''});$('#enlforut').value=en.forutsattningar||'';
-  $('#xbarae').checked='export_bara_e' in m?!!m.export_bara_e:!!(INFO&&INFO.bara_el_forval);$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
+  $('#xbarae').checked='export_bara_e' in m?!!m.export_bara_e:!!(INFO&&INFO.bara_el_forval);$('#xsb11').checked=!!m.export_sb11;$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
   $('#xramrad').style.display=INFO&&INFO.underlag?'flex':'none';
   $('#ritnr').value=m.ritningsnr||'';$('#rev').value=m.revision||'';
   hojSig='';uiHojder();stvSync();stvFaSkjut();
@@ -1730,6 +1731,7 @@ function syncMetaUI(){
 $('#ritnr').onchange=e=>{PL.meta=PL.meta||{};PL.meta.ritningsnr=e.target.value.trim();changed(true)};
 $('#rev').onchange=e=>{PL.meta=PL.meta||{};PL.meta.revision=e.target.value.trim();changed(true)};
 $('#xbarae').onchange=e=>{PL.meta=PL.meta||{};PL.meta.export_bara_e=e.target.checked;changed(true)};
+$('#xsb11').onchange=e=>{PL.meta=PL.meta||{};PL.meta.export_sb11=e.target.checked;changed(true)};
 $('#xbef').onchange=e=>{PL.meta=PL.meta||{};PL.meta.export_utan_befintligt=e.target.checked;changed(true)};
 $('#xpass').onchange=e=>{PL.meta=PL.meta||{};PL.meta.export_passmarken=e.target.checked;changed(true)};
 $('#xram').onchange=e=>{PL.meta=PL.meta||{};PL.meta.export_ram=e.target.value;changed(true)};

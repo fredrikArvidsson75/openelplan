@@ -130,6 +130,12 @@ Standarder: [STANDARDER.md](STANDARDER.md).
 
 Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 
+## Lagernamn enligt SB 11
+
+Vid export kan DXF:ens lager namnges enligt uppbyggnaden i SB 11 (till exempel `E-63----EB-`): rutan «Lager enligt SB 11
+i DXF», eller `--export --sb11`. Översättningen står i `elplan/sb11_lager.json`. Den bygger på öppna beställarkrav, inte på
+själva boken: stäm av mot beställarens lagerlista före leverans.
+
 ## Gatu- och utebelysning: swelux.ai
 
 [swelux.ai](https://swelux.ai/) är en fristående webbtjänst som räknar gatubelysning enligt EN 13201. Den ingår inte i
