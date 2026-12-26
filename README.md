@@ -39,6 +39,24 @@ flowchart LR
 
 Fler scheman finns i [ARKITEKTUR.md](ARKITEKTUR.md).
 
+## Reglerna bakom ritningen
+
+Regler läggs i lager. Säger två lager olika vinner det senare. Avviker ett mått från standarden säger programmet till.
+
+```mermaid
+flowchart TD
+  A["Programmets grundregler<br/>följer med"]
+  B["Standarder<br/>du köper dem och lägger in dem"]
+  C["Din byrås egna regler"]
+  D["Verksamheten<br/>förskola, restaurang …"]
+  E["Beställarens krav"]
+  F["Projektet och det enskilda rummet"]
+  M[("Elmodellen<br/>höjder, placeringsmått och kontroller")]
+  A --> B --> C --> D --> E --> F --> M
+```
+
+OpenElplan innehåller inga standardkrav i kontrollpunkterna. Du lägger in kraven själv. Med SS 437 01 02 och elinstallationsreglerna SS 436 40 00, som du köper från SEK, kan programmet kontrollera mycket mer. Utan dem arbetar det bara efter de regler som följer med. Programmet hämtar inga standarder själv.
+
 ## Prova själv (Windows)
 
 Det kostar ingenting och kräver ingen AI.

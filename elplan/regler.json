@@ -36,13 +36,6 @@
    "kalla": "egen regel 2026-12-15: 15 cm från innerhörn"
   },
   {
-   "id": "avstand.uttag_innerhorn",
-   "vad": "matt",
-   "varde": 250,
-   "niva": "standard",
-   "kalla": "SS437 01 02 7.1.2"
-  },
-  {
    "id": "antagande.dorr_bredd",
    "vad": "matt",
    "varde": 900,

@@ -1,5 +1,5 @@
 {
- "_om": "Upphovspersonens egna regler. Punkter som bygger på standarder eller kunders anvisningar ingår inte.",
+ "_om": "OpenElplan innehåller inga standardkrav i kontrollpunkterna. Du lägger in kraven själv. Med SS 437 01 02 och elinstallationsreglerna SS 436 40 00, som du köper från SEK, kan programmet kontrollera mycket mer. Utan dem arbetar det bara efter de regler som följer med.",
  "version": 1,
  "hantering": {
   "auto": "generatorn (forslag_el.py) placerar punkten i förslaget, för rum som finns i rumsmodellen och har en rumstyp med generatorstöd",
@@ -34,58 +34,43 @@
   "punkter": [
    {
     "id": "ALLA-STR-1",
-    "text": "Varje rum har en apparat för att tända allmänbelysningen: mekanisk strömställare eller närvarodetektor. Med närvarodetektor anpassas tiden till tändning efter rummets användning.",
-    "antal": {
-     "fast": 1,
-     "minst": true,
-     "enhet": "st",
-     "text": "minst 1 per rum"
-    },
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.1.1.",
     "symbol": "brytare",
     "kalla": "SS437 7.1.1.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-STR-2",
-    "text": "Se SS 437 01 02, punkt 7.1.1.1.",
-    "hojd_mm": 1000,
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.1.1.",
     "symbol": "brytare",
     "kalla": "SS437 7.1.1.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell",
     "regel": [
      "STYR-DORR"
-    ],
-    "anm": "Generatorn lägger strömställaren 300 mm från karmen (platshållare); standardens 100 mm gäller låssidan, som inte är avläst."
+    ]
    },
    {
     "id": "ALLA-STR-3",
-    "text": "Se SS 437 01 02, punkt 7.1.1.1.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.1.1.",
     "kalla": "SS437 7.1.1.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-STR-4",
-    "text": "Strömställare och uttag i kombination monteras i första hand vertikalt med strömställaren överst. Kombinationens mittpunkt sitter 1 000 mm över golv och understa apparat lägst 830 mm över golv.",
-    "hojd_mm": 1000,
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.1.1.",
     "kalla": "SS437 7.1.1.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-UTT-1",
-    "text": "Antal eluttag i rummet: vägglängden L i m (öppningar inräknade) delat med 3,75, avrundat uppåt. Väggar mellan dörröppningar ska ha uttag. Uttag enligt standardens kompletterande punkter får räknas in.",
-    "antal": {
-     "formel": "vagglangd_m / 3.75",
-     "avrunda": "upp",
-     "enhet": "st",
-     "text": "vägglängd i m / 3,75, uppåt"
-    },
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.2.",
     "symbol": "uttag_dubbel",
     "kalla": "SS437 7.1.2",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell",
     "regel": [
      "UTTAG-VAGG",
@@ -94,43 +79,32 @@
    },
    {
     "id": "ALLA-UTT-2",
-    "text": "Eluttag har minst två uttagsbrunnar. Uttag med en brunn placeras vid strömställare; uttag för särskilt ändamål kan ha en brunn.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.2.",
     "kalla": "SS437 7.1.2",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-UTT-3",
-    "text": "Se SS 437 01 02, punkt 7.1.2.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.2.",
     "kalla": "SS437 7.1.2",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-KOM-1",
-    "text": "Se SS 437 01 02, punkt 7.1.5, anm. 1 och 2.",
-    "antal": {
-     "formel": "vagglangd_m / 3.75",
-     "enhet": "st",
-     "text": "omkrets i m / 3,75 (avrundning anges inte)"
-    },
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.5, anm. 1 och 2.",
     "symbol": "datauttag",
     "kalla": "SS437 7.1.5, anm. 1 och 2",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-LJUS-1",
-    "text": "Rum man kan gå in i: minst en inkopplingspunkt för ljusarmatur. Rum över 15 m2: ytterligare en per påbörjad 10 m2 därutöver. Förråd utan full ståhöjd: orienteringsbelysning räcker.",
-    "antal": {
-     "formel": "1 + max(0, ceil((yta_m2 - 15) / 10))",
-     "minst": true,
-     "enhet": "st",
-     "text": "1 + en per påbörjad 10 m2 över 15 m2 (golvyta utan zoner)"
-    },
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.3.",
     "symbol": "armatur",
     "kalla": "SS437 7.1.3",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell",
     "regel": [
      "LJUS-INNE"
@@ -138,31 +112,30 @@
    },
    {
     "id": "ALLA-LJUS-2",
-    "text": "Se SS 437 01 02, punkt 7.1 och 7.1.3.1.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1 och 7.1.3.1.",
     "kalla": "SS437 7.1 och 7.1.3.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-UTE-1",
-    "text": "Se SS 437 01 02, punkt 7.1.3.1.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.3.1.",
     "kalla": "SS437 7.1.3.1",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "oppen"
    },
    {
     "id": "ALLA-RAD-1",
-    "text": "Se SS 437 01 02, punkt 7.1.4.",
-    "hojd_mm": 200,
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.4.",
     "kalla": "SS437 7.1.4",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "manuell"
    },
    {
     "id": "ALLA-STY-1",
-    "text": "Inkopplingspunkter för styr- och övervakningsinstallation (elvärmare, rörelse- och närvarodetektor, rökdetektor, mätvärdesöverföring från vatten- och värmemätare) anordnas i samråd med beställaren.",
+    "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.4.",
     "kalla": "SS437 7.9.4",
-    "status": "last",
+    "status": "ej_last",
     "hantering": "oppen"
    },
    {
@@ -320,135 +293,121 @@
    "punkter": [
     {
      "id": "KOK-1",
-     "text": "Uttag för flyttbara elapparater (kaffemaskin, vattenkokare m.fl.) längs arbetsbänk: inbördes avstånd högst 1 m. Uttag integrerade i armaturer räknas inte. Bör matas från minst två gruppledningar.",
-     "antal": {
-      "formel": "banklangd_m / 1",
-      "avrunda": "upp",
-      "ca": true,
-      "enhet": "st",
-      "text": "avstånd högst 1 m; ungefär bänklängd i m"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.8.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-2",
-     "text": "Diskmaskin: uttag i intilliggande utrymme, lägst 300 mm över golv.",
-     "hojd_mm": 300,
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4, figur 18 a).",
      "symboler": [
       "uttag1"
      ],
      "kalla": "SS437 Tabell 4, figur 18 a)",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-3",
-     "text": "Spis: anslutning 300 mm från skåpsida, 300 mm över golv.",
-     "hojd_mm": 300,
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4.",
      "symboler": [
       "uttag_perilex"
      ],
      "kalla": "SS437 Tabell 4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-4",
-     "text": "Se SS 437 01 02, punkt Tabell 4, figur 18 d).",
-     "hojd_mm": 600,
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4, figur 18 d).",
      "kalla": "SS437 Tabell 4, figur 18 d)",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-5",
-     "text": "Se SS 437 01 02, punkt 7.2.1.8.1, Tabell 4.",
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1, Tabell 4.",
      "kalla": "SS437 7.2.1.8.1, Tabell 4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-6",
-     "text": "Kyl/frys: uttag fritt inom utrymmet för apparaten, 2 200 mm över golv i överskåp eller bakom apparaten.",
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4.",
      "symboler": [
       "uttag1"
      ],
      "kalla": "SS437 Tabell 4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-7",
-     "text": "Se SS 437 01 02, punkt Tabell 4.",
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4.",
      "kalla": "SS437 Tabell 4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-8",
-     "text": "Se SS 437 01 02, punkt Tabell 4.",
+     "text": "Tom. Fyll i ur SS 437 01 02, Tabell 4.",
      "kalla": "SS437 Tabell 4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-9",
-     "text": "Se SS 437 01 02, punkt 7.2.1.8.1.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1.",
      "kalla": "SS437 7.2.1.8.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell",
-     "referens": "skap_botten",
-     "avstand_mm": 150
+     "referens": "skap_botten"
     },
     {
      "id": "KOK-10",
-     "text": "Köksö där elapparater ska anslutas: uttagsbox, golvbox eller liknande.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1.",
      "kalla": "SS437 7.2.1.8.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-11",
-     "text": "Uttag i eller på bänkskiva: beakta risken för inträngande vatten och främmande föremål. Uttagsbrunnar riktade uppåt bör inte användas på bänkskiva. Pop-up- eller hörnbox är möjligt.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1, anm. 2 och 3.",
      "kalla": "SS437 7.2.1.8.1, anm. 2 och 3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-12",
-     "text": "Uttag för handhållna apparater och kraftmatning till spis kan förses med automatiskt frånslag för att minska brandrisken.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.1, anm. 1.",
      "kalla": "SS437 7.2.1.8.1, anm. 1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "KOK-13",
-     "text": "Spis/häll belyses separat, t.ex. via belysning i fläkt eller kåpa. Där fläkten inte matar belysningen: inkopplingspunkt på vägg 2 200 mm över golv.",
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.8.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-14",
-     "text": "Arbetsbänkar under överskåp har egen belysning under överskåpet. Spotlight 150-170 mm och lysrör 100-150 mm från överskåpets framkant. Beakta värmestrålning och avstånd till brännbart material (ofta minst 50 cm för halogenspotlight).",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.8.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KOK-15",
-     "text": "Allmänbelysning i tak: erforderligt antal inkopplingspunkter så att alla arbetsbänkar och väggskåp belyses, placerade i tak 700 mm från vägg, i zon för belysning (figur 19).",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.8.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.8.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
@@ -473,26 +432,19 @@
    "punkter": [
     {
      "id": "BR-1",
-     "text": "Se SS 437 01 02, punkt 7.2.1.1.1.",
-     "antal": {
-      "fast": 1,
-      "minst": true,
-      "enhet": "st",
-      "text": "minst 1"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.1.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "BR-2",
-     "text": "Vardagsrum: eluttag med dubbla brunnar i liv med fönsterbrädan vid fönster.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.10.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.10.1",
-     "status": "last",
-     "hantering": "manuell",
-     "anm": "Gäller klasskod VARD."
+     "status": "ej_last",
+     "hantering": "manuell"
     },
     {
      "id": "BR-3",
@@ -566,19 +518,18 @@
    "punkter": [
     {
      "id": "MP-1",
-     "text": "Eluttag vid matplats 1 000 mm över golv.",
-     "hojd_mm": 1000,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.9.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.9.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "MP-2",
-     "text": "Se SS 437 01 02, punkt 7.2.1.9.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.9.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.9.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
@@ -596,25 +547,18 @@
    "punkter": [
     {
      "id": "BAD-1",
-     "text": "Se SS 437 01 02, punkt 7.2.1.13.1.1.",
-     "antal": {
-      "fast": 1,
-      "enhet": "st",
-      "text": "ett vid spegel"
-     },
-     "hojd_mm": 1400,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.13.1.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.13.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "BAD-2",
-     "text": "Se SS 437 01 02, punkt 7.2.1.13.1.2.",
-     "hojd_mm": 2100,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.13.1.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.13.1.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell",
      "symboler": [
       "armatur",
@@ -623,20 +567,15 @@
     },
     {
      "id": "BAD-3",
-     "text": "Se SS 437 01 02, punkt 7.2.1.13.1.3.",
-     "antal": {
-      "formel": "1 if yta_m2 > 4 else 0",
-      "enhet": "st",
-      "text": "en extra om golvarean över 4 m2"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.13.1.3.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.13.1.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "BAD-4",
-     "text": "Placering av uttag och armaturer i bad-, dusch- och toalettrum prövas mot SS 436 40 00 avsnitt 701. Hänvisningen står i SS 437 01 02. Områdena och kapslingskraven i 701 är lästa 2026-12-10: se el-bibliotek/yrkeskunskap.md.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.13.1.1 (hänvisning).",
      "kalla": "SS437 7.2.1.13.1.1 (hänvisning)",
      "status": "ej_last",
      "hantering": "oppen"
@@ -654,26 +593,23 @@
    "punkter": [
     {
      "id": "RWC-1",
-     "text": "Se SS 437 01 02, punkt 7.9.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.2.",
      "kalla": "SS437 7.9.2",
-     "status": "last",
-     "hantering": "manuell",
-     "anm": "200 mm är över golv enligt Schneiders bruksanvisning S1A5821300: minnesenhet (återställning och larmknapp) 700, anropsknapp 200, anropsknapp med pärontryck 550, rumslampa minst 2 200. Planskissen där har 200-knappen vid handfatet, inte vid dörren."
+     "status": "ej_last",
+     "hantering": "manuell"
     },
     {
      "id": "RWC-2",
-     "text": "Återställningsknapp för larm vid dörr, 700 mm över golv.",
-     "hojd_mm": 700,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.2.",
      "kalla": "SS437 7.9.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "RWC-3",
-     "text": "Se SS 437 01 02, punkt 7.9.2.",
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.2.",
      "kalla": "SS437 7.9.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
@@ -697,58 +633,54 @@
    "punkter": [
     {
      "id": "EN-1",
-     "text": "Belysning och eluttag vid entré manövreras av strömställare placerad inomhus.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.3.1.",
      "kalla": "SS437 7.2.1.3.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "EN-2",
-     "text": "Se SS 437 01 02, punkt 7.2.1.3.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.3.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.3.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "EN-3",
-     "text": "Se SS 437 01 02, punkt 7.2.1.12.3.",
-     "hojd_mm": 900,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.12.3.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.12.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "EN-4",
-     "text": "Entrésignal installeras (mekanisk signal får ersätta elektrisk). Tryckknapp på låssidan utanför dörr, 1 000 mm över golvplan; signaldon inomhus så att signalen uppfattas i entré och intilliggande rum.",
-     "hojd_mm": 1000,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.7, 7.9.1.2.",
      "kalla": "SS437 7.2.1.7, 7.9.1.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "EN-5",
-     "text": "Kodlås och porttelefon: knappsats eller anropsapparat utanför dörr, nåbar även från rullstol; beakta avstånd från innerhörn.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.1.1.",
      "kalla": "SS437 7.9.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "EN-6",
-     "text": "Dörröppnare: manöverdon på vägg 800 mm över golv, åtkomligt för rullstolsburen utanför en zon med radien d + 800 mm från dörrens gångjärnssida (d = dörrbladets bredd). Givare för automatisk öppning ovan dörr, 2 200 mm över golv.",
-     "hojd_mm": 800,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.9.3.",
      "kalla": "SS437 7.9.3",
-     "status": "last",
-     "hantering": "manuell",
-     "anm": "Gäller dörrar med dörröppnare."
+     "status": "ej_last",
+     "hantering": "manuell"
     },
     {
      "id": "EN-7",
-     "text": "Se SS 437 01 02, punkt 7.8.2.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.8.2.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.8.2.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
@@ -770,39 +702,26 @@
    "punkter": [
     {
      "id": "KO-1",
-     "text": "Se SS 437 01 02, punkt 7.1.2.",
-     "antal": {
-      "formel": "max(1, ceil(korridorlangd_m / 15))",
-      "ca": true,
-      "enhet": "st",
-      "text": "avstånd högst 15 m; ungefär korridorlängd / 15, uppåt"
-     },
-     "hojd_mm": 800,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.2.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.1.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KO-2",
-     "text": "Belysning styrs där lämpligt av närvaro eller dagsljus. Annars strömställare med inbördes avstånd högst 8 m, så att minst en tryckknapp syns från varje uppehållsplats, försedda med indikeringsljus.",
-     "antal": {
-      "formel": "ceil(korridorlangd_m / 8)",
-      "ca": true,
-      "enhet": "st",
-      "text": "avstånd högst 8 m; ungefär korridorlängd / 8, uppåt (gäller utan närvaro- eller dagsljusstyrning)"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.8.2.1.",
      "symbol": "brytare",
      "kalla": "SS437 7.8.2.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "KO-3",
-     "text": "Se SS 437 01 02, punkt 7.8.2.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.8.2.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.8.2.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
@@ -824,27 +743,26 @@
    "punkter": [
     {
      "id": "TR-1",
-     "text": "Se SS 437 01 02, punkt 7.2.1.12.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.12.2.",
      "symbol": "brytare",
      "kalla": "SS437 7.2.1.12.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "TR-2",
-     "text": "Gemensamt trapphus: belysning styrs där lämpligt av närvaro eller dagsljus. Annars strömställare med inbördes gångavstånd högst 8 m, minst en tryckknapp synlig från varje uppehållsplats, med indikeringsljus.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.8.1.1.",
      "symbol": "brytare",
      "kalla": "SS437 7.8.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "TR-3",
-     "text": "Se SS 437 01 02, punkt 7.8.1.2.",
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.8.1.2.",
      "symbol": "armatur",
      "kalla": "SS437 7.8.1.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
@@ -871,73 +789,55 @@
    "punkter": [
     {
      "id": "KT-1",
-     "text": "Minst sex uttag (uttagsbrunnar) per kontorsarbetsplats. Där data eller prioriterad kraft används ska två brunnar vara anslutna till den matningen. Räknas in i grundregeln (ALLA-UTT-1) även om avståndet överstiger 3,75 m.",
-     "antal": {
-      "formel": "6 * arbetsplatser",
-      "minst": true,
-      "enhet": "uttagsbrunnar",
-      "text": "minst 6 per arbetsplats"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.6.3.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KT-2",
-     "text": "Tre individuella uttag för telekommunikation per kontorsarbetsplats, i anslutning till eluttagen.",
-     "antal": {
-      "formel": "3 * arbetsplatser",
-      "enhet": "uttag",
-      "text": "3 per arbetsplats"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.2.",
      "symbol": "datauttag",
      "kalla": "SS437 7.6.3.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KT-3",
-     "text": "Se SS 437 01 02, punkt 7.6.3.4.2.",
-     "hojd_mm": 1000,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.4.2.",
      "kalla": "SS437 7.6.3.4.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KT-4",
-     "text": "Se SS 437 01 02, punkt 7.6.3.3.",
-     "antal": {
-      "fast": 2,
-      "minst": true,
-      "enhet": "st",
-      "text": "minst 2"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.3.",
      "symbol": "armatur",
      "kalla": "SS437 7.6.3.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KT-5",
-     "text": "Se SS 437 01 02, punkt 7.6.3.4.1.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.4.1.",
      "symbol": "givare",
      "kalla": "SS437 7.6.3.4.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "KT-6",
-     "text": "Eluttag placeras så att installation i mellanväggar undviks.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.1.",
      "kalla": "SS437 7.6.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "KT-7",
-     "text": "Se SS 437 01 02, punkt 7.6.2.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.2.",
      "kalla": "SS437 7.6.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     }
    ]
@@ -952,9 +852,9 @@
    "punkter": [
     {
      "id": "PL-1",
-     "text": "Se SS 437 01 02, punkt 7.6.3.5.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.5.",
      "kalla": "SS437 7.6.3.5",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     }
    ]
@@ -968,16 +868,16 @@
    "punkter": [
     {
      "id": "SA-1",
-     "text": "Se SS 437 01 02, punkt 7.6.3.6.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.6.",
      "kalla": "SS437 7.6.3.6",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "SA-2",
-     "text": "Se SS 437 01 02, punkt 7.6.3.6, anm..",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.6, anm..",
      "kalla": "SS437 7.6.3.6, anm.",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     }
    ]
@@ -991,10 +891,10 @@
    "punkter": [
     {
      "id": "KP-1",
-     "text": "Se SS 437 01 02, punkt 7.6.3.7.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.6.3.7.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.6.3.7",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
@@ -1014,47 +914,40 @@
    "punkter": [
     {
      "id": "GA-1",
-     "text": "Se SS 437 01 02, punkt 7.3.2.1.",
-     "antal": {
-      "formel": "2 * bilplatser",
-      "enhet": "st",
-      "text": "2 per bilplats"
-     },
-     "hojd_mm": 1300,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.3.2.1.",
      "symbol": "uttag1",
      "kalla": "SS437 7.3.2.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "GA-2",
-     "text": "Fordonsplatserna förbereds för laddning av elfordon med kanalisation, t.ex. tomrör.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.3.2.1.",
      "kalla": "SS437 7.3.2.1",
-     "status": "last",
-     "hantering": "manuell",
-     "anm": "Laddinfrastruktur: se el-bibliotek/laddinfrastruktur_regelverk.md."
+     "status": "ej_last",
+     "hantering": "manuell"
     },
     {
      "id": "GA-3",
-     "text": "Se SS 437 01 02, punkt 7.3.2.1.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.3.2.1.",
      "kalla": "SS437 7.3.2.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "GA-4",
-     "text": "Inkopplingspunkter för ljusarmaturer placeras så att bilsidor, bagagerum, motorrum och eventuell arbetsbänk kan belysas.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.3.2.1.1.",
      "symbol": "armatur",
      "kalla": "SS437 7.3.2.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "GA-5",
-     "text": "Garage i flerbostadshus: strömställare för tändning och automatisk släckning, eller automatisk upptändning och automatisk släckning.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.4.2.2.1.",
      "symbol": "brytare",
      "kalla": "SS437 7.4.2.2.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     }
    ]
@@ -1070,24 +963,24 @@
    "punkter": [
     {
      "id": "FO-1",
-     "text": "Se SS 437 01 02, punkt 7.3.3.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.3.3.",
      "kalla": "SS437 7.3.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "FO-2",
-     "text": "Cykelrum, barnvagnsrum och annat förvaringsutrymme i flerbostadshus: strömställare för tändning och automatisk släckning, eller automatisk upptändning och automatisk släckning.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.4.2.1.1.",
      "symbol": "brytare",
      "kalla": "SS437 7.4.2.1.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "FO-3",
-     "text": "Förråd utan full ståhöjd (vind, källare): orienteringsbelysning är tillräcklig.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.1.3, 7.7.1.",
      "kalla": "SS437 7.1.3, 7.7.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
@@ -1100,42 +993,32 @@
    "punkter": [
     {
      "id": "TV-1",
-     "text": "Ett eluttag vid en av strömställarna i utrymmet.",
-     "antal": {
-      "fast": 1,
-      "enhet": "st",
-      "text": "ett vid strömställare"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.14.1.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.14.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "TV-2",
-     "text": "Eluttag på vägg vid arbetsbänk 900-1 400 mm över golv. Uttag i eller på bänkskiva: beakta vatten och främmande föremål; brunnar riktade uppåt bör inte användas på bänkskiva.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.14.1.",
      "kalla": "SS437 7.2.1.14.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "TV-3",
-     "text": "Se SS 437 01 02, punkt 7.2.1.14.2, Tabell 5.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.14.2, Tabell 5.",
      "kalla": "SS437 7.2.1.14.2, Tabell 5",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "TV-4",
-     "text": "Se SS 437 01 02, punkt 7.2.1.14.3.",
-     "antal": {
-      "formel": "ceil(yta_m2 / 6) if yta_m2 > 6 else 1",
-      "enhet": "st",
-      "text": "1; över 6 m2 en per påbörjad 6 m2"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.14.3.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.14.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
@@ -1149,18 +1032,11 @@
    "punkter": [
     {
      "id": "GE-1",
-     "text": "Se SS 437 01 02, punkt 7.7.1.",
-     "antal": {
-      "fast": 2,
-      "minst": true,
-      "enhet": "st",
-      "text": "minst 2"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.7.1.",
      "symbol": "armatur",
      "kalla": "SS437 7.7.1",
-     "status": "last",
-     "hantering": "manuell",
-     "anm": "Avsnitt 7.7 har inga andra punkter. Avsnitt 7 nämner inte skolsal, klassrum, förskoleavdelning eller vårdrum (sökt i texten)."
+     "status": "ej_last",
+     "hantering": "manuell"
     }
    ]
   },
@@ -1193,37 +1069,30 @@
    "punkter": [
     {
      "id": "BO-1",
-     "text": "Se SS 437 01 02, punkt 7.2.1.5.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.5.",
      "kalla": "SS437 7.2.1.5",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
      "id": "BO-2",
-     "text": "Multimediacentral i varje bostad, med patchpanel och gott om plats för routrar, switchar och konvertrar. Mått efter bostadsyta enligt Tabell 3. Eluttag i centralen med minst fyra uttagsmöjligheter, skyddsjordat. Tomrör Ø 25 mm mellan centralen och stamfördelningen.",
-     "antal": {
-      "fast": 1,
-      "enhet": "st",
-      "text": "en per bostad"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.6, Tabell 3.",
      "kalla": "SS437 7.2.1.6, Tabell 3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "BO-3",
-     "text": "Se SS 437 01 02, punkt 7.2.1.11.1.",
-     "hojd_mm": 1000,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.11.1.",
      "kalla": "SS437 7.2.1.11.1",
-     "status": "last",
-     "hantering": "oppen",
-     "anm": "Gäller om hemarbetsplats ska finnas."
+     "status": "ej_last",
+     "hantering": "oppen"
     },
     {
      "id": "BO-4",
-     "text": "Se SS 437 01 02, punkt 7.4.1.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.4.1.",
      "kalla": "SS437 7.4.1",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "oppen"
     },
     {
@@ -1429,38 +1298,26 @@
    "punkter": [
     {
      "id": "UT-1",
-     "text": "Uteplats och balkong ska ha eluttag på egen gruppledning, manövrerat av strömställare placerad inomhus.",
-     "antal": {
-      "fast": 1,
-      "minst": true,
-      "enhet": "st",
-      "text": "minst 1"
-     },
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.2.3.",
      "symbol": "uttag_dubbel",
      "kalla": "SS437 7.2.1.2.3",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "UT-2",
-     "text": "Belysning och eluttag manövreras av individuell strömställare placerad inomhus.",
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.2.2.",
      "symbol": "brytare",
      "kalla": "SS437 7.2.1.2.2",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     },
     {
      "id": "UT-3",
-     "text": "Se SS 437 01 02, punkt 7.2.1.2.4.",
-     "antal": {
-      "formel": "ceil(yta_m2 / 6) if yta_m2 > 6 else 1",
-      "enhet": "st",
-      "text": "1; över 6 m2 en per påbörjad 6 m2"
-     },
-     "hojd_mm": 2200,
+     "text": "Tom. Fyll i ur SS 437 01 02, punkt 7.2.1.2.4.",
      "symbol": "armatur",
      "kalla": "SS437 7.2.1.2.4",
-     "status": "last",
+     "status": "ej_last",
      "hantering": "manuell"
     }
    ]
