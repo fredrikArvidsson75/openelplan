@@ -19,4 +19,10 @@ with tempfile.TemporaryDirectory() as t:
     assert kok["KOK-2"]["hojd_mm"] == 123 and kok["KOK-2"]["text"], "fältet skrivs över, resten står kvar"
     assert "EGEN-1" in kok, "ny punkt läggs till"
     assert any(p["varde"] == 199 and p["niva"] == "firma" for p in regler._grund()), "egen regelpost"
+    # det antalsformat AGENTS.md visar går att räkna, och ett kontor utan indata kraschar inte kontrollen
+    import rumskrav
+    (Path(t) / "a.json").write_text(json.dumps({"punkter": [{"id": "KT-1", "antal": {"fast": 4}}, {"id": "ALLA-UTT-1", "antal": {"min": 3}}]}), encoding="utf-8")
+    pl = {"meta": {"rum": [{"namn": "Kontor", "kontur": [0, 0, 3000, 3000]}]}, "objekt": []}
+    fel = rumskrav.rumskrav(pl, lambda p, x, y: None, {})
+    assert any("kravet är 4" in b for r in fel for b in r["brister"]), "fyra uttagsbrunnar saknas"
 print("OK: egna regler")

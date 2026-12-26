@@ -22,6 +22,7 @@ import fnmatch
 import functools
 import hashlib
 import json
+from collections import Counter
 import math
 import os
 import re
@@ -50,7 +51,7 @@ MALL_UPPDRAG_TRAD = HERE.parent / "_PROJEKTMALL_PROJEKTERING"     # nytt uppdrag
 MALL_UPPDRAG_OD = OD_PROJEKT / "Mall uppdragsmapp"
 PORT = 8765
 
-PROJEKT_ROT = HERE.parent / "mina_projekt"
+PROJEKT_ROT = Path(os.environ.get("ELPLAN_MINA_PROJEKT") or HERE.parent / "mina_projekt")
 CFG_NAMN = "elplan_projekt.json"
 EXTRA_PROJEKTFIL = "elplan_projekt_*.json"     # en andra ritning i samma uppdrag (t.ex. elplan_projekt_mark.json), med egen arbetsmapp
 
@@ -77,6 +78,9 @@ GENERISK = {
     "bakgrund_fil": "bakgrund.json", "placering_fil": "placering.json",
     "filbas": "El_plan_prelim", "papper": "auto", "forvantat": {},
 }
+
+
+NYTT_PROJEKT = {"ram": "ruta", "ritningsblock": True, "belysning_pa_kraft": True, "forklaringar": "under", "slips_a3": 0.7, "export_bara_e": True}
 
 
 def komplettera(cfg):
@@ -1356,6 +1360,9 @@ def tilldela_id(pl):
             byt[gl] = o["id"]
     if byt:
         for o in pl.get("objekt", []):
+            styr = (o.get("egenskaper") or {}).get("styr")          # brytarens Styr pekar på lampans id
+            if styr:
+                o["egenskaper"]["styr"] = ",".join(byt.get(i.strip(), i.strip()) for i in str(styr).split(","))
             if str(o.get("matas_fran") or "").strip() in byt:
                 o["matas_fran"] = byt[str(o["matas_fran"]).strip()]
         for g in (pl.get("grupper") or {}).values():
@@ -1389,6 +1396,41 @@ def rum_post(pl, x, y):
             if bast is None or yta < bast[0]:
                 bast = (yta, r)
     return bast[1] if bast else None
+
+
+OBJEKT_UTAN_SYMBOL = {"text", "markror"} | set(BIP_UTAN_SYMBOL)
+
+
+def okanda_typer(pl):
+    """Varningar för objekt vars typ inte finns bland symbolerna: de ritas inte och räknas inte."""
+    kanda = {s["id"] for s in symboler()} | OBJEKT_UTAN_SYMBOL
+    fel = Counter(str(o.get("typ")) for o in pl.get("objekt", []) if o.get("typ") not in kanda)
+    return [f"Okänd typ «{t}» på {n} objekt: de ritas inte. Giltiga typer: --symboler." for t, n in sorted(fel.items())]
+
+
+def lagg_in(pl, ny):
+    """Lägger rum, objekt och grupper ur en JSON-fil till placeringen. Fel typ eller saknade fält stoppar allt."""
+    if not isinstance(ny, dict):
+        raise ValueError("filen ska vara {\"rum\": [...], \"objekt\": [...], \"grupper\": {...}}")
+    kanda = {s["id"] for s in symboler()} | OBJEKT_UTAN_SYMBOL
+    for r in ny.get("rum") or []:
+        if not r.get("namn") or len(r.get("kontur") or []) != 4:
+            raise ValueError(f"rum ska ha namn och kontur [x0, y0, x1, y1]: {r}")
+    for o in ny.get("objekt") or []:
+        if o.get("typ") not in kanda:
+            raise ValueError(f"okänd typ «{o.get('typ')}», se --symboler")
+        if not o.get("pts") and not all(isinstance(o.get(k), (int, float)) for k in ("x", "y")):
+            raise ValueError(f"objekt ska ha x och y i mm: {o}")
+    namn = {r.get("namn") for r in ny.get("rum") or []}
+    meta = pl.setdefault("meta", {})
+    if namn:
+        ersatta = sorted({r.get("namn") for r in meta.get("rum") or [] if r.get("namn") in namn})
+        if ersatta:
+            print(f"Ersatte rum med samma namn: {', '.join(ersatta)}. Två olika rum ska ha olika namn.")
+        meta["rum"] = [r for r in meta.get("rum") or [] if r.get("namn") not in namn] + ny["rum"]
+    pl.setdefault("objekt", []).extend(dict(o, rot=o.get("rot", 0)) for o in ny.get("objekt") or [])
+    pl.setdefault("grupper", {}).update(ny.get("grupper") or {})
+    return len(namn), len(ny.get("objekt") or [])
 
 
 def spara_placering(data):
@@ -2351,6 +2393,15 @@ def rumtyp_hojd(pl, o):
     return None, ""
 
 
+def regler_punkter():
+    """Punkterna i rumschecklistor.json per id (för skälet bakom ett objekt)."""
+    try:
+        import bostad                      # lägenhetsbyggaren följer inte med alla utgåvor
+    except ImportError:
+        return {}
+    return bostad.punkter()
+
+
 def varfor(pl, vad):
     """"""
     import regler
@@ -2386,6 +2437,20 @@ def varfor(pl, vad):
     o = next((o for o in objekt if str(o.get("id")) == vad), None)
     if o is None:
         return f"Hittar varken objekt, regel eller produkt «{vad}»."
+    skal = []
+    for nyckel, rubrik in (("finns", "Finns"), ("plats", "Står där"), ("hojd", "Höjd"), ("grupp", "Grupp")):
+        s = (o.get("skal") or {}).get(nyckel)
+        if s:
+            try:
+                import bostad
+                antaganden = bostad.ANTAGANDEN
+            except ImportError:
+                antaganden = {}
+            text = (regler_punkter().get(s[0]) or {}).get("text") or antaganden.get(s[0], (None, ""))[1]
+            skal.append(f"{rubrik}: {s[0]} ({s[1]})" + (f" {text[:110]}" if text else ""))
+    plats = o.get("regelplats")
+    if plats and o.get("x") is not None and math.dist(plats, (o["x"], o["y"])) > 35:
+        skal.append(f"Flyttad sedan regeln placerade den (regeln gav {plats[0]}, {plats[1]}): skälet för platsen gäller inte längre.")
     rum = rum_post(pl, o["x"], o["y"]) if o.get("x") is not None else None
     ut = [f"{vad}: {o.get('typ')}" + (f", produkt {o['produkt']}" if o.get("produkt") else ""),
           f"Rum: {rum.get('namn') or '?'} (klasskod {rum.get('klasskod') or 'saknas'}, typ {', '.join(sorted(rum_typer(rum))) or 'okänd'})" if rum else "Rum: inget",
@@ -2399,7 +2464,7 @@ def varfor(pl, vad):
             ut.append(f"Utan den: {h2:g} mm, {namn(k2)}")
     if not meta.get("regelverk"):
         ut.append("Projektet har inte regelverket påslaget, så reglerna i regler.json används inte här.")
-    return "\n".join(ut)
+    return "\n".join(ut + skal)
 
 
 def standardregel_hojd(pl, o):
@@ -5470,6 +5535,16 @@ def export_ram(pl):
     return val, (u["T"] if val == "underlag" else TIDENT)
 
 
+def bara_el(pl):
+    """Ska DXF:en bara bära elen, utan underlaget? Projektets val i meta gäller.  Ett PDF-underlag har ingen fil att
+    referera till och kopieras in som förut."""
+    meta = pl.get("meta") or {}
+    if "export_bara_e" in meta:
+        return bool(meta["export_bara_e"])
+    cad = CFG.get("origo") == "dwg" or (CFG.get("_underlag") or {}).get("typ") in ("dwg", "dxf")
+    return bool(CFG.get("export_bara_e")) and cad
+
+
 def exportera_dxf(pl, bak, mal=None):
     """Skriver DXF och returnerar sökvägen.  Prov och skript anger ALLTID mal=
     (se svarta boken 2026-11-20).
@@ -5487,7 +5562,7 @@ def exportera_dxf(pl, bak, mal=None):
     etik_d, hanv, littera_d, km_d = bladens_texter(pl, bak)      # texterna och hänvisningarna räknade per blad, med littera: samma platser som PDF:en
     d = Dxf(s, T)
     egen = egen_dragning_ritning(pl, s)
-    if not meta.get("export_bara_e"):
+    if not bara_el(pl):
         for fig in bak["figurer"]:
             lager = "A-LACKBOX" if fig["k"] == "lack" else "A-BAKGRUND"
             d.poly(lager, fig["p"], fig["c"])
@@ -5651,7 +5726,7 @@ def raknare(pl):
     for o in pl["objekt"]:
         if o.get("bef"):
             continue
-        if o["typ"] in ("text", "armranna") + tuple(KABELLINJER):     # armaturrännan har egen rad i förklaringen och materialförteckningen; kraftkabeln
+        if o["typ"] in ("text", "moln", "armranna") + tuple(KABELLINJER):     # armaturrännan har egen rad i förklaringen och materialförteckningen; kraftkabeln
             continue                                          # är en linje med hänvisning, ingen apparat
         if o["typ"] == "markror":
             totalt["Markrör"] = totalt.get("Markrör", 0) + 1
@@ -6249,6 +6324,13 @@ def _egna_linjer_ett(k, karta, s, vanda):
             forst = next((x for x in led if x[1] == "in"), led[0])
             q = (k["fran"] if forst[1] == "in" else k["noder"])[forst[0]]
             sida = 1 if (q["x"] - tp[0]) * t[0] + (q["y"] - tp[1]) * t[1] >= 0 else -1
+            if k["stracka"][forst[0]].get("efter_via"):       # rumsdragningens stråk: sidan ledningen kommer från, inte var grannen sitter
+                v = k["stracka"][forst[0]].get("via") or []
+                for p in (v[::-1] if forst[1] == "in" else v):
+                    langs = (p[0] - tp[0]) * t[0] + (p[1] - tp[1]) * t[1]
+                    if abs(langs) > 20:
+                        sida = 1 if langs > 0 else -1
+                        break
             if k["stracka"][forst[0]].get("sida") in (1, -1):      # sidan satt för hand: när ledningen annars korsar gruppens egen gren
                 sida = k["stracka"][forst[0]]["sida"]
             if o.get("id") in vanda:
@@ -6529,6 +6611,7 @@ def ledningskontroll_varningar(pl):
 
     antal = {}
     stracka_bitar = []                       # (a, b, grupp, ur centralen)
+    stralar = set()                          # bitar som går rakt ur en takdosa i en bostad (rumsdragning.py): får gå snett
     for g, strackor in egna.items():
         rad = led.get(g)
         if not rad:
@@ -6537,6 +6620,8 @@ def ledningskontroll_varningar(pl):
         for i, (d, ben) in enumerate(zip(strackor, rad["seg"])):
             p = [q for j, q in enumerate(ben) if j == 0 or math.dist(q, ben[j - 1]) > 1]
             stracka_bitar += [(a, b, g, i in matare) for a, b in zip(p, p[1:])]
+            if d.get("strale"):
+                stralar.update((tuple(a), tuple(b)) for a, b in zip(p, p[1:]))
             for a, b, c in zip(p, p[1:], p[2:]):
                 ux, uy, wx, wy = b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]
                 if (ux * wx + uy * wy) / (math.hypot(ux, uy) * math.hypot(wx, wy)) < -0.2:
@@ -6547,7 +6632,7 @@ def ledningskontroll_varningar(pl):
             for oid in (d.get("fran"), d.get("till")):
                 o = objekt.get(oid)
                 r = _ryggfast(o, karta, s) if o and len(p) > 1 else None
-                if o and not r and o.get("typ") not in DOSA_KRAV_UNDANTAG:      # en armatur eller apparat med tre ledningar: de möts utan dosa
+                if o and not r and o.get("typ") not in DOSA_KRAV_UNDANTAG and not (d.get("strale") and oid == d.get("fran")):      # en armatur eller apparat med tre ledningar: de möts utan dosa
                     antal[oid] = antal.get(oid, 0) + 1
                 if not r:
                     continue
@@ -6574,7 +6659,7 @@ def ledningskontroll_varningar(pl):
 
     for a, b, g, m in stracka_bitar:      # en lång sned ledning rätt över: ledningar går längs väggarna och viker 45° bara in mot en dosa eller tjockis
         L = math.dist(a, b)
-        if abs(a[0] - b[0]) > 3 and abs(a[1] - b[1]) > 3 and L > DIAGONAL_MAX_PAPPER_MM * s:
+        if (tuple(a), tuple(b)) not in stralar and abs(a[0] - b[0]) > 3 and abs(a[1] - b[1]) > 3 and L > DIAGONAL_MAX_PAPPER_MM * s:
             larm(("diagonal", *sorted((tuple(round(v) for v in a), tuple(round(v) for v in b)))),
                  f"grupp {g} går sned {L:.0f} mm ({L / s:.0f} mm på papperet, gränsen är {DIAGONAL_MAX_PAPPER_MM:g}): ledningar ritas längs väggarna "
                  f"och viker 45° bara in mot en dosa eller tjockis; lägg den längs väggen, och sned bara när det inte finns plats",
@@ -8954,6 +9039,7 @@ def overlapp_varningar(pl):
     """En varning per par objekt som ligger i varandra eller för nära varandra på något blad, med bladen de syns på, och en per kabel eller rör
     som går genom ett objekt det inte slutar i. Parets mått tas från första bladet det syns på (centralen och genomföringen syns på tre blad
     med samma läge)."""
+    pl = dict(pl, objekt=[o for o in pl["objekt"] if o.get("typ") != "moln"])      # molnet ritas runt det olösta och ska få ligga över det
     s = float(pl.get("ritningsskala", CFG["ritningsskala"]))
     krav = OVERLAPP_AVSTAND_PAPPER_MM * s
     pap = f"{OVERLAPP_AVSTAND_PAPPER_MM:g}".replace(".", ",")
@@ -9126,7 +9212,7 @@ def varningar(pl):
     _sn = {s["id"]: s["namn"] for s in symboler()}
     per_grupp, _ = raknare(pl)
     cs = enlinje_pa(pl)
-    utan_grupp = {"Kabelstege", *(_sn.get(t, t) for t in ("stallverk", "markfordelare", "vaxelriktare", "batterilager", "datauttag", "modbus_imd", "tempgivare_imd", "matare_vv_imd", "matare_el_imd", "tomdosa", "telestativ", "gateway", "insamlingsenhet_imd", *VANING_TYPER))}
+    utan_grupp = {"Kabelstege", *(_sn.get(t, t) for t in ("stallverk", "markfordelare", "vaxelriktare", "batterilager", "datauttag", "modbus_imd", "tempgivare_imd", "matare_vv_imd", "matare_el_imd", "tomdosa", "telestativ", "gateway", "insamlingsenhet_imd", "moln", *VANING_TYPER))}
     for g, ant in per_grupp.items():
         if g == "" and any(n not in utan_grupp for n in ant):
             v.append("Symboler utan grupp: " + ", ".join(f"{n} {a} st" for n, a in ant.items() if n not in utan_grupp))
@@ -9148,8 +9234,11 @@ def varningar(pl):
         if not _styrgrupp(pl.get("grupper", {}).get(g)) and not str(pl.get("grupper", {}).get(g, {}).get("sakring", "")).strip():
             v.append(f"Grupp {g} saknar säkring")
     pap = CFG.get("papper", "auto")
+    sk = float(pl.get("ritningsskala", CFG["ritningsskala"]))
+    if CFG.get("ram") == "ruta" and sk not in (50, 100):
+        v.append(f"Skalan 1:{sk:g}: planer ritas i 1:50 eller 1:100 när det går. Byt skala eller ange skälet")
     if CFG.get("ram") == "ruta":
-        if pap in PAPPER and _ruta_kolumn_behov(pl) > PAPPER[pap][1]:
+        if pap in PAPPER and _ruta_kolumn_behov(pl) > PAPPER[pap][1] and CFG.get("forklaringar") != "under":
             v.append(f"Förklaringar, gruppförteckning och föreskrifter ryms inte på {pap} (behöver ca "
                      f"{_ruta_kolumn_behov(pl) / 72 * 25.4:.0f} mm höjd, papperet är {PAPPER[pap][1] / 72 * 25.4:.0f} mm): "
                      f"PDF:en ritas på nästa storlek")
@@ -9183,7 +9272,7 @@ def varningar(pl):
         namn.update({"kabelstege": "Kabelstege", "armranna": "Armaturskena", "markror": "Markrör", "kraftkabel": "Kraftkabel", "fiberkabel": "Fiberkabel", "nodsignalkabel": "Nödsignalledning", "givarror": "Rör för golvgivare", "teleror": "Rör för tele och data", "tomror": "Tomrör", "busskabel": "M-Bus-kabel", "ledlist": "LED-list", "datakabel": "Datakabel"})
         utan = {}
         for o in pl["objekt"]:
-            if o.get("bef") or o.get("typ") in ("text", "markror", "markfordelare", "stallverk", "matare_el_imd") + VANING_TYPER + tuple(KABELLINJER):      # befintligt är inget nytt; fri text har ingen höjd; markrör och nedgrävd fördelare ligger i mark (djup, inte höjd); ställverket står på golvet; elmätaren sitter i centralen
+            if o.get("bef") or o.get("typ") in ("text", "moln", "markror", "markfordelare", "stallverk", "matare_el_imd") + VANING_TYPER + tuple(KABELLINJER):      # befintligt är inget nytt; fri text har ingen höjd; markrör och nedgrävd fördelare ligger i mark (djup, inte höjd); ställverket står på golvet; elmätaren sitter i centralen
                 continue
             if hojd_av(pl, o) is None:
                 utan[o.get("typ")] = utan.get(o.get("typ"), 0) + 1
@@ -9192,7 +9281,7 @@ def varningar(pl):
     if cs:
         v += enlinje_varningar(pl)
         v += enlinje_kontroll(pl)
-        saknar = [g for g in _gruppnamn(pl) if not (_styrgrupp(pl.get("grupper", {}).get(g, {})) and pl["grupper"][g].get("i_centralen")) and not str(pl.get("grupper", {}).get(g, {}).get("kabel", "")).strip()]
+        saknar = [g for g in _gruppnamn(pl) if not pl.get("grupper", {}).get(g, {}).get("i_centralen") and not str(pl.get("grupper", {}).get(g, {}).get("kabel", "")).strip()]
         if saknar:
             v.append("Enlinjeschema: kabel ej angiven för grupp " + ", ".join(saknar))
     v += kabel_fran_varningar(pl)
@@ -10074,7 +10163,7 @@ def grupp_langd_m(pl):
     (langd_m), annars sträckan i plan. En grupp med egen, förgrenad dragning räknar vägen från centralen till den bortersta punkten
     (vag_m). Ingår en sträcka utan längd (central saknas) ingår gruppen inte."""
     sum_, ofullst = {}, set()
-    for r in kabellista(pl):
+    for r in kabellista(pl, data=False):
         g = r.get("grupp")
         v = r.get("langd_m") if r.get("langd_m") is not None else r.get("langd_plan_m")
         if v is None:
@@ -10330,15 +10419,15 @@ def kabel_fran_varningar(pl):
     return v
 
 
-def kabellista(pl):
+def kabellista(pl, data=True):
     """Se _kabellista_rakna."""
-    return _minnes("kabellista", pl, lambda: _kabellista_rakna(pl))
+    return _minnes("kabellista", pl, lambda: _kabellista_rakna(pl, data), extra=data)
 
 
-def _kabellista_rakna(pl):
+def _kabellista_rakna(pl, data=True):
     """_kabellista_egen för planen, och för projekt med `kompletterande_ritningar` även de andra planens kablar: gruppraderna läggs in vid sin
     grupp och numreras efter den egna planens, övriga kabellinjer sist. Rader utan sträcka (grupp utan apparater på planen) tas inte med."""
-    rader = _kabellista_egen(pl)
+    rader = _kabellista_egen(pl, data)
     andra = _kompletterande_placeringar()
     if not andra:
         return rader
@@ -10346,7 +10435,7 @@ def _kabellista_rakna(pl):
     fore, grupprader = rader[:forsta], [r for r in rader if r["grupp"]]
     ovriga = [r for r in rader[forsta:] if not r["grupp"]]
     for p in andra:
-        for r in _kabellista_egen(p):
+        for r in _kabellista_egen(p, data):
             if not (r["fran"] or r["till"]):
                 continue
             if not r["grupp"]:
@@ -10358,7 +10447,7 @@ def _kabellista_rakna(pl):
     return fore + sorted(grupprader, key=lambda r: ordning.index(r["grupp"])) + ovriga
 
 
-def _kabellista_egen(pl):
+def _kabellista_egen(pl, data=True):
     """Kabellistan: en rad per fysisk kabel, med eget id (grupp och löpnummer från centralen: G1-1, G1-2 ...). I en grupp är kabeln
     mellan centralen och första apparaten en rad (matarkabeln, den som går i tjockisen), och därefter en rad per sträcka mellan två
     apparater. 
@@ -10511,7 +10600,8 @@ def _kabellista_egen(pl):
                       "e_nr": str(o.get("e_nr", "")).strip(), "fran": kabellinje_fran(pid, o), "till": str(o.get("till") or "").strip(),
                       "innehall": "", "antal": 0, "langd_m": lm, "langd_text": _m_text(lm * 1000.0) if lm is not None else "ej angiven",
                       "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": True})
-    rader += _datakablar(pid, vertikalt, etikett, res)
+    if data:
+        rader += _datakablar(pid, vertikalt, etikett, res)
     return rader
 
 
@@ -10916,7 +11006,8 @@ def papper_for(pl, bak, onskat=None):
     x0v, y0v, x1v, y1v = bak["visa"]
     onskat = CFG.get("papper", "auto") if onskat is None else onskat
     if CFG.get("ram") == "ruta":
-        return valj_papper_ruta((x1v - x0v) * kk, (y1v - y0v) * kk, onskat, _ruta_kolumn_behov(pl))
+        return valj_papper_ruta((x1v - x0v) * kk, (y1v - y0v) * kk, onskat, _ruta_kolumn_behov(pl),
+                               forklaringar_under_h(pl, (x1v - x0v) * kk))
     return valj_papper((x1v - x0v) * kk, (y1v - y0v) * kk, onskat, hogerkolumn_hojd(pl))
 
 
@@ -10955,6 +11046,7 @@ def forklaring_bara_bollar(pl):
 
 
 FORKLARING_STANDARD = ("brytare", "vaxelbrytare", "trappbrytare", "dimmer", "dosa", "central", "stallverk", "vaning_upp", "vaning_ned")
+FORKLARING_SPALT = 230          # pt: spaltbredd för förklaringarna under planen
 FORKLARING_RAD, FORKLARING_RAD_TAT = 26, 23
 
 
@@ -11041,11 +11133,15 @@ def _teckenforklaring(sida, pl, rx, y, rubrik="Teckenförklaring", understruken=
         sida.insert_text(fitz.Point(rx + 70, y + 12), text, fontsize=10, fontname="helv")
         y += 26
     skrivna = set()          # två typer med samma namn (rörutloppet för belysning och för kraft) får en rad
+    spalt = pl.get("_spalt")     # (nedersta y, spaltbredd): förklaringarna under planen, i spalter åt höger
+    topp, lagsta = y, y
     for sym in symboler_med_montage(pl):
         n = totalt.get(sym["namn"], 0)
         if not n or sym["namn"] in skrivna or not i_teckenforklaring(pl, sym):
             continue
         skrivna.add(sym["namn"])
+        if spalt and y + rad + EXTRA_RAD > spalt[0] and y > topp:
+            rx, y = rx + spalt[1], topp
         _forklaringssymbol(sida, sh2, sym, rx + 24, y + 8)
         namn = (CFG.get("forklaring_namn") or {}).get(sym["id"]) or sym["namn"]    # projektets eget namn på raden
         namn += sym.get("forklaring_tillagg") or ""
@@ -11476,7 +11572,22 @@ def _ruta_kolumn_behov(pl):
     return _ruta_hojd_behov(max(_ruta_kolumnhojd(p) for p in sidor))
 
 
-def valj_papper_ruta(plan_b, plan_h, onskat="auto", kol_h=0.0):
+def forklaringar_under_h(pl, plan_b):
+    """None när projektet inte valt det."""
+    if CFG.get("forklaringar") != "under":
+        return None
+    sidor = [p for p in (blad_urval(pl, b) for b in BLAD if blad_har_innehall(pl, b)) if p["objekt"]] or [pl]
+    antal = max(1, int((plan_b - 14) // FORKLARING_SPALT))
+    hogst = max(_ruta_kolumnhojd(p) for p in sidor)
+    return 24 + math.ceil(max(hogst - 24, 0) / antal / FORKLARING_RAD) * FORKLARING_RAD + EXTRA_RAD + 12
+
+
+def slips_skala(pap_namn):
+    """Hur mycket ritningsslipsen förminskas på papperet.  Utan värdet ritas den i full storlek, som förut."""
+    return float(CFG.get("slips_a3") or 1.0) if pap_namn == "A3" else 1.0
+
+
+def valj_papper_ruta(plan_b, plan_h, onskat="auto", kol_h=0.0, under_h=None):
     """(namn, bredd, höjd) i pt: minsta papper, från det önskade och uppåt, som rymmer ram, plan, högerkolumn (kol_h = dess
     behov av papperets höjd) och utrymmet under planen. Ryms högerkolumnen inte på det önskade papperet väljs nästa storlek."""
     behov_b = RUTA_FL + 2 * RUTA_PLAN_LUCKA + plan_b + RUTA_HOGERKOL_MIN + RUTA_F
@@ -11485,7 +11596,14 @@ def valj_papper_ruta(plan_b, plan_h, onskat="auto", kol_h=0.0):
     ordning = alla[alla.index(onskat):] if onskat in alla else ["A3", "A2", "A1"]
     for n in ordning:
         w, h = PAPPER[n]
+        k = slips_skala(n)
+        if k < 1:       # förminskad slips: både bredden och kolumnens höjd krymper
+            fri = 2 * RUTA_F + 2 * RUTA_PLAN_LUCKA + plan_h + RUTA_UNDER_PLAN
+            if behov_b - RUTA_HOGERKOL_MIN * (1 - k) <= w and max(fri, 2 * RUTA_F + (kol_h - 2 * RUTA_F) * k) <= h:
+                return n, w, h
         if behov_b <= w and behov_h <= h:
+            return n, w, h
+        if under_h is not None and behov_b <= w and max(2 * RUTA_F + RUTA_PLAN_LUCKA + plan_h + under_h, _ruta_hojd_behov(0)) <= h:
             return n, w, h
     raise ValueError(f"Planen och högerkolumnen ryms inte på {'/'.join(ordning)} i ritningsskala: behöver "
                      f"{behov_b / 72 * 25.4:.0f} x {behov_h / 72 * 25.4:.0f} mm papper. Välj större skala-nämnare.")
@@ -11602,11 +11720,27 @@ def _ruta_ram(sida, pl, blad, PW, PH, pap_namn, s, ox, oy, plan_b, plan_h, filna
     import pymupdf as fitz
     L_, T_, R_, B_ = _ruta_ramlinjer(sida, pl, PW, PH, filnamn)
     sida.draw_rect(fitz.Rect(ox, oy, ox + plan_b, oy + plan_h), color=(0, 0, 0), width=0.2)
+    k = slips_skala(pap_namn)
+    if k < 1:           # slipsen ritas i full storlek på ett eget blad och läggs in förminskad
+        slips = fitz.open()
+        hojd = (B_ - T_) / k
+        blad_ = slips.new_page(width=RUTA_NB + 2, height=hojd)
+        _forklaringar_i_kolumn(blad_, pl, 1, RUTA_NB, 16)
+        for i, t in enumerate(reversed(_radbryt(CFG.get("underlag_text") or "", RUTA_NB, 7.0))):
+            blad_.insert_text(fitz.Point(1, hojd - ruta_nh() - 6 - 9 * i), t, fontsize=7, fontname="helv", color=RITNING_SVART)
+        _ruta_namnruta(blad_, pl, 1, hojd - ruta_nh() - 0.5, RUTA_NB, blad, pap_namn, s)
+        sida.show_pdf_page(fitz.Rect(R_ - (RUTA_NB + 1) * k, T_, R_ + k, B_), slips, 0)
+        _ruta_under_planen(sida, ox, oy, plan_h, s)
+        return
     rx = R_ - RUTA_NB
     rb = RUTA_NB
     ny = B_ - ruta_nh()
     y = T_ + 16
-    y = _forklaringar_i_kolumn(sida, pl, rx, rb, y)
+    if CFG.get("forklaringar") == "under" and _ruta_hojd_behov(_ruta_kolumnhojd(pl)) > PH:
+        topp = oy + plan_h + 8                  # ryms inte ovanför namnrutan: i spalter under planen
+        _forklaringar_i_kolumn(sida, {**pl, "_spalt": (B_ - 6, FORKLARING_SPALT)}, ox, rb, topp)
+    else:
+        y = _forklaringar_i_kolumn(sida, pl, rx, rb, y)
     not_rader = _radbryt(CFG.get("underlag_text") or "", RUTA_NB, 7.0)
     if y > ny - 12 - 9 * len(not_rader):
         raise ValueError(f"Högerkolumnen ryms inte på {pap_namn}: förklaringar och föreskrifter slutar vid "
@@ -11615,13 +11749,17 @@ def _ruta_ram(sida, pl, blad, PW, PH, pap_namn, s, ox, oy, plan_b, plan_h, filna
     for i, t in enumerate(not_rader):
         sida.insert_text(fitz.Point(R_ - RUTA_NB, ny - 6 - 9 * (len(not_rader) - 1 - i)), t, fontsize=7, fontname="helv",
                          color=RITNING_SVART)
-    # norrpil och skalstock under planen
+    _ruta_under_planen(sida, ox, oy, plan_h, s)
+    _ruta_namnruta(sida, pl, R_ - RUTA_NB, ny, RUTA_NB, blad, pap_namn, s)
+
+
+def _ruta_under_planen(sida, ox, oy, plan_h, s):
+    """Norrpil och skalstock under planen."""
     pb = oy + plan_h
     if CFG.get("norr_grader") is not None:
         _norrpil(sida, ox + 50, pb + 48, float(CFG["norr_grader"]))
     if CFG.get("skalstock"):
         _skalstock(sida, ox + 130, pb + 40, s, 220.0)
-    _ruta_namnruta(sida, pl, R_ - RUTA_NB, ny, RUTA_NB, blad, pap_namn, s)
 
 
 
@@ -12401,6 +12539,10 @@ def _rita_sida(doc, pl, bak, blad=None, filnamn="", papper=None):
     marg = MARG
     ox, oy = (RUTA_FL + RUTA_PLAN_LUCKA, RUTA_F + RUTA_PLAN_LUCKA) if har_ruta else (marg, marg)
     pap_namn, PW, PH = papper or papper_for(pl, bak)
+    k_slips = slips_skala(pap_namn) if har_ruta else 1.0
+    if k_slips < 1:
+        ox = max(ox, (RUTA_FL + PW - RUTA_F - RUTA_NB * k_slips - (x1v - x0v) * kk) / 2)
+        oy = max(oy, (PH - (y1v - y0v) * kk) / 2)
     sida = doc.new_page(width=PW, height=PH)
     _ins = sida.insert_text
 
@@ -13051,7 +13193,7 @@ def enlinje_data(pl, central=None):
         grupprader.append({"typ": "grupp", "kod": "PSB" if info.get("psa") else ("DZ" if str(kab.get("kskydd", "")).strip() == "sakring" else "DB"),
                            "grupp": gruppkort(g), "pol": fas if fas in ("1", "3") else "",
                            "sakring": _med_enhet(sak) if sak else "", "kabel": grupp_kabeltext(info),
-                           "betjanar": str(info.get("matar", "")).strip(),
+                           "betjanar": str(info.get("matar", "")).strip(), "i_centralen": bool(info.get("i_centralen")),
                            "innehall": _innehall(g), "symboler": _sym(g)})
         if str(info.get("jfb", "")).strip():
             grupprader[-1]["jfb"] = str(info["jfb"]).strip()
@@ -13438,7 +13580,7 @@ def koppling_varningar(pl):
 
 
 LOSA_ENSKILDA = 6          # fler objekt än så av samma sort med samma brist blir ett enda fynd som visar alla, inte en rad per objekt
-LOSA_UTAN_GRUPP_UNDANTAG = ("text", "armranna", "markror", "kabelstege", "vaxelriktare", "batterilager", "datauttag", "modbus_imd", "tempgivare_imd", "matare_vv_imd", "matare_el_imd", "tomdosa", "telestativ", "gateway", "insamlingsenhet_imd", "vaning_upp", "vaning_ned") + tuple(KABELLINJER) + FORDELNINGSTYPER      # hör aldrig till en grupp
+LOSA_UTAN_GRUPP_UNDANTAG = ("text", "moln", "armranna", "markror", "kabelstege", "vaxelriktare", "batterilager", "datauttag", "modbus_imd", "tempgivare_imd", "matare_vv_imd", "matare_el_imd", "tomdosa", "telestativ", "gateway", "insamlingsenhet_imd", "vaning_upp", "vaning_ned") + tuple(KABELLINJER) + FORDELNINGSTYPER      # hör aldrig till en grupp
 _LOSA_OBESLUTAT = re.compile(r"ej avgjord|oavgjord|okänd|okända|ej bekräftad|ej bekräftat|ej angiven|ej valt|obeslutad", re.I)
 
 
@@ -13617,7 +13759,7 @@ def losa_trad(pl):
         saknas = []
         if not _styrgrupp(info) and not str(info.get("sakring", "")).strip():
             saknas.append("säkring")
-        if g in enlinje_grupper and not str(info.get("kabel", "")).strip():      # som enlinjevarningen: styrgrupper ingår
+        if g in enlinje_grupper and not info.get("i_centralen") and not str(info.get("kabel", "")).strip():      # som enlinjevarningen: styrgrupper ingår
             saknas.append("kabel")
         if saknas:
             ut.append(_losa_post("Grupper", f"Grupp {g}: {' och '.join(saknas)} ej " + ("angiven" if len(saknas) == 1 else "angivna"),
@@ -13643,7 +13785,7 @@ def losa_trad(pl):
     # 5. Höjd över golv (samma urval som varningen, som bara ges när projektet har ritningsblock)
     if CFG.get("ritningsblock"):
         for typ in dict.fromkeys(o.get("typ") for o in nya):
-            if typ in ("text", "markror", "stallverk") + tuple(KABELLINJER):
+            if typ in ("text", "moln", "markror", "stallverk") + tuple(KABELLINJER):
                 continue
             os_ = [o for o in nya if o.get("typ") == typ and hojd_av(pl, o) is None]
             ut += _losa_poster("Höjd över golv", os_, lambda o: f"{_losa_namn(o)}: höjd över golv saknas",
@@ -14832,7 +14974,7 @@ def underlag_bygg_cad(k):
         _lagg_underlag(d, uppl, fil_namn)
         d["ny_fil"](d["modell"] / "bakgrund.json")
         (d["modell"] / "bakgrund.json").write_text(json.dumps(bak, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        cfg = {**d["cfg"], "namn": namn, "projektnr": nr, "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG", "underrubrik": namn,
+        cfg = {**NYTT_PROJEKT, **d["cfg"], "namn": namn, "projektnr": nr, "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG", "underrubrik": namn,
                "projekt_rad": f"{namn} ({nr})" if nr else namn, "ritning_rad": "El – plan, preliminärt underlag",
                "underlag_text": "",
                "kalla_fil": d["rel"](d["underlag"] / fil_namn), "kalla_typ": uppl.suffix[1:], "ritningsskala": ut_skala, "origo": "dwg",
@@ -14881,7 +15023,7 @@ def underlag_bygg(k):
                 else "underlag.pdf")
         pdf_namn = _underlag_filnamn(d, orig, uppl)
         _lagg_underlag(d, uppl, pdf_namn)
-        cfg = {**d["cfg"], "namn": namn, "projektnr": nr, "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG", "underrubrik": namn,
+        cfg = {**NYTT_PROJEKT, **d["cfg"], "namn": namn, "projektnr": nr, "titel": "EL – PLAN, PRELIMINÄRT UNDERLAG", "underrubrik": namn,
                "projekt_rad": f"{namn} ({nr})" if nr else namn, "ritning_rad": "El – plan, preliminärt underlag",
                "underlag_text": "",
                "pdf": d["rel"](d["underlag"] / pdf_namn), "sida": 0, "skala_ark": skala, "skala_nominell": nom, "ritningsskala": ut_skala,
@@ -15174,7 +15316,7 @@ def projekt_info():
     except ValueError as e:
         papper, pap_fel = None, str(e)
     return {"namn": CFG["namn"], "projektnr": CFG["projektnr"], "skala_ark": CFG["skala_ark"],
-            "ritningsskala": CFG["ritningsskala"], "papper": papper, "papper_fel": pap_fel,
+            "ritningsskala": CFG["ritningsskala"], "bara_el_forval": bara_el({}), "papper": papper, "papper_fel": pap_fel,
             "papper_auto": CFG.get("papper", "auto") == "auto",
             "arbetsmapp": str(MODELL), "kontroll": bak.get("kontroll", {}),
             "forvantat": {} if CFG.get("_underlag") else (bak.get("forvantat") or CFG.get("forvantat", {})),
@@ -15410,11 +15552,14 @@ class Hanterare(BaseHTTPRequestHandler):
                     raise ValueError("Okänt projekt")
                 oppna_projekt(lista[kropp["id"]], spara_senaste=not SJALVSTANDIG)
                 self._skicka(200, projekt_info())
+            elif self.path == "/api/placering" and kropp.get("mtime") is None and PLACERING_FIL.exists():
+                self._skicka(409, {"fel": "mtime saknas: hämta GET /api/placering och skicka med mtime. Ingenting sparades", "mtime": mtime()})
             elif self.path == "/api/placering":
                 gammal = las_placering()
                 if spara_om_oforandrad(kropp["data"], kropp.get("mtime")):
                     logga_andringar(gammal, kropp["data"])
-                    self._skicka(200, {"mtime": mtime()})
+                    fel = okanda_typer(kropp["data"])
+                    self._skicka(200, {"mtime": mtime(), **({"varningar": fel} if fel else {})})
                 else:
                     self._skicka(409, {"fel": "Placeringsfilen ändrades sedan sidan läste den; ingenting sparades", "mtime": mtime()})
             elif self.path == "/api/fokus":
@@ -15449,7 +15594,7 @@ class Hanterare(BaseHTTPRequestHandler):
                                    "stallverk": [str(p) for p in stallverk_ut] if stallverk_ut else [],
                                    "huvudledning": str(huvudledning_pdf) if huvudledning_pdf else "",
                                    "handlingsforteckning": hf_fil,
-                                   "ram": ram, "bara_e": bool((pl.get("meta") or {}).get("export_bara_e")),
+                                   "ram": ram, "bara_e": bara_el(pl),
                                    "passmarken": [[n, round(t_pa(T, p[0], p[1])[0]), round(t_pa(T, p[0], p[1])[1])]
                                                   for n, p in passpunkter(bak)]
                                    if (pl.get("meta") or {}).get("export_passmarken") else [],
@@ -15612,10 +15757,13 @@ def main():
     ap.add_argument("--kund", default="", help="beställare (med --nytt --uppdrag)")
     ap.add_argument("--kort", default="", help="kortnamn till filnamnen, t.ex. Skolan1 (med --nytt --uppdrag; standard ur namnet)")
     ap.add_argument("--koppla", default="", help="med --nytt --uppdrag: trädmappens namn för ett uppdrag som redan finns i projektmappen och datamappen")
-    ap.add_argument("--skala", type=float, default=100, help="underlagets ritningsskala, nämnaren (med --nytt)")
+    ap.add_argument("--skala", type=float, help="underlagets ritningsskala, nämnaren (med --nytt; krävs för PDF utan --kal)")
     ap.add_argument("--ritningsskala", type=float, help="skala för utritningen, standard samma som underlaget")
     ap.add_argument("--visa-pt", help="planytan i PDF-punkter: x0,y0,x1,y1 (y nedåt, som i PDF) (med --nytt)")
     ap.add_argument("--kal", help="kalibrering ax,ay,bx,by,verkligt_mm: två PDF-punkter med känt avstånd (med --nytt)")
+    ap.add_argument("--symboler", action="store_true", help="lista symbolernas id (fältet «typ») och avsluta")
+    ap.add_argument("--material", action="store_true", help="skriv materiallistan för projektet och avsluta")
+    ap.add_argument("--lagg-in", metavar="FIL.json", help="lägg in rum, objekt och grupper ur en JSON-fil och avsluta")
     a = ap.parse_args()
     PORT = a.port
     if a.rot:
@@ -15627,6 +15775,9 @@ def main():
         if not a.namn:
             sys.exit("--nytt kräver --namn")
         fil = Path(a.nytt)
+        if a.skala is None and fil.suffix.lower() == ".pdf" and not a.kal:
+            sys.exit("--nytt med en PDF kräver --skala (till exempel 50) eller --kal. Skalan gissas aldrig.")
+        a.skala = a.skala or 100
         try:
             up = underlag_ladda(fil.name, fil.read_bytes())
         except (ValueError, OSError) as e:
@@ -15661,7 +15812,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.kontroll or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
+    elif not (a.bygg or a.export or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -15748,18 +15899,40 @@ def main():
         hoppade = []
         andringar = utplacering_forslag(pl, bak.get("figurer", []), bak.get("lagernamn"), hoppade)
         if a.placera and andringar:
-            lage = {f["id"]: f for f in andringar}
-            for o in pl.get("objekt", []):
-                if o.get("id") in lage:
-                    o["x"], o["y"] = lage[o["id"]]["x"], lage[o["id"]]["y"]
+            try:
+                import bostad
+                bostad.flytta({"rum": [], "oppningar": []}, pl.get("objekt", []), andringar)     # skälet följer med flytten
+            except ImportError:
+                lage = {f["id"]: f for f in andringar}
+                for o in pl.get("objekt", []):
+                    if o.get("id") in lage:
+                        o["x"], o["y"] = lage[o["id"]]["x"], lage[o["id"]]["y"]
             spara_placering(pl)
         print(json.dumps({"flyttade" if a.placera else "skulle_flyttas": andringar, "inte_bedomda": hoppade}, ensure_ascii=False, indent=1))
+        return
+    if a.symboler:
+        for s_ in sorted(symboler(), key=lambda s_: (s_.get("kategori") or "", s_["id"])):
+            print(f"{s_['id']:<28} {s_.get('kategori') or '':<12} {s_.get('namn') or ''}")
+        return
+    if a.material:
+        print(json.dumps(material(las_placering()), ensure_ascii=False, indent=1))
+        return
+    if a.lagg_in:
+        pl = las_placering()
+        try:
+            rum_n, obj_n = lagg_in(pl, json.loads(Path(a.lagg_in).read_text(encoding="utf-8-sig")))
+        except (OSError, ValueError) as e:
+            sys.exit(f"Fel: {e}")
+        spara_placering(pl)
+        print(f"Inlagt: {rum_n} rum, {obj_n} objekt. Kör --rikta alla och --kontroll.")
         return
     if a.kontroll:
         sakra_bakgrund()
         pl = las_placering()
+        import rumskrav
         print(json.dumps({"losa_tradar": [{"kategori": f["kategori"], "text": f["text"]} for f in losa_trad(pl)],
-                          "varningar": varningar(pl)}, ensure_ascii=False, indent=1))
+                          "varningar": okanda_typer(pl) + varningar(pl),
+                          "inte_kontrollerat": rumskrav.inte_provat(pl)}, ensure_ascii=False, indent=1))
         return
     if a.ljusrum:
         over = {"lumen": a.lumen, "takhojd_mm": a.takhojd, "flytta": {}, "mal": {}}

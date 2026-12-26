@@ -27,7 +27,7 @@ def main():
         egna = Path(tmp) / "egna_symboler.json"
         egna.write_text(json.dumps({"symboler": [{"id": "kamera", "namn": "Kamera", "kategori": "tele", "lager": "E-TELE",
                                                   "geom": [["c", 0, 0, 1.5]]}]}), encoding="utf-8")
-        miljo = {**os.environ, "ELPLAN_PROJEKT": tmp, "PYTHONUTF8": "1", "ELPLAN_EGNA_SYMBOLER": str(egna)}
+        miljo = {**os.environ, "ELPLAN_PROJEKT": tmp, "ELPLAN_MINA_PROJEKT": tmp, "PYTHONUTF8": "1", "ELPLAN_EGNA_SYMBOLER": str(egna)}
         p = subprocess.Popen([sys.executable, str(ROT / "elplan" / "elplan.py"), "--projekt", str(projekt), "--port", str(PORT),
                               "--ingen-webblasare"], env=miljo)
         try:

@@ -1722,7 +1722,7 @@ function syncMetaUI(){
   const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
   $('#xcs').checked=m.centralschema_i_pdf!==false;$('#xid').checked=!!m.id_pa_ritning;$('#huvud').value=m.huvudsakring||'';
   const en=m.enlinje||{};['central','bilaga','matning','ik','ledningssystem','kapsling'].forEach(k=>{$('#enl_'+k).value=en[k]||''});$('#enlforut').value=en.forutsattningar||'';
-  $('#xbarae').checked=!!m.export_bara_e;$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
+  $('#xbarae').checked='export_bara_e' in m?!!m.export_bara_e:!!(INFO&&INFO.bara_el_forval);$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
   $('#xramrad').style.display=INFO&&INFO.underlag?'flex':'none';
   $('#ritnr').value=m.ritningsnr||'';$('#rev').value=m.revision||'';
   hojSig='';uiHojder();stvSync();stvFaSkjut();

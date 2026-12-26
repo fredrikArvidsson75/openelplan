@@ -53,6 +53,8 @@ def checklistor(fil=None):
     for namn, d in filer():
         for ny in d.get("punkter") or []:
             i, typ = ny.get("id"), ny.get("rumstyp")
+            if "antal" in ny and not (isinstance(ny["antal"], dict) and ("fast" in ny["antal"] or "formel" in ny["antal"])):
+                _varna(f"{namn}: punkten {i}: antal skrivs {{\"fast\": 4}} eller {{\"formel\": \"vagglangd_m / 3.75\"}}. Punkten prövas inte.")
             if i in finns:
                 finns[i].update({k: v for k, v in ny.items() if k != "rumstyp"})
                 continue

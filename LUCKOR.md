@@ -47,7 +47,8 @@ Inga just nu. Nya hinder hamnar i tabellen.
 - **Inget bidragsavtal.** En eventuell stängd version görs som en separat version. Andras bidrag kan bara ingå i den
   om de säger ja.
 - **Huvudexemplar:** tills det finns en första användare utvecklas koden i upphovspersonens eget förråd och
-  exporteras hit. Ändringar som görs direkt i `elplan/` här skrivs över vid nästa export.
+  exporteras hit. En ändringsbegäran mot `elplan/` förs därför in i upphovspersonens förråd före nästa export.
+  Egna regler och symboler hör hemma i `mina_regler/` och `mitt_trad/`, som inte skrivs över.
 
 ## Tekniskt som återstår
 
@@ -56,6 +57,6 @@ Inga just nu. Nya hinder hamnar i tabellen.
 - Vissa texter förutsätter att en medhjälpare (en AI-assistent) läser projektfilerna.
 - PyMuPDF är låst till 1.x. 2.x drar med sig tilläggspaket vars licenser inte är genomgångna.
 - PyMuPDF varnar för att namnet `fitz` ska fasas ut.
-- Testerna omfattar bara start och export.
+- Testerna omfattar start och export, egna regler och inläsning av DXF.
 - Provat för hand på Windows med Python 3.14. På Linux går bara det automatiska starttestet igenom. Mac är inte provat.
 - Den automatiska kontrollen (GitHub Actions) körs vid varje ändring, på Windows och Linux med Python 3.12 och 3.14.

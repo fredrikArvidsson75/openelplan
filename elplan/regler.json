@@ -103,6 +103,13 @@
    "varde": 200,
    "niva": "firma",
    "kalla": "eget val 2026-12-13"
+  },
+  {
+   "id": "rad.till_staduttag",
+   "vad": "matt",
+   "varde": 130,
+   "niva": "firma",
+   "kalla": "eget val 2026-12-26: städuttagets symbol mot strömbrytarens"
   }
  ]
 }

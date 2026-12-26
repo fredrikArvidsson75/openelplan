@@ -166,6 +166,24 @@ def _ute_brister(i_rummet, rekt, objekt, symbolkarta):
     return brister
 
 
+PUNKTER_MED_KRAV = ("ALLA-UTT-1", "ALLA-LJUS-1", "BAD-1", "BAD-3", "KO-1", "KO-2", "KT-1", "KT-2", "KT-4", "KOK-1")
+
+
+def inte_provat(pl, fil=HERE / "rumschecklistor.json"):
+    """Vad kontrollen INTE har prövat, så att en tom lista inte läses som att ritningen duger."""
+    ut = ["Placering, höjder, gruppindelning och säkerhet granskas inte fullt ut."]
+    if not (pl.get("meta") or {}).get("rum"):
+        return ["Inga rum i meta.rum: inga rumskrav är prövade."] + ut
+    try:
+        p, _ = _punkter(fil)
+    except (OSError, ValueError, KeyError):
+        return ["Checklistorna gick inte att läsa: inga rumskrav är prövade."] + ut
+    saknar = [i for i in PUNKTER_MED_KRAV if i in p and not p[i].get("antal")]
+    if saknar:
+        ut.insert(0, f"Krav utan antal, alltså inte prövade: {', '.join(saknar)}. Lägg in dem i mina_regler.")
+    return ut
+
+
 def rumskrav(pl, rum_post, symbolkarta, fil=HERE / "rumschecklistor.json"):
     """[{namn, brister: [text], rekt: [(x0,y0,x1,y1)], vagglangd_m, yta_m2}] för rummen i meta.rum där något är under grundregeln."""
     alla = (pl.get("meta") or {}).get("rum") or []
@@ -225,10 +243,12 @@ def rumskrav(pl, rum_post, symbolkarta, fil=HERE / "rumschecklistor.json"):
         if "KONT" in typer:
             krav, har = antal("KT-1"), sum(BRUNNAR.get(o.get("typ"), 0) for o in i_rummet)
             if krav and har < krav:
-                brister.append(f"{har} uttagsbrunnar, {v['arbetsplatser']:g} arbetsplatser ger {krav:g}")
+                for_ = f"{v['arbetsplatser']:g} arbetsplatser ger" if v.get("arbetsplatser") else "kravet är"
+                brister.append(f"{har} uttagsbrunnar, {for_} {krav:g}")
             krav, har = antal("KT-2"), ritade(("datauttag", "datauttag_tak"))
             if krav and 2 * har < krav:      # en symbol kan vara ett dubbelt uttag: säg bara till när inte ens det räcker
-                brister.append(f"{har} datauttag, {v['arbetsplatser']:g} arbetsplatser ger {krav:g} uttag")
+                for_ = f"{v['arbetsplatser']:g} arbetsplatser ger" if v.get("arbetsplatser") else "kravet är"
+                brister.append(f"{har} datauttag, {for_} {krav:g} uttag")
         if "KOK" in typer:
             krav, har = antal("KOK-1"), ritade(("uttag_dubbel", "uttag_horn"))
             if krav and har < krav:
@@ -238,6 +258,9 @@ def rumskrav(pl, rum_post, symbolkarta, fil=HERE / "rumschecklistor.json"):
         utifran = bool(koder & set(TANDS_UTIFRAN_KODER) or TANDS_UTIFRAN_NAMN.search(namn))
         nara_tandning = [o for (o, x, y), h in zip(objekt, hemma) if o.get("typ") in TANDER and nara(x, y, NARA_TANDNING_MM)
                          and (utifran or h is None or any(h is r for r, _ in poster))]
+        egna = {o.get("id") for o in i_rummet} - {None}       # en brytare vars Styr pekar på rummets lampa tänder rummet
+        nara_tandning += [o for o, _, _ in objekt if o.get("typ") in TANDER and not any(o is q for q in nara_tandning)
+                          and egna & set(str((o.get("egenskaper") or {}).get("styr") or "").split(","))]
         detektor = any(o.get("typ") == "givare" or str(o.get("typ")).endswith("_pir") for o in nara_tandning)
         if "KORR" in typer and not detektor and (antal("KO-2") or 0) > max(1, len(nara_tandning)):
             brister.append(f"{len(nara_tandning)} strömställare och ingen detektor, korridor på {v['korridorlangd_m']:.0f} m ger {antal('KO-2')}")

@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import egna_regler
+import utplacering
 
 HERE = Path(__file__).resolve().parent
 NIVAER = ("standard", "firma", "verksamhet", "kund", "projekt", "rum")
@@ -21,7 +22,12 @@ def _grund():
         inbyggda = json.loads((HERE / "regler.json").read_text(encoding="utf-8")).get("regler") or []
     except (OSError, ValueError):
         inbyggda = []
-    return inbyggda + egna_regler.regelposter()
+    egna = egna_regler.regelposter()
+    kanda = {p.get("id") for p in inbyggda} | set(utplacering.MATT)
+    for p in egna:
+        if p.get("id") not in kanda and not (p.get("vad") == "hojd" and p.get("typ")):
+            egna_regler._varna(f"regeln «{p.get('id')}» styr ingenting: id:t finns inte (se regler.json), och en höjdregel med eget id kräver \"vad\": \"hojd\" och \"typ\".")
+    return inbyggda + egna
 
 
 def _verksamhet(meta):

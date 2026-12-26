@@ -13,7 +13,7 @@ import math
 # Grundvärden i mm när regler.json saknar posten; de gällande värdena kommer därifrån och ur projektet (regler.py).
 # Längs väggen: avstand.* från väggytans ände. Ut från väggen: rad.*, dosan innerst, sedan brytarna, uttaget ytterst.
 MATT = {"avstand.oppning": 120, "avstand.ytterhorn": 120, "avstand.innerhorn": 150, "avstand.uttag_innerhorn": 250,
-        "rad.dosa_ut": 140, "rad.forsta_brytare_ut": 320, "rad.brytare_delning": 100, "rad.till_uttag": 250, "rad.till_uttag_en": 200}
+        "rad.dosa_ut": 140, "rad.forsta_brytare_ut": 320, "rad.brytare_delning": 100, "rad.till_uttag": 250, "rad.till_uttag_en": 200, "rad.till_staduttag": 130}
 YTTERHORN_MM = 500      # ett tvärstreck som går längre än så bort från rummet är en vägg som viker, inte en karm
 
 BRYTARE = ("brytare", "trappbrytare", "tryckknapp", "dimmer", "vaxelbrytare", "kronbrytare", "korsbrytare")
@@ -106,6 +106,10 @@ def _ordning(medlemmar, w, M):
         plan.append((o, nasta))
         nasta += M["rad.brytare_delning"] if i < len(brytare) - 1 else M["rad.till_uttag" if len(brytare) > 1 else "rad.till_uttag_en"]
     for o in uttag:
+        if brytare and o["typ"] == "uttag1" and o.get("h") and o.get("h") == brytare[-1].get("h"):    # städuttag i brytarens ram
+            ut_brytare = next(a for x, a in plan if x is brytare[-1])
+            plan.append((o, ut_brytare + M["rad.till_staduttag"]))
+            continue
         plan.append((o, nasta))
         nasta += M["rad.till_uttag"]
     return plan
@@ -113,11 +117,11 @@ def _ordning(medlemmar, w, M):
 
 def forslag(objekt, rader, riktning, streck, rum=(), takarmaturer=(), hoppade=None, matt=None):
     """[{"id", "x", "y", "skal"}] för det som står fel enligt reglerna. objekt: placeringens; rader: vagg_rader(pl);
-    riktning(o) -> w eller None. Objekt med `fast`, `last`, `bef` eller `dold` rörs inte. Nödljus flyttas aldrig (läget
+    riktning(o) -> w eller None. Objekt med `fast`, `last`, `bef`, `dold` eller `bunden` (läget följer en inredning) rörs inte. Nödljus flyttas aldrig (läget
     kommer ur ljusberäkningen). En lista i `hoppade` får de rader regeln inte kunde bedöma, med skälet."""
     M = {**MATT, **(matt or {})}
     ut = {}
-    fri = lambda o: not any(o.get(k) for k in ("fast", "last", "bef", "dold"))
+    fri = lambda o: not any(o.get(k) for k in ("fast", "last", "bef", "dold", "bunden"))
 
     def rum_av(x, y):
         for i, post in enumerate(rum):

@@ -41,7 +41,7 @@ Fler scheman finns i [ARKITEKTUR.md](ARKITEKTUR.md).
 
 ## Reglerna bakom ritningen
 
-Regler läggs i lager. Säger två lager olika vinner det senare. Avviker ett mått från standarden säger programmet till.
+Regler läggs i lager. Säger två lager olika om ett mått vinner det senare. Avviker ett mått från standarden säger programmet till.
 
 ```mermaid
 flowchart TD
@@ -58,6 +58,7 @@ flowchart TD
 OpenElplan innehåller inga standardkrav i kontrollpunkterna. Du lägger in kraven själv. Med SS 437 01 02 och elinstallationsreglerna SS 436 40 00, som du köper från SEK, kan programmet kontrollera mycket mer. Utan dem arbetar det bara efter de regler som följer med. Programmet hämtar inga standarder själv.
 
 Lägg dina regler i mappen `mina_regler/`, en fil per källa, till exempel `ss437.json`. Programmet hittar dem när det startar.
+Säger två filer olika om samma kontrollpunkt vinner filen sist i namnordningen.
 Mappen skrivs inte över vid uppdatering och kommer aldrig med till GitHub. Påhittat exempel:
 
 ```json
@@ -116,7 +117,7 @@ Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
 |---|---|---|
 | Läsa in PDF-, DWG- och DXF-underlag |  | TB i Word |
 | Placera och gruppera | Ljus- och nödljusberäkning (kräver rumsmodell) | Mall för nytt uppdrag |
-| Export till PDF, DXF, materiallista | Egenkontroll, krav (kräver projektfiler) | Armaturtyper |
+| Export till PDF och DXF, materiallista | Egenkontroll, krav (kräver projektfiler) | Armaturtyper |
 | IFC-export (`pip install ifcopenshell`) | DIALux-styrning, selektivitet (kräver egna data) | |
 | Frågor om saknade mått, jämförelse med nytt underlag | Dörrkoppling, rumsrecept (kräver PDF-underlag) | |
 | Kabelberäkning (med egna tabellvärden) | Enlinjeschema, ställverk (katalogen är tom), eldragningsförslag | |
@@ -128,6 +129,26 @@ schabloner och ledningar saknas. Kabelstegar följer med. Uppsättningen «BIP»
 Standarder: [STANDARDER.md](STANDARDER.md).
 
 Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
+
+## Gatu- och utebelysning: swelux.ai
+
+[swelux.ai](https://swelux.ai/) är en fristående webbtjänst som räknar gatubelysning enligt EN 13201. Den ingår inte i
+OpenElplan, men den går bra att använda tillsammans med det.
+
+**Så fungerar det.** Du beskriver gatan: körfält, bredd, vägyta, stolpar, höjd, avstånd och belysningsklass. Tjänsten
+räknar, säger vad som inte uppfyller klassen, jämför armaturer ur sin katalog och kan söka fram bästa stolpavstånd.
+Gratisplanen omfattar gatuprojekt, beräkningar och PDF-rapport. Varje beräkning räknas mot en månadskvot.
+
+**Så använder du det.**
+
+- I webbläsaren: skapa ett konto på [swelux.ai](https://swelux.ai/).
+- Claude: lägg till [Swelux ur kopplingskatalogen](https://claude.ai/directory/swelux) och logga in.
+- ChatGPT och andra assistenter: se [swelux.ai/ai](https://swelux.ai/ai). MCP-adressen är `https://swelux.ai/mcp`.
+
+Säg sedan till assistenten, till exempel: «Räkna belysningen för parkeringen i Swelux, stolpar 8 m, klass P2.» Stolparnas
+läge förs in på planen i OpenElplan.
+
+Utan Swelux räknar `elplan/ljus_ute.py` lux på marken ur armaturens LDT-fil. Det prövar ingen belysningsklass.
 
 ## Prova inläsningen på dina ritningar
 

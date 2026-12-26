@@ -758,6 +758,8 @@ def rakna_antal(a, v):
         return None, ""
     if "fast" in a:
         n = a["fast"]
+    elif "formel" not in a:
+        return None, "antal saknar «fast» eller «formel»"
     else:
         try:
             n = eval(a["formel"], {"__builtins__": {}}, {**FUNK, **v})

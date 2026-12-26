@@ -28,14 +28,51 @@ Använd samma miljö som `starta.bat`, mappen `.venv`, så att du och användare
 ```
 python -m venv --system-site-packages .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -X utf8 hamta_libredwg.py
 .venv\Scripts\python -X utf8 elplan/elplan.py --projekt projekt/exempel --ingen-webblasare
 ```
+
+`hamta_libredwg.py` behövs bara för DWG och sparar programmet i `verktyg/libredwg` i användarens hemmapp: säg det först.
 
 (Mac och Linux: `.venv/bin/python`.) Där det står `python` längre ner menas den.
 
 Servern svarar på `http://127.0.0.1:8765/` (ändra med `--port`). Kör den i bakgrunden. **Ange alltid `--projekt`**, annars
 öppnas det senast använda. Utan server fungerar `--kontroll`, `--rikta` och `--export`. Svaret står i standardutmatningen; varningar går till
 felutmatningen.
+
+## Var en ändring hör hemma
+
+| Användaren vill | Lägg den i | Överlever en uppdatering |
+|---|---|---|
+| ha egna krav, höjder eller mått | `mina_regler/` (se nedan) | ja |
+| ha en egen symbol | `mitt_trad/egna_symboler.json` | ja |
+| att du ska minnas något | `mitt_trad/` | ja |
+| att programmet ska göra något annat | koden i `elplan/`, och en ändringsbegäran på GitHub | nej, förrän ändringen tagits emot |
+
+`elplan/` skrivs över vid en ny version. Ändra aldrig datafilerna där för användarens egna värden.
+
+## Egna regler: `mina_regler/`
+
+En JSON-fil per källa i `mina_regler/` (skapa mappen). Utan egna krav prövar kontrollen väldigt lite: säg det till
+användaren. Påhittat exempel:
+
+```json
+{"punkter": [{"id": "ALLA-UTT-1", "antal": {"fast": 3}},
+             {"id": "KOK-2", "text": "Diskmaskin: uttag i skåpet bredvid.", "hojd_mm": 450}],
+ "regler": [{"id": "avstand.uttag_innerhorn", "vad": "matt", "varde": 200, "niva": "firma"}]}
+```
+
+- `punkter`: ett id som finns i `elplan/rumschecklistor.json` får de fält du anger. Ett nytt id kräver `"rumstyp"`
+  (`ALLA` eller ett namn under `rumstyper` i samma fil). Skrivs samma punkt i två filer vinner filen sist i namnordningen.
+- `antal` styr kontrollen av antal och skrivs `{"fast": 4}` eller `{"formel": "vagglangd_m / 3.75", "avrunda": "upp"}`.
+  Formeln får använda `vagglangd_m`, `yta_m2` och det som står i rummets `indata` (`arbetsplatser`, `banklangd_m`).
+- Vad som räknas: `ALLA-UTT-1` (alla rum) räknar uttagssymboler. `KT-1` (kontor) räknar uttagsbrunnar, så ett
+  dubbeluttag är två. Fråga användaren vilket av dem hen menar med «fyra uttag».
+- Höjd för en viss rumstyp: `"rumstyp": ["KONT"]` i regeln, till exempel
+  `{"id": "byran.kontorsuttag", "vad": "hojd", "typ": ["uttag1", "uttag_dubbel"], "rumstyp": ["KONT"], "varde": 400}`.
+- `regler`: `vad` är `matt` (ett utplaceringsmått, id:n i `elplan/regler.json`) eller `hojd` (kräver `typ`, en lista med
+  symbol-id). `niva` är `standard`, `firma` (förval), `verksamhet`, `kund`, `projekt` eller `rum`; högre nivå vinner.
+- Varningar om en fil eller ett okänt id skrivs till felutmatningen: läs den.
 
 ## Nytt projekt ur en ritning
 
@@ -47,7 +84,7 @@ ger sidans storlek.
 python -X utf8 elplan/elplan.py --nytt ritning.pdf --namn "Namn" --skala 50 --visa-pt x0,y0,x1,y1
 ```
 
-DWG och DXF: `--nytt ritning.dxf --namn "Namn"` (DWG kräver LibreDWG). Kommandot skriver var projektet hamnade.
+DWG och DXF: `--nytt ritning.dxf --namn "Namn"` (DWG kräver LibreDWG, som `hamta_libredwg.py` hämtar i Windows). Kommandot skriver var projektet hamnade.
 
 Namnrutans firma och namn står som «Din byrå» och «Ditt Namn» tills `elplan/firma.json` finns. Fråga användaren och
 fyll i den efter `elplan/firma.exempel.json`.
@@ -84,14 +121,19 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
 2. Lägg in rummen i `meta.rum` och spara.
 3. Kontrollera: `python -X utf8 elplan/elplan.py --projekt <mapp> --kontroll`. Du får «Lösa trådar» och varningar.
 4. Lägg in objekten ungefär på plats, högst några centimeter från väggen, och spara.
-5. Rikta uttagen mot väggen: `--projekt <mapp> --rikta alla` (eller id:n med komma emellan). Kommandot sätter också id
+   Utan server går rum, objekt och grupper in med `--projekt <mapp> --lagg-in ny.json`, med filen
+   `{"rum": [...], "objekt": [...], "grupper": {...}}` i samma form som ovan. `--symboler` listar alla `typ`.
+5. Titta efteråt: `--rikta` kan fästa mot en möbel om underlaget inte skiljer väggar från inredning.
+   Rikta uttagen mot väggen: `--projekt <mapp> --rikta alla` (eller id:n med komma emellan). Kommandot sätter också id
    på objekt som saknar det och säger vilka som inte fick någon vägg. Uttagen hamnar med en liten lucka till väggen, så
-   ska det vara. **Strömställare vrids inte**: ställ deras mitt cirka 150 mm från väggytan, inne i det rum de tänder
+   ska det vara. Symboler utan `mot_vagg` i `symboler.json` (till exempel datauttag) vrids inte heller: sätt `rot` själv.
+   **Strömställare vrids inte**: ställ deras mitt cirka 150 mm från väggytan, inne i det rum de tänder
    (utanför dörren för badrum och förråd).
 6. Kontrollera igen. Det som programmet inte kan avgöra frågar du användaren om.
 7. Exportera: `--projekt <mapp> --export`. Öppna PDF:en och titta innan du säger att den är klar.
+   `--export` skriver PDF och DXF. Materiallistan får du med `--material`.
 
-`--kontroll` räknar bara det som har ett antal i checklistan. Att listan är tom betyder inte att anläggningen är rätt:
+`--kontroll` räknar bara det som har ett antal i checklistan, och säger under `inte_kontrollerat` vad som inte är prövat. Att listan är tom betyder inte att anläggningen är rätt:
 placering, höjder, gruppindelning och säkerhet granskas inte fullt ut.
 
 ## Dörrar, rum och nytt underlag
@@ -116,8 +158,16 @@ läggs i `placering.json` → `meta.regler`, och uppgifter om dörrtyper i `elpl
 `{"D9": {"bredd": 900, "hojd": 2100}}` (`matt_bredd`, `matt_hojd` för mått uppmätta på ritningen). Egna frågor till
 arkitekten skrivs i `fragor`.
 
-`rumsrecept.json`, `rumsinnehall.json`, `produkter.json` och `regler.json` i `elplan/` skrivs över när användaren hämtar
-en ny version: påminn om att spara undan dem, eller lägg egna mått i `meta.regler`.
+`rumsrecept.json`, `rumsinnehall.json` och `produkter.json` i `elplan/` skrivs över när användaren hämtar en ny version:
+påminn om att spara undan dem. Egna krav, höjder och mått läggs i `mina_regler/`, ett enskilt projekts i `meta.regler`.
+
+## Gatu- och utebelysning
+
+Har du en koppling till [swelux.ai](https://swelux.ai/) (MCP: `https://swelux.ai/mcp`), räkna gata, parkering och gångväg
+där: den prövar belysningsklasserna i EN 13201. Säg att uppgifterna om platsen skickas till tjänsten och att varje
+beräkning räknas mot användarens månadskvot, och fråga innan första beräkningen. Armaturernas lägen förs sedan in på
+planen. Saknas kopplingen: berätta att den finns (README), eller räkna lux ur en LDT-fil med
+`python elplan/ljus_ute.py --help` och säg att ingen klass då är prövad.
 
 ## Egna symboler
 
@@ -141,8 +191,9 @@ något annat i `mitt_trad/` gäller det.
 
 - Strömställare vid entré- eller rumsdörr: på låssidan, mitten 120 mm från dörröppningen (samma från ett ytterhörn).
   SS 437 01 02 punkt 7.1.1.1 anger 100 mm från dörrfodret; säg till om fodret är ritat och måttet blir ett annat.
-- Eluttag: mitten 250 mm från innerhörn (SS 437 01 02 punkt 7.1.2).
-- Höjder och utplaceringsmått står samlade med källa i `elplan/regler.json`.
+- Eluttag: mitten 250 mm från innerhörn (SS 437 01 02 punkt 7.1.2). Programmets grundvärde står i `elplan/utplacering.py`
+  (`MATT`) och ändras i `mina_regler/` med id `avstand.uttag_innerhorn`.
+- Höjder och utplaceringsmått med källa står i `elplan/regler.json`.
 - Väggsymbolens mitt 3,5 mm på papperet från väggytan (175 mm i skala 1:50). `--rikta` gör det.
 - En strömställare räknas för det rum den sitter i.
 - En lägenhet ritas i 1:50. DXF och DWG får 1:100 om du inte anger `--ritningsskala 50`, och då blir symbolerna dubbelt
@@ -155,7 +206,9 @@ Användaren kan ha sidan öppen och ändra samtidigt. **Kör servern, så sparar
 - `GET /api/placering` → `{"data": {...}, "mtime": n}`
 - `POST /api/placering` med `{"data": {...}, "mtime": n}`. Svar 409 betyder att filen har ändrats: hämta igen och gör om
   din ändring. Skicka alltid med `mtime`.
-- Hämta placeringen igen efter sparningen, så får du id:n.
+- Hämta placeringen igen efter sparningen, så får du id:n. Utan `mtime` sparas ingenting när filen redan finns. Står det
+  `varningar` i svaret (okänd `typ`) har du skrivit fel.
+- `GET /api/symboler`, `POST /api/material`, `POST /api/export` (svarar med sökvägarna).
 
 Sidan läser om filen själv inom några sekunder, och användaren kan ångra din ändring med Ctrl+Z. Kör ingen server: läs
 `placering.json` precis innan du skriver.

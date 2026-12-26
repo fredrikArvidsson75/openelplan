@@ -7,7 +7,7 @@ Tänk ett rum med ett enda uttag mitt på golvet. Det här ska programmet kunna 
 | Område | Finns i dag | Behövs |
 |---|---|---|
 | Placering | *Rikta uttag mot vägg*, och *Lösa trådar* säger när ett uttag står mitt i rummet | Förslag på en bättre plats |
-| Rumstyper | Rita och namnge rum (tangent U); *Lösa trådar* räknar uttag, strömställare och ljuspunkter mot grundreglerna, och för badrum, korridor, kontor och kök | Var uttagen kan sitta, krav på placering och höjd, fler rumstyper och att läsa rummen ur underlaget |
+| Rumstyper | Rita och namnge rum (tangent U); *Lösa trådar* räknar mot de krav som har ett antal (lägg in dem i `mina_regler/`) | Var uttagen kan sitta, krav på placering och höjd, fler rumstyper och att läsa rummen ur underlaget |
 | Kablar och rör | Ritas in för hand, *Lösa trådar* visar det som inte är anslutet | Förslag på dragning från uttag till central |
 | Grupper och central | Knappar för gruppindelning, enlinjeschema | Enklare väg från första uttaget till en central |
 | ID | Varje objekt får ett, till exempel XD102-01, i objektlistan | |
@@ -19,7 +19,10 @@ Tänk ett rum med ett enda uttag mitt på golvet. Det här ska programmet kunna 
 **Hittat ett fel eller saknar något?** Skapa en post under **Issues**. Skriv vad du gjorde, vad du väntade
 dig och vad som hände. Bifoga aldrig riktiga kundritningar eller personuppgifter.
 
-**Vill du ändra i koden?**
+**Egna krav, höjder eller symboler** behöver ingen ändring i koden: lägg dem i `mina_regler/` och `mitt_trad/`
+(se [AGENTS.md](AGENTS.md)). De skrivs inte över vid uppdatering.
+
+**Vill du ändra i koden?** Ändringar i `elplan/` förs av upphovspersonen in i källan före nästa export.
 
 1. Gör en egen kopia (**Fork**).
 2. Ändra, och kör `python tests/test_start.py`.
