@@ -25,6 +25,7 @@ echo Hämtar det programmet behöver (kräver internet) ...
 if errorlevel 1 goto fel
 
 :starta
+"%VPY%" -X utf8 hamta_libredwg.py
 echo.
 echo OpenElplan öppnas i webbläsaren. Låt det här fönstret vara öppet så länge du arbetar.
 "%VPY%" -X utf8 "elplan\elplan.py" %*

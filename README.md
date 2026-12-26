@@ -77,7 +77,8 @@ Det kostar ingenting och kräver ingen AI.
 
 Webbläsaren öppnar ett påhittat exempelprojekt. Välj **Färdig lägenhet** i listan överst för att se en lägenhet med el och
 ledningar. En ruta, **Kom igång**, tar dig genom fem steg. Din egen ritning läser du in med knappen
-**Nytt projekt (PDF, DWG eller DXF)**. DWG kräver att LibreDWG installeras separat. Låt det svarta fönstret vara öppet så
+**Nytt projekt (PDF, DWG eller DXF)**. PDF och DXF läses direkt. För DWG hämtar `starta.bat` själv det fria programmet
+[LibreDWG](https://www.gnu.org/software/libredwg/) (GPL) första gången. Låt det svarta fönstret vara öppet så
 länge du arbetar.
 
 Mac (inte provat) och Linux (bara det automatiska starttestet): `pip install -r requirements.txt` och `python elplan/elplan.py`.
@@ -113,7 +114,7 @@ Hur delarna hänger ihop: [ARKITEKTUR.md](ARKITEKTUR.md).
 
 | Provat | Finns, inte provat | Vilande |
 |---|---|---|
-| Läsa in PDF-underlag | DWG-underlag | TB i Word |
+| Läsa in PDF-, DWG- och DXF-underlag |  | TB i Word |
 | Placera och gruppera | Ljus- och nödljusberäkning (kräver rumsmodell) | Mall för nytt uppdrag |
 | Export till PDF, DXF, materiallista | Egenkontroll, krav (kräver projektfiler) | Armaturtyper |
 | IFC-export (`pip install ifcopenshell`) | DIALux-styrning, selektivitet (kräver egna data) | |
@@ -135,7 +136,7 @@ python elplan/provkor_ritningar.py <mapp med DWG/DXF>
 ```
 
 Du får en tabell och en förhandsbild per ritning i `<mapp>/provkorning`. Titta på bilderna: en fil kan läsas utan fel
-och ändå bli tom. DWG kräver [LibreDWG](https://www.gnu.org/software/libredwg/).
+och ändå bli tom. DWG kräver [LibreDWG](https://www.gnu.org/software/libredwg/), som `starta.bat` hämtar i Windows.
 
 `exempel/testritningar/` har små egenritade DXF-filer som återger fel vi sett i riktiga underlag (hus i
 kartkoordinater, meter som enhet, block i block, saknad referensfil). Testet: `python elplan/test_cad_import.py`.
