@@ -9,7 +9,7 @@
 - ✅ Kund- och personnamn på spärrlistan bortrensade, och skriptet stoppar vid träff.
 - ✅ Standarder: programmet hänvisar till dem. Formuleringar ur checklistorna som var avskrivna ur en standard är
   bytta mot en hänvisning (spärr vid export: sju ord i följd). Spärren gäller regler och checklistor; koden är
-  genomsökt för hand en gång. Värden (höjder, ljusnivåer, antal) står kvar, enligt upphovspersonens beslut.
+  genomsökt för hand en gång. Kontrollpunkterna ur SS 437 är tömda, användaren fyller i dem själv. En formel ur SS 437 01 02 avsnitt 8.2 finns kvar i belastningsberäkningen.
 - ✅ Kabelberäkningen: formlerna följer med, tabellvärdena inte.
 - ✅ Regler och checklistor: upphovspersonens egna punkter och punkter med hänvisning till standard.
 - ✅ Produktkataloger: tomma, med hänvisning till tillverkarna i `KATALOGER.md`.
