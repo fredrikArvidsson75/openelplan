@@ -221,7 +221,13 @@ def projektlista():
                 ut.append({"id": f.parent.name, "namn": c.get("namn", f.parent.name), "sokvag": str(f)})
             except (OSError, ValueError):
                 pass
+    # projekt som öppnats från en annan mapp (--projekt): utan dem visar listan ett annat namn än det öppna projektet
+    kanda = {p["id"] for p in ut}
+    ut += [p for i, p in OPPNADE.items() if i not in kanda]
     return ut
+
+
+OPPNADE = {}
 
 
 def senaste_fil():
@@ -15398,6 +15404,7 @@ def oppna_projekt(sokvag, spara_senaste=True):
         cfg["_id"] = _projektid(sokvag) if Path(sokvag).is_file() else Path(sokvag).name
         satt_projekt(cfg)
         tecken = str(sokvag)
+        OPPNADE[cfg["_id"]] = {"id": cfg["_id"], "namn": str(cfg.get("namn") or cfg["_id"]), "sokvag": str(sokvag)}
     if spara_senaste:
         try:
             PROJEKT_ROT.mkdir(parents=True, exist_ok=True)
