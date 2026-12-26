@@ -46,7 +46,8 @@ def _csv(fil):
 
 
 symbolkalla = None      # elplan.symboler när programmet är laddat (tar med användarens egna symboler)
-SCHEMA = "elplan-metadata/2"
+SCHEMA = "elplan-metadata/3"
+KODSYSTEM = {"BIP": "ej angiven", "BSAB": "BSAB 96", "ATL": "2019"}      # utgåva per kodsystem
 CSV_RUBRIK = ["BIP", "BIP-status", "BSAB", "BSAB-kandidater", "ATL", "ATL-kandidater", "ATL-status"]      # alltid samma kolumner, tomma när uppgiften saknas
 
 
@@ -175,6 +176,60 @@ def produkt(pl, o, prefix):
     return {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT}
 
 
+OVRIGA_FALT = ("systemkod", "systemnamn", "ip_klass", "bpd")      # matas in som produktfälten, per objekt eller typ
+
+
+def falt():
+    """metadata_falt.json: egenskapernas förklaringar och beställarnas kravprofiler."""
+    if "_falt" not in _cache:
+        _cache["_falt"] = json.loads((HERE / "metadata_falt.json").read_text(encoding="utf-8"))
+    return _cache["_falt"]
+
+
+def inmatade(pl, o, prefix):
+    typ = ((pl.get("meta") or {}).get("typer") or {}).get(prefix) or {}
+    return {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT + OVRIGA_FALT}
+
+
+def plannamn(E):
+    """Våningens namn i JSON-filen och BIP:s StoreyName."""
+    return str((E.CFG.get("ifc") or {}).get("plan") or (E.CFG.get("arbetsmodell") or {}).get("vaning") or "")      # tomt = inte angivet
+
+
+def bsabe_koder(E):
+    """Teknikområdenas BSAB-koder: ifc_bsab.json (följer inte med den öppna versionen); projektfilens ifc.bsab går före."""
+    fil = HERE / "ifc_bsab.json"
+    ur_fil = json.loads(fil.read_text(encoding="utf-8")) if fil.exists() else {}
+    return {**ur_fil, **((E.CFG.get("ifc") or {}).get("bsab") or {})}
+
+
+def omrade(sym, typ_id):
+    if typ_id in ("kabelstege", "armranna"):
+        return "kanalisation"
+    return "tele" if "TELE" in str((sym or {}).get("lager", "")).upper() else "el"
+
+
+def bip_egenskaper(post, typ, plan, bsabe):
+    """IFC-uppsättningen BIP för ett objekt, med beställarnas namn. Bara fastlagda värden; det som saknas utelämnas."""
+    v = {"TypeID": typ["bip"] if _traffar(typ["bip"]) else "",      # interna förkortningar (KK, MBK …) är inga BIP-koder
+          "BSABe": bsabe.get(post["omrade"]), "BSABwr": ", ".join(typ["bsab"]), "ObjectID": post["id"],
+         "TypeDescription": typ["namn"], "SpaceName": post["rum"], "SpaceNumber": post["rumsnummer"], "StoreyName": plan,
+         "Central": post["central"], "Gruppnamn": post["grupp"], "SystemCode": post["systemkod"], "SystemID": post["systemkod"],
+         "SystemName": post["systemnamn"], "StatusConstruction": "Bef" if post["status"] == "befintlig" else "Nytt",
+         "Manufacturer": post["tillverkare"], "ArticleNumber": post["e_nr"], "IPClass": post["ip_klass"], "BPD": post["bpd"]}
+    return {n: str(x) for n, x in v.items() if x}
+
+
+def saknas(post, profil):
+    """(saknas nu, fylls i till relationshandlingen) för ett objekt enligt beställarens profil."""
+    p = falt()["profiler"][profil]
+    ej = set()
+    if post["omrade"] != "el" or post["typ_nyckel"].startswith("central/"):
+        ej = {"Central", "Gruppnamn"}      # centralen matas inte av en egen grupp, tele och kanalisation hör inte till en elgrupp
+    har = post["bip_egenskaper"]
+    return tuple([n for n in p[k] if n not in har and n not in ej] for k in ("projektering", "relation"))
+
+
 def _tom(v):
     return None if v in ("", "ej angiven", "ej angivet", "ingen grupp", None) else v
 
@@ -196,20 +251,24 @@ def _linje(E, o):
     return ut
 
 
-def dokument(E, pl, pid=""):
-    """Metadata för hela projektet, schema elplan-metadata/2 (se metadata_schema.json). Varje uppgift står på ett ställe:
+def poster(E, pl, pid="", plan=None, bsabe=None):
+    """(dokumentet, {objektets plats i pl["objekt"]: posten}). Metadata för hela projektet, schema elplan-metadata/3 (se metadata_schema.json). Varje uppgift står på ett ställe:
     typ+montage bär koderna, gruppen bär säkring och kabel, objektet bär det egna och pekar på de andra."""
     rensa()
     pl = copy.deepcopy(pl)
     E.tilldela_id(pl)
     syms = {s["id"]: s for s in E.symboler()}
     meta = pl.get("meta") or {}
-    typer, grupper, objekt = {}, {}, []
+    plan = plannamn(E) if plan is None else plan
+    bsabe = bsabe or bsabe_koder(E)
+    typer, grupper, objekt, per_plats = {}, {}, [], {}
+    nummer = meta.get("rumsnummer") or {}
+    centraler = [o.get("id") for o in pl.get("objekt", []) if o.get("typ") == "central"]      # även befintliga, som saknar id
     for g, info in (pl.get("grupper") or {}).items():
         sak = str(info.get("sakring", "")).strip()
         grupper[g] = {"sakring": _tom(sak), "sakring_a": E._sak_ampere(sak), "kabel": _tom(E.grupp_kabeltext(info)),
                       "matar": _tom(str(info.get("matar", "")).strip())}
-    for o in pl.get("objekt", []):
+    for plats, o in enumerate(pl.get("objekt", [])):
         t = o.get("typ")
         if t in ("moln", "text") or t in E.VANING_TYPER or o.get("koppling"):      # anteckningar och pilar är inga saker
             continue
@@ -219,6 +278,8 @@ def dokument(E, pl, pid=""):
         sym = syms.get(t)
         if tn not in typer:
             typer[tn] = {"typ": t, "montage": montage, "namn": sym["namn"] if sym else t, **koder(t, montage=montage)}
+            if not typer[tn]["bip"] and _traffar(getattr(E, "BIP_UTAN_SYMBOL", {}).get(t, "")):      # linjeobjekt utan symbol; bara riktiga BIP-koder
+                typer[tn].update(koder(bip=E.BIP_UTAN_SYMBOL[t]))
         x, y = o["pts"][0] if linje else (o.get("x", 0), o.get("y", 0))
         h, kalla = (None, "") if linje else E.hojd_for_export(pl, o)
         if linje and o.get("h") is not None:
@@ -233,31 +294,54 @@ def dokument(E, pl, pid=""):
         post = {"nyckel": f"{pid}/{oid}" if pid and oid else None, "id": oid, "typ_nyckel": tn, "status": "befintlig" if o.get("bef") else "ny",
                 "grupp": g or None, "rum": _tom(E.rum_for(pl, x, y)), "x_mm": round(x), "y_mm": round(y), "rot_grader": o.get("rot", 0),
                 "hojd_mm": h, "hojd_kalla": kalla or None,
-                **{f: _tom(v) for f, v in produkt(pl, o, prefix).items()},
+                **{f: _tom(v) for f, v in inmatade(pl, o, prefix).items()},
+                "omrade": omrade(sym, t), "rumsnummer": None, "central": None,
                 "styr": styr, "egenskaper": egna}
         if linje:
             post.update(_linje(E, o))
+        post["rumsnummer"] = _tom(str(nummer.get(post["rum"], "")).strip()) if post["rum"] else None
+        if g:      # gruppens angivna central, annars projektets enda
+            post["central"] = ((pl.get("grupper") or {}).get(g) or {}).get("central") or (centraler[0] if len(centraler) == 1 else None)
+        post["bip_egenskaper"] = bip_egenskaper(post, typer[tn], plan, bsabe)
+        per_plats[plats] = post
         objekt.append(post)
     objekt.sort(key=lambda p: (p["id"] or "~", p["typ_nyckel"], p["x_mm"], p["y_mm"]))
-    return {"schema": SCHEMA,
-            "projekt": {"id": pid or None, "namn": str(E.CFG.get("namn") or ""), "plan": _tom((E.CFG.get("ifc") or {}).get("plan")),
+    return ({"schema": SCHEMA,
+            "projekt": {"id": pid or None, "namn": str(E.CFG.get("namn") or ""), "plan": plan or None,
+                        "kodsystem": KODSYSTEM,
                         "enhet_langd": "mm", "koordinater": "programmets ritningskoordinater; en DXF med omräknat koordinatsystem avviker, koppla på id"},
             "typer": dict(sorted(typer.items())), "grupper": dict(sorted(grupper.items())),
             "rum": [{"namn": r.get("namn"), "kontur_mm": r.get("kontur")} for r in meta.get("rum") or []],
-            "objekt": objekt}
+            "objekt": objekt}, per_plats)
+
+
+def dokument(E, pl, pid=""):
+    return poster(E, pl, pid)[0]
 
 
 def objektpost(E, pl, i):
-    """Metadatan för objektet pl['objekt'][i], för sidan: {objekt, typ, grupp} ur samma dokument som skrivs till fil,
+    """Metadatan för objektet pl['objekt'][i], för sidan: {objekt, typ, grupp, krav} ur samma dokument som skrivs till fil,
     eller {} för anteckningar och pilar."""
-    o = pl["objekt"][i]
-    d = dokument(E, {**pl, "objekt": [o]}, projekt_id(E))
-    if not d["objekt"]:
+    d, per_plats = poster(E, pl, projekt_id(E))
+    post = per_plats.get(i)
+    if not post:
         return {}
-    post = d["objekt"][0]
-    if not o.get("id"):      # inget id än: hitta inte på ett nummer
+    ut = {"forklaringar": falt()["egenskaper"], "schema": d["schema"], "objekt": post, "typ": d["typer"][post["typ_nyckel"]], "grupp": d["grupper"].get(post["grupp"])}
+    profil = (pl.get("meta") or {}).get("krav_profil")
+    if not pl["objekt"][i].get("id"):      # inget id än: hitta inte på ett nummer
         post["id"] = post["nyckel"] = None
-    return {"schema": d["schema"], "objekt": post, "typ": d["typer"][post["typ_nyckel"]], "grupp": d["grupper"].get(post["grupp"])}
+        post["bip_egenskaper"].pop("ObjectID", None)
+    if profil in falt()["profiler"]:
+        nya = [p for p in d["objekt"] if p["status"] == "ny"]
+        hela = {}
+        for p in nya:
+            for n in saknas(p, profil)[0]:
+                hela[n] = hela.get(n, 0) + 1
+        nu, sen = saknas(post, profil)
+        forslag = ["TypeID"] if d["typer"][post["typ_nyckel"]]["bip_status"] == "förslag" and "TypeID" in post["bip_egenskaper"] else []
+        ut["krav"] = {"forslag": forslag, "profil": profil, "kalla": falt()["profiler"][profil]["kalla"], "saknas": nu, "relation": sen,
+                      "finns_inte": falt()["profiler"][profil]["finns_inte"], "hela": hela, "antal": len(nya)}
+    return ut
 
 
 def skriv_json(E, pl, mal):

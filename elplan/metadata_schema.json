@@ -1,11 +1,11 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "elplan-metadata/2",
+ "title": "elplan-metadata/3",
  "description": "En fil per export (<namn>_metadata.json). Koder står i typer, säkring och kabel i grupper, det egna i objekt. null = uppgiften saknas.",
  "type": "object",
  "properties": {
   "schema": {
-   "const": "elplan-metadata/2"
+   "const": "elplan-metadata/3"
   },
   "projekt": {
    "type": "object",
@@ -30,6 +30,12 @@
     },
     "koordinater": {
      "type": "string"
+    },
+    "kodsystem": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
     }
    },
    "required": [
@@ -37,7 +43,8 @@
     "namn",
     "plan",
     "enhet_langd",
-    "koordinater"
+    "koordinater",
+    "kodsystem"
    ],
    "additionalProperties": false
   },
@@ -317,6 +324,56 @@
        "string",
        "null"
       ]
+     },
+     "systemkod": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "systemnamn": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ip_klass": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "bpd": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rumsnummer": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "central": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "omrade": {
+      "enum": [
+       "el",
+       "tele",
+       "kanalisation"
+      ]
+     },
+     "bip_egenskaper": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Samma namn och värden som IFC-uppsättningen BIP."
      }
     },
     "required": [
@@ -335,7 +392,15 @@
      "styr",
      "egenskaper",
      "tillverkare",
-     "artikelnr"
+     "artikelnr",
+     "systemkod",
+     "systemnamn",
+     "ip_klass",
+     "bpd",
+     "rumsnummer",
+     "central",
+     "omrade",
+     "bip_egenskaper"
     ],
     "additionalProperties": false
    }

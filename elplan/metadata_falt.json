@@ -1,0 +1,73 @@
+{
+ "om": "Egenskaperna i IFC-uppsättningen BIP (med förklaringar) och beställarnas kravprofiler. Kravkontrollen ser bara om ett värde finns, inte om formatet är det beställaren kräver.",
+ "egenskaper": {
+  "TypeID": "Typbeteckning enligt BIP (bipkoder.se).",
+  "BSABe": "BSAB 96 byggdel, här teknikområdet.",
+  "BSABwr": "BSAB 96 produktionsresultat.",
+  "ObjectID": "Objektets id i projektet. Samma id står i DXF, IFC och listorna.",
+  "TypeDescription": "Kort beskrivning av typen.",
+  "SpaceName": "Rumsnamn.",
+  "SpaceNumber": "Rumsnummer.",
+  "StoreyName": "Våningsplan.",
+  "Central": "Centralen som gruppen går till.",
+  "Gruppnamn": "Gruppbeteckning.",
+  "SystemCode": "Systemkod (Locum).",
+  "SystemID": "Systembeteckning (BIP och Göteborgs stad).",
+  "SystemName": "Systemets namn i klartext.",
+  "StatusConstruction": "Nytt eller Bef.",
+  "Manufacturer": "Tillverkare. Fylls normalt i av entreprenören inför relationshandling.",
+  "ArticleNumber": "E-nummer. I BIP-uppsättningen betyder ArticleNumber grossistens nummer (RSK eller E-nummer); tillverkarens eget artikelnummer står i Pset_ManufacturerTypeInformation.",
+  "IPClass": "Kapslingsklass.",
+  "BPD": "Id för byggvarudeklaration.",
+  "IfcGUID": "IFC-filens unika id. Skrivs bara i IFC-filen."
+ },
+ "profiler": {
+  "Locum": {
+   "kalla": "Riktlinje BIM Leveransspecifikation, uppdaterad 2024-11-30, bilaga 8.3.10 (El), prioritet 1 och 2. IfcGUID (prioritet 1) skrivs av programmet i IFC-filen",
+   "projektering": [
+    "TypeID",
+    "BSABe",
+    "BSABwr",
+    "TypeDescription",
+    "SpaceName",
+    "SpaceNumber",
+    "StoreyName",
+    "Central",
+    "Gruppnamn",
+    "SystemCode",
+    "SystemName"
+   ],
+   "relation": [],
+   "finns_inte": [
+    "Aff",
+    "CoClass"
+   ]
+  },
+  "Göteborgs stad": {
+   "kalla": "RA-3029 v.16.0, CAD/BIM Ändrings-PM, avsnitt 3.3.2 Objektegenskaper",
+   "projektering": [
+    "TypeID",
+    "BSABwr",
+    "ObjectID",
+    "SpaceNumber",
+    "StoreyName",
+    "SystemID",
+    "SystemName",
+    "StatusConstruction",
+    "BPD"
+   ],
+   "relation": [
+    "ArticleNumber"
+   ],
+   "finns_inte": [
+    "TypeName",
+    "GlobalTradeItemNumber",
+    "BPDStatus",
+    "Stadsfast_SystemID",
+    "Stadsfast_EPD",
+    "Stadsfast_Phase",
+    "FMGUID-fälten"
+   ]
+  }
+ }
+}

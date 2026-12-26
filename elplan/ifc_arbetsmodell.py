@@ -177,7 +177,7 @@ def ifc_klass(kod):
 
 
 PROJEKT_ID = ""
-PRODUKT_FN = None      # objektets {tillverkare, artikelnr, e_nr}, satt i main
+ELPLAN = None          # programmodulen, satt i main
 UTANPA_FN = None      # elplan.monteras_utanpa, satt i main: väljer ATL-raden för montaget
 
 
@@ -198,7 +198,9 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
 
     # GlobalId ska vara detsamma vid varje export, så att mottagaren känner igen objektet: det räknas ur uppdraget och en nyckel
     # (objektets id, väggens kontur, annars klass och namn), aldrig slumpas
-    rum = uuid.uuid5(uuid.NAMESPACE_URL, "elplan/ifc/" + str(cfg.get("projektnr") or cfg.get("namn") or ""))
+    ritning = str(cfg.get("_id") or "")
+    ritning = "/" + ritning.split("/", 1)[1] if "/" in ritning else ""      # huvudritningens identiteter ändras inte
+    rum = uuid.uuid5(uuid.NAMESPACE_URL, "elplan/ifc/" + str(cfg.get("projektnr") or cfg.get("namn") or "") + ritning)
     sedda = {}
 
     def rot_(klass, nyckel=None, **kw):
@@ -272,28 +274,35 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
                   HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=varde(v)) for k, v in varden.items()])
         rot_("IfcRelDefinesByProperties", nyckel="rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
 
-    def bip_uppsattning(el, typ_id, typkod, o=None):
-        """Uppsättningen BIP som beställarens CAD-krav begär: plan och teknikområdets BSAB-kod (och BIP-typkoden om den finns)."""
-        omrade = "kanalisation" if typ_id in BARARE else (omrade_pa_typ or {}).get(typ_id) or "el"
-        # StoreyName och BSABe (byggdel) är namnen i CAD-krav 7.8 s. 7; Typkod är vårt tillägg
-        varden = {"StoreyName": plankod, "BSABe": bsab.get(omrade), "Typkod": typkod}
-        ps = rot_("IfcPropertySet", nyckel="bip-egenskaper:" + el.GlobalId, Name="BIP",
-                  HasProperties=[E("IfcPropertySingleValue", Name=k, NominalValue=E("IfcLabel", str(v))) for k, v in varden.items() if v])
-        rot_("IfcRelDefinesByProperties", nyckel="bip-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
-        k = kodkopplingar.koder(typ_id, montage="utanpåliggande" if o is not None and UTANPA_FN and UTANPA_FN(o, pl) else "infälld")
-        # BSABwr är produktionsresultatet (BIP-filens koppling); BSABe ovan är byggdelen
-        v_ = kodkopplingar.csv_varden(k)      # samma värden och avskiljare som i CSV-listorna
+    def enkel(el, namn, varden, nyckel):
+        ps = rot_("IfcPropertySet", nyckel=nyckel + "-egenskaper:" + el.GlobalId, Name=namn,
+                  HasProperties=[E("IfcPropertySingleValue", Name=n, NominalValue=E("IfcIdentifier" if n == "ArticleNumber" and
+                                   namn.startswith("Pset_") else "IfcLabel", str(v))) for n, v in varden.items()])
+        rot_("IfcRelDefinesByProperties", nyckel=nyckel + "-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ps)
+
+    def metadata(el, post):
+        """Uppsättningarna BIP (beställarnas namn), Pset_ManufacturerTypeInformation (IFC:s standard) och Koder, ur samma post som JSON-filen."""
+        if post is None:
+            return
+        typ = dok["typer"][post["typ_nyckel"]]
+        if post["bip_egenskaper"]:
+            enkel(el, "BIP", {**post["bip_egenskaper"], "IfcGUID": str(uuid.UUID(hex=ifcopenshell.guid.expand(el.GlobalId)))}, "bip")
+        tillv = {n: post[f] for n, f in (("Manufacturer", "tillverkare"), ("ArticleNumber", "artikelnr")) if post[f]}
+        if tillv:
+            enkel(el, "Pset_ManufacturerTypeInformation", tillv, "tillverkare")
+        v_ = kodkopplingar.csv_varden(typ)      # samma värden och avskiljare som i CSV-listorna
         namn_ = ("BIP", "BIPStatus", "BSABwr", "BSABwrKandidater", "ATL", "ATLKandidater", "ATLStatus")
-        extra = {n: v for n, v in zip(namn_, v_) if v}
-        if o is not None and PRODUKT_FN:
-            extra.update({n: v for n, v in zip(("Tillverkare", "Artikelnummer", "ENummer"), PRODUKT_FN(o).values()) if v})
+        extra = {n: v for n, v in zip(namn_, v_) if v and n not in ("BIP", "BSABwr")}      # de fastlagda står i BIP
+        if "ATL" in extra or "ATLKandidater" in extra:
+            extra["ATLUtgava"] = kodkopplingar.KODSYSTEM["ATL"]
         if PROJEKT_ID:
             extra["ElplanProjekt"] = PROJEKT_ID
         if extra:
-            ks = rot_("IfcPropertySet", nyckel="kod-egenskaper:" + el.GlobalId, Name="Koder",
-                      HasProperties=[E("IfcPropertySingleValue", Name=n, NominalValue=E("IfcLabel", str(v))) for n, v in extra.items()])
-            rot_("IfcRelDefinesByProperties", nyckel="kod-rel:" + el.GlobalId, RelatedObjects=[el], RelatingPropertyDefinition=ks)
+            enkel(el, "Koder", extra, "kod")
+        for kod in typ["bsab"]:
+            bsab_klass.setdefault(kod, []).append(el)
 
+    bsab_klass = {}
     delar = []
     vaggar = vaggytor(bak, inst.get("utelamna") or [])
     for i, p in enumerate(vaggar if vaggar_med else [], 1):
@@ -332,10 +341,11 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
     if rum_ifc:
         rot_("IfcRelAggregates", nyckel="rum", RelatingObject=plan, RelatedObjects=rum_ifc)
 
+    dok, per_plats = kodkopplingar.poster(ELPLAN or __import__("elplan"), pl, PROJEKT_ID, str(ifc_cfg.get("plan") or inst.get("vaning") or ""), bsab)
     med, utan = 0, 0
     antagna = []
     klassade, typade, typobjekt, kretsar = {}, {}, {}, {}
-    for o in pl.get("objekt", []):
+    for plats, o in enumerate(pl.get("objekt", [])):
         kod = (ifc_pa_typ or {}).get(o.get("typ"))
         if o.get("pts") or o.get("typ") == "text" or kod == "":          # "": symbolen ska inte med (våningspilar)
             continue
@@ -372,10 +382,10 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         if kalla_fn:
             varden["Höjdens källa"] = hkalla
         egenskaper(el, varden)
-        bip_uppsattning(el, o.get("typ"), (bip_pa_typ or {}).get(o.get("typ")), o)
+        metadata(el, per_plats.get(plats))
         delar.append(el)
         med += 1
-    for o in pl.get("objekt", []):          # kabelstegar och armaturskenor: ett segment per rak sträcka i planen
+    for plats, o in enumerate(pl.get("objekt", [])):          # kabelstegar och armaturskenor: ett segment per rak sträcka i planen
         typ_id = o.get("typ")
         if len(o.get("pts") or []) < 2 or typ_id == "text" or o.get("dold"):
             continue
@@ -409,7 +419,7 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
                 klassade.setdefault(typkod, []).append(el)
             egenskaper(el, {"Id": oid, "Underkant över golv": float(uk), "Bredd": bredd, "Profilhöjd (antagen)": float(profil_h),
                             "Längd": float(langd), "IFC 4.3": f"IfcCableCarrierSegment.{pre}"})
-            bip_uppsattning(el, typ_id, typkod)
+            metadata(el, per_plats.get(plats))
             delar.append(el)
             med += 1
     for (typklass, tn), lista in typade.items():
@@ -417,12 +427,18 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
     for grupp, lista in sorted(kretsar.items()):
         krets = rot_("IfcElectricalCircuit", nyckel="krets:" + grupp, Name=grupp)
         rot_("IfcRelAssignsToGroup", nyckel="relkrets:" + grupp, RelatedObjects=lista, RelatingGroup=krets)
-    rot_("IfcRelContainedInSpatialStructure", RelatingStructure=plan, RelatedElements=delar)
+    if delar:      # en tom lista är ett regelfel (ritning utan något att exportera)
+        rot_("IfcRelContainedInSpatialStructure", RelatingStructure=plan, RelatedElements=delar)
     if klassade:      # BIP-koden som klassifikation, inte bara som del av id:t
         system = E("IfcClassification", Source="BIM Alliance", Edition="ej angiven", Name="BIP")
         for kod, element_lista in sorted(klassade.items()):
             ref = E("IfcClassificationReference", ItemReference=kod, ReferencedSource=system)
             rot_("IfcRelAssociatesClassification", nyckel="bip:" + kod, RelatedObjects=element_lista, RelatingClassification=ref)
+    if bsab_klass:
+        system = E("IfcClassification", Source="Svensk Byggtjänst", Edition=kodkopplingar.KODSYSTEM["BSAB"], Name="BSAB")
+        for kod, element_lista in sorted(bsab_klass.items()):
+            ref = E("IfcClassificationReference", ItemReference=kod, ReferencedSource=system)
+            rot_("IfcRelAssociatesClassification", nyckel="bsab:" + kod, RelatedObjects=element_lista, RelatingClassification=ref)
     if antagna:
         bort["antagen höjd"] = antagna          # de är med i filen; redovisas så att mottagaren och användaren vet
     tmp = Path(str(ut) + ".tmp")
@@ -467,15 +483,14 @@ def main(argv):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import elplan
 
-    global HOJD_FN, UTANPA_FN, PROJEKT_ID, PRODUKT_FN
+    global HOJD_FN, UTANPA_FN, PROJEKT_ID, ELPLAN
     HOJD_FN = lambda p, o: elplan.hojd_for_export(p, o)[0]
     UTANPA_FN = elplan.monteras_utanpa
     elplan.oppna_projekt(str(Path(argv[0]).resolve()), spara_senaste=False)
     pl = elplan.las_placering()
     PROJEKT_ID = kodkopplingar.projekt_id(elplan, skapa=True)
     namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
-    syms_ = {s["id"]: s for s in elplan.symboler()}
-    PRODUKT_FN = lambda o: kodkopplingar.produkt(pl, o, elplan.id_prefix(o.get("typ"), syms_) or "")
+    ELPLAN = elplan
     bip_pa_typ = kodkopplingar.symbol_bip()      # samma källa som listorna och metadata-filen
     ifc_pa_typ = {s["id"]: s["ifc"] for s in elplan.symboler() if "ifc" in s}
     kalla = lambda p, o: elplan.hojd_for_export(p, o)[1]

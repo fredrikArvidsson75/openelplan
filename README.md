@@ -135,18 +135,39 @@ Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 Klicka på ett objekt i ritningen: rutan **Metadata** till höger visar allt som hör till det, med förklaring när du
 håller muspekaren över en rad, och så som det står i filen.
 
-Varje export skriver `<namn>_metadata.json` enligt `elplan/metadata_schema.json` (version `elplan-metadata/2`):
+Varje export skriver `<namn>_metadata.json` enligt `elplan/metadata_schema.json` (version `elplan-metadata/3`):
 
 | Del | Innehåll |
 |---|---|
-| `projekt` | fast id (i `projekt_id.txt` bredvid placeringen), namn, plan, enhet |
+| `projekt` | fast id (i `projekt_id.txt` bredvid placeringen), namn, plan, enhet, kodsystemens utgåvor |
 | `typer` | per typ och montage: namn, BIP, BSAB, ATL-radnummer och hur säkra de är |
 | `grupper` | säkring, kabel, matar |
 | `rum` | namn och kontur |
-| `objekt` | id, nyckel (projekt-id/objekt-id), ny eller befintlig, grupp, rum, läge, höjd och varifrån den kommer, tillverkare, artikelnummer och E-nummer, styrning; linjer med punkter och längd |
+| `objekt` | id, nyckel (projekt-id/objekt-id), ny eller befintlig, grupp, rum, läge, höjd och varifrån den kommer, tillverkare, artikelnummer och E-nummer, rumsnummer, central, systemkod, styrning, `bip_egenskaper`; linjer med punkter och längd |
 
 `null` betyder att uppgiften saknas. Osäkra koder ligger i `bsab_kandidater` och `atl_kandidater`, aldrig i de fastlagda fälten.
 DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC-filen har samma id. Befintliga objekt har inget id.
+
+### I IFC-filen
+
+| Uppsättning | Innehåll |
+|---|---|
+| `BIP` | det svenska beställare läser, med deras namn: `TypeID`, `BSABe`, `BSABwr`, `ObjectID`, `SpaceName`, `SpaceNumber`, `StoreyName`, `Central`, `Gruppnamn`, `SystemName`, `StatusConstruction`, `Manufacturer`, `ArticleNumber` (E-nummer) med flera |
+| `Pset_ManufacturerTypeInformation` | IFC:s standard: `Manufacturer` och tillverkarens `ArticleNumber` |
+| `Koder` | ATL-radnummer, möjliga koder och om en kod bara är ett förslag |
+| klassifikation | BIP och BSAB som `IfcClassificationReference` |
+
+Sidan, JSON-filen och IFC-filen hämtar värdena ur samma post, så att de inte kan säga olika.
+
+### Vad saknas för beställaren?
+
+Välj **Beställare** i metadatarutan (Locum eller Göteborgs stad). Då står det vad som saknas på objektet och på hela
+ritningen, vad som fylls i först till relationshandlingen och vad beställaren kräver som programmet inte har. Listorna
+ligger i `elplan/metadata_falt.json` med källa och datum. De är utdrag: läs beställarens egna handlingar för det
+aktuella uppdraget.
+
+`BSABe` (teknikområdets BSAB-kod) följer inte med programmet. Ange dina koder i projektfilen:
+`"ifc": {"bsab": {"el": "…", "tele": "…", "kanalisation": "…"}}`.
 
 ## BIP, BSAB och ATL
 

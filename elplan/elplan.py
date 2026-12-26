@@ -9429,16 +9429,19 @@ def material(pl):
               "enhet": "st", "anm": "utanpåliggande" if k[1] == "utanpåliggande" else "",      # symbolens anm är interna noter
               **dict(zip(kodkopplingar.PRODUKTFALT, k[2:]))}
              for x in syms for k in sorted(antal) if k[0] == x["id"]]
+    def prod(o):      # produkten hör till nyckeln: olika produkt, egen rad
+        return tuple(kodkopplingar.produkt(pl, o, id_prefix(o["typ"], {x["id"]: x for x in syms}) or "").values())
+
     stege = {}
     for o in _n:
         if o["typ"] == "kabelstege" and not o.get("lodrat"):
             langd = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(o["pts"], o["pts"][1:]))
             nyckel = f"{int(o['bredd'])} mm" if o.get("bredd") else (o.get("text") or "").strip()
-            e = stege.setdefault(nyckel, [0.0, 0])
+            e = stege.setdefault((nyckel, prod(o)), [0.0, 0])
             e[0] += langd
             e[1] += 1
-    for t, (langd, n) in sorted(stege.items()):
-        rader.append({"kategori": "Kanalisation", "post": "Kabelstege" + (f" {t}" if t else ""),
+    for (t, p), (langd, n) in sorted(stege.items()):
+        rader.append({**dict(zip(kodkopplingar.PRODUKTFALT, p)), "kategori": "Kanalisation", "post": "Kabelstege" + (f" {t}" if t else ""),
                       "antal": round(langd / 1000, 1), "enhet": "m",
                       "anm": f"{n} {'sträcka' if n == 1 else 'sträckor'}, längd i plan utan höjd"})
     lod = {}      # lodräta stegar: längden är överkant minus underkant (h_ovre och h), inte längden i plan
@@ -9448,24 +9451,24 @@ def material(pl):
                 langd = float(o["h_ovre"]) - float(o.get("h") or 0)
             except (KeyError, TypeError, ValueError):
                 langd = None
-            e = lod.setdefault(f"{int(o['bredd'])} mm" if o.get("bredd") else "", [0.0, 0, 0])
+            e = lod.setdefault((f"{int(o['bredd'])} mm" if o.get("bredd") else "", prod(o)), [0.0, 0, 0])
             e[0] += langd or 0.0
             e[1] += 1
             e[2] += 0 if langd is not None else 1
-    for t, (langd, n, saknas) in sorted(lod.items()):
-        rader.append({"kategori": "Kanalisation", "post": "Kabelstege" + (f" {t}" if t else "") + ", lodrät",
+    for (t, p), (langd, n, saknas) in sorted(lod.items()):
+        rader.append({**dict(zip(kodkopplingar.PRODUKTFALT, p)), "kategori": "Kanalisation", "post": "Kabelstege" + (f" {t}" if t else "") + ", lodrät",
                       "antal": round(langd / 1000, 1), "enhet": "m",
                       "anm": f"{n} st, överkant minus underkant" + (f"; {saknas} saknar övre höjd (h_ovre) och räknas som 0 m (!)" if saknas else "")})
     rann = {}
     for o in _n:
         if o["typ"] == "armranna":
             langd = _langd_pts(o["pts"])
-            e = rann.setdefault(armranna_bredd(o), [0.0, 0, 0])
+            e = rann.setdefault((armranna_bredd(o), prod(o)), [0.0, 0, 0])
             e[0] += langd
             e[1] += 1
             e[2] += max(1, math.ceil(langd / ARMRANNA_LANGD_MM - 1e-9))      # avrundat uppåt per sträcka
-    for b, (langd, n, langder) in sorted(rann.items()):
-        rader.append({"kategori": "Kanalisation", "post": f"Armaturskena W70-{b}, Fzv",
+    for (b, p), (langd, n, langder) in sorted(rann.items()):
+        rader.append({**dict(zip(kodkopplingar.PRODUKTFALT, p)), "kategori": "Kanalisation", "post": f"Armaturskena W70-{b}, Fzv",
                       "antal": round(langd / 1000, 1), "enhet": "m",
                       "anm": f"{n} {'sträcka' if n == 1 else 'sträckor'}, längd i plan utan höjd. "
                              f"{langder} längder à {ARMRANNA_LANGD_MM // 1000} m, avrundat uppåt per sträcka. "

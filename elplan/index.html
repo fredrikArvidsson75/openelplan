@@ -431,9 +431,9 @@ function idRader(o){
   const t=(((PL.meta||{}).typer||{})[p]||{});
   const gt=g===null?'ingen grupp':`${o.grupp} · säkring ${g.sakring?medEnhet(g.sakring):(g.styr?'-':'ej angiven')} · kabel ${g.kabel?g.kabel:'ej angiven'}${g.matar?' · matar '+g.matar:''}`;
   return `<div style="font-size:12px;margin:4px 0"><b>Id</b> ${o.id||'tilldelas vid nästa sparning'} · <b>Rum</b> ${String(rumFor(x,y)||'ej angivet').replace(/&/g,'&amp;').replace(/</g,'&lt;')}<br>${gt}</div>
-   <details open><summary>Produkt</summary>${[['tillverkare','Tillverkare'],['artikelnr','Artikelnr'],['e_nr','E-nr']].map(([f,n])=>
+   <details open><summary>Produkt</summary>${PRODFALT.map(([f,n])=>
      `<div class="row"><span style="width:130px;flex:none;font-size:11px">${n}</span><input type="text" data-prod="${f}" value="${String(o[f]||t[f]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="flex:1;min-width:0"></div>`).join('')}
-   <label style="display:flex;gap:6px;font-size:11px"><input type="checkbox" id="vprodalla"${['tillverkare','artikelnr','e_nr'].some(f=>o[f])?'':' checked'}> gäller alla ${p} (avmarkera för bara det här objektet)</label></details>
+   <label style="display:flex;gap:6px;font-size:11px"><input type="checkbox" id="vprodalla"${PRODFALT.some(([f])=>o[f])?'':' checked'}> gäller alla ${p} (avmarkera för bara det här objektet)</label></details>
    <details id="vmetad"${localStorage.getItem('elplan.meta')==='0'?'':' open'}><summary>Metadata</summary><div id="vmeta" style="font-size:12px">hämtar …</div></details>`}
 let metaSeq=0;
 const META_FORKLARING={'Id':'Objektets beteckning i projektet. Samma id står i DXF, IFC och listorna.',
@@ -454,10 +454,25 @@ async function hamtaMeta(o){
     ['BIP',t.bip&&`${t.bip}${t.bip_status==='förslag'?' (förslag)':''}`],
     ['BSAB',lista(t.bsab)||(t.bsab_kandidater.length?`möjliga: ${lista(t.bsab_kandidater)}`:'')],
     ['ATL',t.atl.length?`${t.atl.map(a=>a.kod+(a.antal>1?' ×'+a.antal:'')).join(', ')} (${t.atl_status})`:(t.atl_kandidater.length?`möjliga: ${lista(t.atl_kandidater)}`:'')]];
-  ruta.innerHTML='<table style="width:100%;border-collapse:collapse">'+rader.map(([n,v])=>
+  const k=m.krav,prof=(PL.meta||{}).krav_profil||'';
+  const lista2=a=>a.length?a.map(esc).join(', '):'inget';
+  const bipn=Object.entries(p.bip_egenskaper).map(([n,v])=>`<tr title="${esc(m.forklaringar[n]||'')}"><td style="opacity:.7;padding-right:6px">${n}</td><td style="word-break:break-word">${esc(v)}</td></tr>`).join('');
+  const kravruta=`<div class="row" style="margin-top:6px">Beställare <select id="vprof" style="flex:1"><option value="">ingen vald</option>${KRAVPROFILER.map(n=>`<option${n===prof?' selected':''}>${n}</option>`).join('')}</select></div>`+
+    (k?`<div style="margin:4px 0" title="${esc(k.kalla)}"><b>Saknas på objektet:</b> ${lista2(k.saknas)}${k.relation.length?`<br>Fylls i till relationshandlingen: ${lista2(k.relation)}`:''}
+     ${k.forslag.length?`<br>Förslag att bekräfta: ${k.forslag.join(', ')}`:''}
+     <br><span style="opacity:.7">Kontrollen ser bara att ett värde finns, inte att formatet är beställarens.</span>
+     <br><b>Hela ritningen</b> (${k.antal} nya objekt): ${Object.keys(k.hela).length?Object.entries(k.hela).map(([n,a])=>`${esc(n)} ${a}`).join(', '):'inget saknas'}
+     <br><span style="opacity:.7">Krävs också men finns inte i programmet: ${lista2(k.finns_inte)}</span></div>`:'');
+    ruta.innerHTML='<table style="width:100%;border-collapse:collapse">'+rader.map(([n,v])=>
     `<tr title="${esc(META_FORKLARING[n]||'')}"><td style="vertical-align:top;padding:1px 6px 1px 0;opacity:.7;white-space:nowrap">${n}</td><td style="word-break:break-word">${v?esc(String(v)):'<span style="opacity:.45">saknas</span>'}</td></tr>`).join('')+
-    `</table><details><summary>Så som det står i filen (${esc(m.schema)})</summary><pre style="font-size:11px;white-space:pre-wrap;word-break:break-word">${esc(JSON.stringify({objekt:p,typ:t,grupp:g},null,1))}</pre></details>`;
+    `</table>`+
+    (p.rum?`<div class="row">Rumsnr för ${esc(p.rum)} <input type="text" id="vrumnr" value="${esc(p.rumsnummer||'')}" style="flex:1;min-width:0"></div>`:'')+kravruta+
+    `<details><summary>Egenskaper i IFC (uppsättningen BIP)</summary><table>${bipn}</table></details><details><summary>Så som det står i filen (${esc(m.schema)})</summary><pre style="font-size:11px;white-space:pre-wrap;word-break:break-word">${esc(JSON.stringify({objekt:p,typ:t,grupp:g},null,1))}</pre></details>`;
+  $('#vprof').onchange=e=>{pushUndo();PL.meta=PL.meta||{};PL.meta.krav_profil=e.target.value;changed()};
+  if($('#vrumnr'))$('#vrumnr').onchange=e=>{pushUndo();PL.meta=PL.meta||{};(PL.meta.rumsnummer=PL.meta.rumsnummer||{})[p.rum]=e.target.value.trim();changed()};
 }
+const PRODFALT=[['tillverkare','Tillverkare'],['artikelnr','Artikelnr'],['e_nr','E-nr'],['systemkod','Systemkod'],['systemnamn','Systemnamn'],['ip_klass','IP-klass'],['bpd','Byggvarubed.']];
+const KRAVPROFILER=['Locum','Göteborgs stad'];
 function bindProdukt(o,rot){
   rot.querySelectorAll('[data-prod]').forEach(i=>{i.onchange=()=>{
     pushUndo();const f=i.dataset.prod,v=i.value.trim();
