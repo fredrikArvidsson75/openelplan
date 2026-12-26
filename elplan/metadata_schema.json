@@ -1,0 +1,339 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "elplan-metadata/2",
+ "description": "En fil per export (<namn>_metadata.json). Koder står i typer, säkring och kabel i grupper, det egna i objekt. null = uppgiften saknas.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "elplan-metadata/2"
+  },
+  "projekt": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "namn": {
+     "type": "string"
+    },
+    "plan": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "enhet_langd": {
+     "const": "mm"
+    },
+    "koordinater": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "namn",
+    "plan",
+    "enhet_langd",
+    "koordinater"
+   ],
+   "additionalProperties": false
+  },
+  "typer": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "typ": {
+      "type": "string"
+     },
+     "montage": {
+      "enum": [
+       "infälld",
+       "utanpåliggande"
+      ]
+     },
+     "namn": {
+      "type": "string"
+     },
+     "bip": {
+      "type": "string"
+     },
+     "bip_klass": {
+      "type": "string"
+     },
+     "bip_status": {
+      "enum": [
+       "",
+       "symbol",
+       "förslag"
+      ]
+     },
+     "bsab": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "bsab_kandidater": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "atl": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kod": {
+         "type": "string"
+        },
+        "antal": {
+         "type": "integer"
+        },
+        "delmoment": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "kod",
+        "antal",
+        "delmoment"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "atl_kandidater": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "atl_status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "typ",
+     "montage",
+     "namn",
+     "bip",
+     "bip_klass",
+     "bip_status",
+     "bsab",
+     "bsab_kandidater",
+     "atl",
+     "atl_kandidater",
+     "atl_status"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "grupper": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "sakring": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sakring_a": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "kabel": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "matar": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "sakring",
+     "sakring_a",
+     "kabel",
+     "matar"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "rum": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "namn": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kontur_mm": {
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "namn",
+     "kontur_mm"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "objekt": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nyckel": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "typ_nyckel": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ny",
+       "befintlig"
+      ]
+     },
+     "grupp": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rum": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "x_mm": {
+      "type": "number"
+     },
+     "y_mm": {
+      "type": "number"
+     },
+     "rot_grader": {
+      "type": "number"
+     },
+     "hojd_mm": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hojd_kalla": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "e_nr": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "styr": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "egenskaper": {
+      "type": "object"
+     },
+     "punkter_mm": {
+      "type": "array"
+     },
+     "langd_plan_mm": {
+      "type": "number"
+     },
+     "bredd_mm": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "dim_mm": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "antal_ror": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "lodrat": {
+      "type": "boolean"
+     },
+     "h_ovre_mm": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "till": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "nyckel",
+     "id",
+     "typ_nyckel",
+     "status",
+     "grupp",
+     "rum",
+     "x_mm",
+     "y_mm",
+     "rot_grader",
+     "hojd_mm",
+     "hojd_kalla",
+     "e_nr",
+     "styr",
+     "egenskaper"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "projekt",
+  "typer",
+  "grupper",
+  "rum",
+  "objekt"
+ ],
+ "additionalProperties": false
+}

@@ -1986,6 +1986,7 @@ class Dxf:
         self.rader = []
         self.skala = skala
         self.T = None if t_ar_ident(T) else T      # koordinatsystemet filen skrivs i; bara placeringen av punkter ändras
+        self.projekt = ""
         self.objekt = None      # id för objektet som ritas just nu: skrivs som XDATA på varje entitet (pekar in i metadata-JSON)
 
     def g(self, kod, varde):
@@ -1998,6 +1999,8 @@ class Dxf:
         if self.objekt:
             self.g("1001", "ELPLAN")
             self.g("1000", f"id={self.objekt}")
+            if self.projekt:
+                self.g("1000", f"projekt={self.projekt}")
 
     def _p(self, p):
         return t_pa(self.T, p[0], p[1]) if self.T else (p[0], p[1])
@@ -5613,6 +5616,7 @@ def exportera_dxf(pl, bak, mal=None):
     numrerad = copy.deepcopy(pl)
     tilldela_id(numrerad)
     dxf_id = {id(o): n.get("id") for o, n in zip(pl["objekt"], numrerad["objekt"])}
+    d.projekt = kodkopplingar.projekt_id(sys.modules[__name__], skapa=True)
     for o in pl["objekt"]:
         d.objekt = None if o.get("typ") in ("moln", "text") else dxf_id.get(id(o))      # anteckningar är inga objekt i metadata
         bef = bool(o.get("bef"))
@@ -9402,6 +9406,7 @@ def utanpa_material(pl):
 def material(pl):
     """Materialförteckning ur placeringen: [{kategori, post, antal, enhet, anm}].
     Antal räknas ur ritningen. Längder är mått i plan, utan höjd. Inga priser och inga artikelnummer."""
+    kodkopplingar.rensa()
     syms = symboler()
     ids = {x["id"] for x in syms}
     kat = {k["id"]: k["namn"] for k in symbolbibliotek()["kategorier"]}
@@ -10848,6 +10853,7 @@ def objektlista(pl):
     Säkring, kabel och matar hämtas från objektets grupp; E-nummer från typen (meta.typer[typbeteckning].e_nr), eftersom
     samma typ har samma produkt. Rum ur meta.rum; saknas rum står 'ej angivet'.
     [{id, post, rum, grupp, sakring, kabel, matar, e_nr, x, y, anm}]"""
+    kodkopplingar.rensa()
     pl = copy.deepcopy(pl)
     tilldela_id(pl)
     syms = {s["id"]: s for s in symboler()}
@@ -16095,6 +16101,8 @@ def main():
             sys.exit("Exporten avbröts, numreringen av armaturerna stämmer inte:\n  " + "\n  ".join(lv)
                      + "\nRätta med: python littera.py <uppdragsmapp> --skriv   (eller --trots-littera för en export som inte går ut)")
         pl, bak = las_placering(), las_bakgrund()
+        if tilldela_id(pl):
+            spara_placering(pl)
         if a.sb11:
             pl.setdefault("meta", {})["export_sb11"] = True
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))

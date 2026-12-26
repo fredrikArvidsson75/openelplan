@@ -176,6 +176,7 @@ def ifc_klass(kod):
     return (*IFC2X3.get(klass, ("IfcBuildingElementProxy", None)), klass, pre or "NOTDEFINED")
 
 
+PROJEKT_ID = ""
 UTANPA_FN = None      # elplan.monteras_utanpa, satt i main: väljer ATL-raden för montaget
 
 
@@ -281,7 +282,10 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         k = kodkopplingar.koder(typ_id, montage="utanpåliggande" if o is not None and UTANPA_FN and UTANPA_FN(o, pl) else "infälld")
         # BSABwr är produktionsresultatet (BIP-filens koppling); BSABe ovan är byggdelen
         v_ = kodkopplingar.csv_varden(k)      # samma värden och avskiljare som i CSV-listorna
-        extra = {n: v for n, v in zip(("BIP", "BSABwr", "ATL", "ATLKandidater"), v_) if v}
+        namn_ = ("BIP", "BIPStatus", "BSABwr", "BSABwrKandidater", "ATL", "ATLKandidater", "ATLStatus")
+        extra = {n: v for n, v in zip(namn_, v_) if v}
+        if PROJEKT_ID:
+            extra["ElplanProjekt"] = PROJEKT_ID
         if extra:
             ks = rot_("IfcPropertySet", nyckel="kod-egenskaper:" + el.GlobalId, Name="Koder",
                       HasProperties=[E("IfcPropertySingleValue", Name=n, NominalValue=E("IfcLabel", str(v))) for n, v in extra.items()])
@@ -460,11 +464,12 @@ def main(argv):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import elplan
 
-    global HOJD_FN, UTANPA_FN
+    global HOJD_FN, UTANPA_FN, PROJEKT_ID
     HOJD_FN = lambda p, o: elplan.hojd_for_export(p, o)[0]
     UTANPA_FN = elplan.monteras_utanpa
     elplan.oppna_projekt(str(Path(argv[0]).resolve()), spara_senaste=False)
     pl = elplan.las_placering()
+    PROJEKT_ID = kodkopplingar.projekt_id(elplan, skapa=True)
     namn_pa_typ = {s["id"]: s["namn"] for s in elplan.symboler()}
     bip_pa_typ = kodkopplingar.symbol_bip()      # samma källa som listorna och metadata-filen
     ifc_pa_typ = {s["id"]: s["ifc"] for s in elplan.symboler() if "ifc" in s}

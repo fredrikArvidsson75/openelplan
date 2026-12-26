@@ -130,6 +130,21 @@ Standarder: [STANDARDER.md](STANDARDER.md).
 
 Vad som ingår och inte: [LUCKOR.md](LUCKOR.md).
 
+## Metadata
+
+Varje export skriver `<namn>_metadata.json` enligt `elplan/metadata_schema.json` (version `elplan-metadata/2`):
+
+| Del | Innehåll |
+|---|---|
+| `projekt` | fast id (i `projekt_id.txt` bredvid placeringen), namn, plan, enhet |
+| `typer` | per typ och montage: namn, BIP, BSAB, ATL-radnummer och hur säkra de är |
+| `grupper` | säkring, kabel, matar |
+| `rum` | namn och kontur |
+| `objekt` | id, nyckel (projekt-id/objekt-id), ny eller befintlig, grupp, rum, läge, höjd och varifrån den kommer, styrning; linjer med punkter och längd |
+
+`null` betyder att uppgiften saknas. Osäkra koder ligger i `bsab_kandidater` och `atl_kandidater`, aldrig i de fastlagda fälten.
+DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC-filen har samma id. Befintliga objekt har inget id.
+
 ## BIP, BSAB och ATL
 
 Materiallistan, objektlistan, IFC:n och `_metadata.json` har BIP-kod, BSAB-kod och ATL-radnummer. BIP och BSAB kommer ur

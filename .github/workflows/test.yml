@@ -17,3 +17,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python tests/test_start.py
       - run: python tests/test_egna_regler.py
+      - run: python elplan/test_metadata_schema.py
