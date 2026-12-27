@@ -1195,7 +1195,7 @@ def tva_andra_samma(c):
         assert t1["x"] == 2500 and t1["grupp"] == "K7", t1
         w.f.js(f"pushUndo();PL.objekt.splice(PL.objekt.indexOf({hitta % 't2'}),1);changed();true")
         w.g.js(f"pushUndo();{hitta % 't2'}.x=3500;changed();true")
-        assert anm(synk(c, w, w.g)) in (["t1", "t2"], ["t1"])
+        assert anm(synk(c, w, w.g)) == ["t1", "t2"]
 
 
 @scenario
@@ -1214,6 +1214,121 @@ def tva_angra(c):
         time.sleep(1)
         pl = synk(c, w, w.g)
         assert anm(pl) == ["t2"] and len(pl["meta"]["rum"]) == rum + 1, (anm(pl), len(pl["meta"]["rum"]))
+
+
+@scenario
+def tva_datorer(c):
+    """Den andra användaren sitter vid en annan dator: når programmet på ett webbnamn (--adress), och båda ritar."""
+    try:
+        import websocket  # noqa: F401
+    except ImportError:
+        raise Hoppad("websocket-client är inte installerat")
+    exe = cdp.hitta_webblasare()
+    if not exe:
+        raise Hoppad("ingen Chrome eller Edge på datorn")
+    p = c.lagenhet()
+    port = ledig_port()
+    namn = f"elplan.test:{port}"
+    proc = subprocess.Popen([sys.executable, str(PROGRAM), "--projekt", str(p), "--port", str(port), "--adress", namn, "--ingen-webblasare"],
+                            env=c.miljo, cwd=c.tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def anrop(v, host, data=None, **huvud):
+        r = urllib.request.Request(f"http://127.0.0.1:{port}{v}", data=None if data is None else json.dumps(data).encode(),
+                                   headers={"Host": host, "Content-Type": "application/json", **huvud})
+        try:
+            with urllib.request.urlopen(r, timeout=30) as s:
+                return s.status, s.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    flikar = []
+    try:
+        for _ in range(120):
+            try:
+                anrop("/api/mtime", namn)
+                break
+            except OSError:
+                time.sleep(0.25)
+        assert anrop("/api/mtime", namn)[0] == 200
+        assert anrop("/api/mtime", f"annan.test:{port}")[0] == 403
+        assert anrop("/api/fokus", namn, {}, Origin="https://annan.test")[0] == 403
+        assert anrop("/api/fokus", namn, {}, Origin=f"https://{namn}")[0] == 200
+        st, svar = anrop("/api/oppna", namn, {"vad": "pdf"})
+        assert st == 400 and "datorn" in svar.decode(), (st, svar)
+        flikar.append(cdp.Flik(exe, c.tmp / "profil", f"http://127.0.0.1:{port}/"))
+        flikar.append(cdp.Flik(exe, c.tmp / "profil2", f"http://{namn}/", extra=["--host-resolver-rules=MAP elplan.test 127.0.0.1"]))
+        for f in flikar:
+            f.vanta("typeof PL==='object' && !!PL && !!BAK && !!INFO && SYM.length>0", vad="att ritningen läses in")
+        n = len(c.placering(p)["objekt"]) if list(p.rglob("placering.json")) else 0
+        for i in range(6):
+            f = flikar[i % 2]
+            f.js(LAGG % (1000 + i * 400, 2000, "", f"t{i}"))
+            time.sleep(0.2)
+        for f in flikar:
+            f.vanta(f"!dirty&&!saving&&PL.objekt.length==={n + 6}", vad="att båda ser allt")
+            assert not f.fel, f.fel[:3]
+        assert anm(c.placering(p)) == [f"t{i}" for i in range(6)]
+    finally:
+        for f in flikar:
+            f.stang()
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
+@scenario
+def tva_export_ar_ingen_andring(c):
+    """En export ger inget nytt ångrasteg, och den andras ritning går inte att ångra bort efter att den exporterat."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        w.f.js(LAGG % (2000, 2000, "", "t1"))
+        synk(c, w, w.g)
+        steg = w.f.js("undo.length")
+        w.f.js("$('#exp').click()")
+        w.f.vanta("$('#res').textContent.startsWith('Klart')", vad="exporten")
+        time.sleep(3.5)
+        assert w.f.js("undo.length") == steg, "exporten gav ett nytt ångrasteg"
+        w.g.js(LAGG % (3000, 2000, "", "t2") + ";$('#exp').click()")
+        w.g.vanta("$('#res').textContent.startsWith('Klart')", vad="den andras export")
+        synk(c, w, w.g)
+        w.f.tangent("z", "KeyZ", ctrl=True)
+        w.f.vanta("!angrar", vad="ångringen")
+        time.sleep(1)
+        assert anm(synk(c, w, w.g)) == ["t2"]
+
+
+@scenario
+def tva_angra_tva_steg(c):
+    """Ett steg utan changed() (grupptabellen) följt av ett ritat: båda ångras och den andras finns kvar."""
+    p = c.lagenhet()
+    c.lagg_in(p, objekt=[{"typ": "uttag1", "x": 2000, "y": 4000, "anm": "t1"}])
+    with Tva(c, p) as w:
+        w.f.js("pushUndo();PL.grupper.K8={sakring:'C10'};dirty=true;save();true")
+        w.f.vanta("!dirty&&!saving", vad="sparningen")
+        w.f.js(LAGG % (2500, 4000, "", "t2"))
+        synk(c, w, w.g)
+        w.g.js(LAGG % (3000, 2000, "", "t3"))
+        synk(c, w, w.g)
+        for _ in range(2):
+            w.f.tangent("z", "KeyZ", ctrl=True)
+            w.f.vanta("!angrar&&!dirty&&!saving", vad="ångringen")
+            time.sleep(1)
+        pl = synk(c, w, w.g)
+        assert anm(pl) == ["t1", "t3"] and "K8" not in pl["grupper"], (anm(pl), list(pl["grupper"]))
+
+
+@scenario
+def tva_rum_samma_namn(c):
+    """Båda ritar ett rum med musen samtidigt: två rum."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        fore = len(c.placering(p)["meta"]["rum"])
+        for f in (w.f, w.g):
+            f.js("view.y+=3000;redraw();setTool('rum')")
+        w.f.dra(*w.pix(500, 4000), *w.pix(2000, 5500))
+        w.g.dra(*w.pix(4000, 4000), *w.pix(6000, 5500))
+        w.f.vanta(f"!dirty&&!saving&&PL.meta.rum.length==={fore + 2}", vad="båda rummen")
+        namn = [r["namn"] for r in c.placering(p)["meta"]["rum"]]
+        assert len(namn) == fore + 2 and len(set(namn)) == len(namn), namn
 
 
 @scenario

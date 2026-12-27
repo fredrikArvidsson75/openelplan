@@ -585,7 +585,7 @@ def kor_andra(pl, atgarder, namn="granskning", torr=False, gummiband=False):
     bf = backup_fil(namn)
     bf.parent.mkdir(parents=True, exist_ok=True)
     bf.write_text(json.dumps(pl, ensure_ascii=False, indent=1), encoding="utf-8")
-    E.spara_placering(ny)
+    E.spara_sammanslaget(ny, pl)      # någon kan ha ritat i sidan medan åtgärderna räknades
     E.logga_andringar(pl, ny, kalla="cc")
     UT.mkdir(parents=True, exist_ok=True)
     _senaste_kopia_fil().write_text(json.dumps({"fil": str(bf), "placering": str(E.PLACERING_FIL)}), encoding="utf-8")
@@ -666,7 +666,8 @@ def kor_angra():
     nu = E.las_placering()
     bf = backup_fil("fore_angra")
     bf.write_text(json.dumps(nu, ensure_ascii=False, indent=1), encoding="utf-8")
-    E.spara_placering(kopia)
+    with E.skrivlas():
+        E.spara_placering(kopia)
     E.logga_andringar(nu, kopia, kalla="cc")
     return f"Lade tillbaka {Path(s['fil']).name}. Läget före ångra sparat som {bf.name}."
 

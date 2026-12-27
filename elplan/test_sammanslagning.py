@@ -47,6 +47,13 @@ def run():
     ka, sa = {"namn": "Kök", "kontur": [0, 0, 1, 1]}, {"namn": "Sovrum", "kontur": [1, 1, 2, 2]}
     r, _, _ = slaihop(pl(), pl(rum=[ka]), pl(rum=[sa]))
     assert {x["namn"] for x in r["meta"]["rum"]} == {"Kök", "Sovrum"}
+    # två nya rum med samma namn: båda finns kvar
+    r, _, n = slaihop(pl(), pl(rum=[ka]), pl(rum=[{"namn": "Kök", "kontur": [5, 5, 6, 6]}]))
+    assert sorted(x["namn"] for x in r["meta"]["rum"]) == ["Kök", "Kök 2"] and n
+    # byter en grupp namn följer ledningsdragningen och styrgruppen med
+    r, _, _ = slaihop(pl(), pl(grupper={"U1": {"a": 1}, "S": {"styr_grupper": ["U1"]}}, dragning={"U1": [{"fran": "a"}]}),
+                      pl(grupper={"U1": {"a": 2}}))
+    assert r["grupper"]["S"]["styr_grupper"] == ["U2"] and set(r["meta"]["dragning"]) == {"U2"}
     # objekt utan id (befintliga): båda hållens tillägg och borttag
     bef = lambda x: {"typ": "uttag1", "x": x, "y": 0, "bef": True}
     r, _, _ = slaihop(pl(bef(1), bef(2)), pl(bef(1), bef(3)), pl(bef(2), bef(1), bef(4)))

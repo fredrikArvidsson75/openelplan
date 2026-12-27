@@ -217,7 +217,11 @@ def paket(E, pl, sort, skede="", status="", datum=None):
         mapp.mkdir(parents=True, exist_ok=True)
         gamla = [f for f in mapp.iterdir() if f.is_file()]
         if gamla:
-            old = mapp / "old" / datetime.datetime.now().strftime("%Y-%m-%d %H%M%S")
+            tid, i = datetime.datetime.now().strftime("%Y-%m-%d %H%M%S"), 1
+            old = mapp / "old" / tid
+            while old.exists():      # två paket inom samma sekund
+                i += 1
+                old = mapp / "old" / f"{tid} ({i})"
             old.mkdir(parents=True)
             for f in gamla:
                 f.replace(old / f.name)

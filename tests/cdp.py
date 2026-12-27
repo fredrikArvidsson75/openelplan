@@ -24,11 +24,12 @@ def hitta_webblasare():
 class Flik:
     """En flik i en egen, tom webbläsarprofil. fel = sidans undantag och console.error."""
 
-    def __init__(self, exe, profil, url):
+    def __init__(self, exe, profil, url, extra=()):
         import websocket
         self.fel, self._nr = [], 0
         flaggor = ["--headless=new", f"--user-data-dir={profil}", "--remote-debugging-port=0", "--no-first-run",
                    "--no-default-browser-check", "--window-size=1500,900", "--disable-gpu"]
+        flaggor += list(extra)
         if os.environ.get("CI"):
             flaggor.append("--no-sandbox")
         self.proc = subprocess.Popen([exe, *flaggor, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

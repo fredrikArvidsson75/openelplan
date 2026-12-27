@@ -1221,7 +1221,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
    ändring tillbaka, så att deras finns kvar. */
 const snap=()=>JSON.stringify({o:PL.objekt,g:PL.grupper,f:(PL.meta||{}).genomforingar,u:(PL.meta||{}).rum});
 const somPL=s=>{const meta={};if(s.f!==undefined)meta.genomforingar=s.f;if(s.u!==undefined)meta.rum=s.u;return {objekt:s.o,grupper:s.g||{},meta}};
-function lagraUndo(fore){undo.push({fore,efter:null,yttre:false});if(undo.length>150)undo.shift()}
+function lagraUndo(fore){const u=undo[undo.length-1];if(u&&!u.efter)u.efter=fore;      // förra stegets läge efter är detta stegs läge före
+  undo.push({fore,efter:null,yttre:false});if(undo.length>150)undo.shift()}
 function pushUndo(){lagraUndo(snap())}
 let angrar=false;
 async function doUndo(){
@@ -1229,8 +1230,13 @@ async function doUndo(){
   try{
     const u=undo.pop();let s=JSON.parse(u.fore);
     if(u.yttre&&u.efter){
-      const r=await api('/api/slaihop',{bas:somPL(JSON.parse(u.efter)),data:somPL(s),deras:somPL(JSON.parse(snap()))});
-      const m=r.data.meta||{};s={o:r.data.objekt||[],g:r.data.grupper||{},f:m.genomforingar,u:m.rum};
+      const fore=s;
+      for(let i=0;i<3;i++){      // ritas något medan servern svarar räknas det om
+        const nu=snap();
+        const r=await api('/api/slaihop',{bas:somPL(JSON.parse(u.efter)),data:somPL(fore),deras:somPL(JSON.parse(nu))});
+        const m=r.data.meta||{};s={o:r.data.objekt||[],g:r.data.grupper||{},f:m.genomforingar,u:m.rum};
+        if(snap()===nu)break;
+      }
     }
     PL.objekt=s.o;PL.grupper=s.g;PL.meta=PL.meta||{};
     if(s.f===undefined)delete PL.meta.genomforingar;else PL.meta.genomforingar=s.f;
@@ -1341,7 +1347,7 @@ function changed(skipUndo,angring){const u_=undo[undo.length-1];if(!angring&&u_&
 /* Två kan rita i samma projekt: sidan skickar med BAS (det den senast hade gemensamt med servern) och servern slår ihop. */
 const KLIENT=Math.random().toString(36).slice(2);
 let BAS=null;
-const upptagen=()=>!!(drag||draft||gdrag||gdraft||rdrag||rdraft||$('#tin').style.display==='block');
+const upptagen=()=>!!(angrar||drag||draft||gdrag||gdraft||rdrag||rdraft||$('#tin').style.display==='block');
 function taEmot(data,mt,egetSteg){      // tar in serverns version; egetSteg: Ctrl+Z ska kunna ta bort ändringen (skript eller AI)
   const sist=undo[undo.length-1];if(sist&&!sist.efter)sist.efter=snap();
   undo.forEach(u=>u.yttre=true);
@@ -1355,7 +1361,11 @@ function taEmot(data,mt,egetSteg){      // tar in serverns version; egetSteg: Ct
 function bytNamn(pl,byt){      // servern gav mina nya objekt eller grupper andra namn: samma namn här, så att de inte blir två
   const id=byt.id||{},gr=byt.grupp||{};
   for(const o of pl.objekt||[]){if(id[o.id])o.id=id[o.id];if(id[o.matas_fran])o.matas_fran=id[o.matas_fran];if(gr[o.grupp])o.grupp=gr[o.grupp]}
-  for(const [a,b] of Object.entries(gr))if(pl.grupper&&pl.grupper[a]){pl.grupper[b]=pl.grupper[a];delete pl.grupper[a]}
+  for(const [a,b] of Object.entries(gr)){
+    if(pl.grupper&&pl.grupper[a]){pl.grupper[b]=pl.grupper[a];delete pl.grupper[a]}
+    const d=pl.meta&&pl.meta.dragning;if(d&&d[a]){d[b]=d[a];delete d[a]}
+  }
+  for(const g of Object.values(pl.grupper||{}))if(g&&Array.isArray(g.styr_grupper))g.styr_grupper=g.styr_grupper.map(x=>gr[x]||x);
 }
 function bytIUndo(byt){      // samma namnbyte i ångrastegen
   for(const u of undo)for(const k of ['fore','efter'])if(u[k]){const s=JSON.parse(u[k]),p={objekt:s.o,grupper:s.g||{}};bytNamn(p,byt);s.o=p.objekt;s.g=p.grupper;u[k]=JSON.stringify(s)}
@@ -1391,10 +1401,11 @@ async function poll(){
   try{const r=await api('/api/mtime');
     if(INFO&&r.projekt&&r.projekt!==INFO.aktivt){await ladda();toast('Projektet byttes: '+INFO.namn);return}
     if(r.mtime!==mtime){const p=await api('/api/placering');
-      if(upp()||r.klient===KLIENT&&JSON.stringify(p.data)===BAS){mtime=upp()?mtime:p.mtime;return}
-      const annan=!!r.klient&&r.klient!==KLIENT;
+      if(upp())return;
+      if(JSON.stringify(p.data)===BAS){mtime=p.mtime;return}      // bara filens tid ändrades
       taEmot(p.data,p.mtime,!r.klient);
-      toast(annan?'En annan användare ändrade ritningen.':'Placeringen ändrades i filen (ett skript eller en AI). Ctrl+Z ångrar.')}
+      if(!r.klient)toast('Placeringen ändrades i filen (ett skript eller en AI). Ctrl+Z ångrar.');
+      else if(r.klient!==KLIENT)toast('En annan användare ändrade ritningen.')}
   }catch(e){}
 }
 
@@ -2593,7 +2604,7 @@ function uiAll(){uiGroups();uiSel();uiHojder()}
 async function paket(sort){
   if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
-  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort,projekt:INFO.aktivt});      // stämpeln i filen hämtas av poll()
+  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort,projekt:INFO.aktivt,klient:KLIENT});      // stämpeln i filen hämtas av poll()
     ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
   catch(e){ut.textContent='Gick inte: '+e.message}}
 $('#tillgransk').onclick=()=>paket('granskning');
@@ -2602,7 +2613,7 @@ $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
     commitTextInput();await sparaFarskt();
-    const j=await api('/api/export',{projekt:INFO.aktivt});      // servern exporterar filen, med andras ändringar
+    const j=await api('/api/export',{projekt:INFO.aktivt,klient:KLIENT});      // servern exporterar filen, med andras ändringar
     let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
     if(j.bara_e||j.passmarken.length||j.ram==='underlag'){
       h+='<div style="margin-top:6px;font-size:12px">DXF: '+(j.bara_e?'bara el-lager (ingen bakgrund). ':'')+(j.ram==='underlag'?'Koordinater i underlagets system. ':'Koordinater i projektets system. ')

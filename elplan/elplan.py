@@ -52,6 +52,7 @@ MODELL = UTSKRIFTER = OD_PROJEKT                    # sätts av satt_projekt() t
 MALL_UPPDRAG_TRAD = HERE.parent / "_PROJEKTMALL_PROJEKTERING"     # nytt uppdrag: trädmappens filer
 MALL_UPPDRAG_OD = OD_PROJEKT / "Mall uppdragsmapp"
 PORT = 8765
+ADRESS = ""      # --adress: ett webbnamn till, för en andra användare genom en tunnel med egen inloggning
 
 PROJEKT_ROT = Path(os.environ.get("ELPLAN_MINA_PROJEKT") or HERE.parent / "mina_projekt")
 CFG_NAMN = "elplan_projekt.json"
@@ -1553,6 +1554,22 @@ def skrivlas(vanta=90):
                     f.seek(0)
                     msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
                 f.close()
+
+
+def las_med_tid():
+    """Placeringen och den ändringstid den hör till. Sparar någon medan den läses (eller nekar Windows läsningen mitt i
+    filbytet) läses den om."""
+    for i in range(40):
+        try:
+            m = mtime()
+            d = las_placering()
+            if mtime() == m:
+                return {"data": d, "mtime": m}
+        except PermissionError:
+            if i == 39:
+                raise
+        time.sleep(0.05)
+    return {"data": las_placering(), "mtime": 0}      # skrivs hela tiden: 0 gör att sidan hämtar igen
 
 
 class FelProjekt(Exception):
@@ -15631,12 +15648,19 @@ class Hanterare(BaseHTTPRequestHandler):
     def _tillaten(self):
         """Servern lyssnar bara på 127.0.0.1, men en webbsida i samma webbläsare kan ändå skicka förfrågningar hit: en annan sajt som
         POSTar text till /api/placering (utan förhandsfråga), eller ett namn som pekar om till 127.0.0.1 (DNS rebinding). Därför måste
-        Host vara Elplans egen adress och en Origin, om webbläsaren skickar någon, vara samma."""
+        Host vara Elplans egen adress (eller den som givits med --adress) och en Origin, om webbläsaren skickar någon, vara samma."""
         egna = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+        ursprung_ok = {f"http://{h}" for h in egna}
+        if ADRESS:
+            egna.add(ADRESS)
+            ursprung_ok |= {f"https://{ADRESS}", f"http://{ADRESS}"}
         if (self.headers.get("Host") or "").lower() not in egna:
             return False
         ursprung = self.headers.get("Origin")
-        return ursprung is None or ursprung.lower() in {f"http://{h}" for h in egna}
+        return ursprung is None or ursprung.lower() in ursprung_ok
+
+    def _utifran(self):
+        return bool(ADRESS) and (self.headers.get("Host") or "").lower() == ADRESS
 
     def _spara_fran_sidan(self, kropp):
         """Export och paket med sidans placering sparar den bara om filen är oförändrad sedan sidan läste den."""
@@ -15742,7 +15766,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 import regelvy
                 self._skicka(200, regelvy.vy(sys.modules[__name__], las_placering()))
             elif url.path == "/api/placering":
-                self._skicka(200, {"data": las_placering(), "mtime": mtime()})
+                self._skicka(200, las_med_tid())
             elif url.path == "/api/mtime":
                 m, k = _SENAST["post"]
                 self._skicka(200, {"mtime": mtime(), "projekt": CFG.get("_id", STANDARD_UPPDRAG), "klient": k if m == mtime() else None})
@@ -15834,7 +15858,10 @@ class Hanterare(BaseHTTPRequestHandler):
                 kontrollera_projekt(kropp.get("projekt"))
                 if kropp.get("data") and not self._spara_fran_sidan(kropp):
                     return
+                fore = mtime()
                 r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
+                if mtime() != fore:
+                    _SENAST["post"] = (mtime(), kropp.get("klient"))
                 self._skicka(200, {**r, "mtime": mtime()})
             elif self.path == "/api/export":
                 kontrollera_projekt(kropp.get("projekt"))
@@ -15845,7 +15872,9 @@ class Hanterare(BaseHTTPRequestHandler):
                 else:
                     with skrivlas():
                         pl = las_placering()
-                        spara_placering(pl)
+                        if tilldela_id(pl):      # skriv bara när något ändrats, annars ser sidorna en ändring utifrån
+                            spara_placering(pl)
+                            _SENAST["post"] = (mtime(), kropp.get("klient"))
                 bak = las_bakgrund()
                 dxf = exportera_dxf(pl, bak)
                 pdf = exportera_pdf(pl, bak)
@@ -15949,6 +15978,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 fil = egenkontroll_pdf(las_placering())
                 self._skicka(200, {"fil": str(fil), "namn": Path(fil).name})
             elif self.path == "/api/oppna":
+                if self._utifran():
+                    raise ValueError("Mappen kan bara öppnas på datorn där programmet körs")
                 if kropp.get("vad") == "egenkontroll_pdf":
                     f = Path(str(CFG.get("egenkontroll_pdf") or ""))
                     if not CFG.get("egenkontroll_pdf") or not f.exists():
@@ -15982,7 +16013,7 @@ SJALVSTANDIG = False     # sant vid --projekt/--rot: byten och nya projekt skriv
 
 
 def main():
-    global PORT, PROJEKT_ROT, SJALVSTANDIG
+    global PORT, ADRESS, PROJEKT_ROT, SJALVSTANDIG
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bygg", action="store_true", help="bygg om bakgrunden ur underlagets PDF och avsluta")
     ap.add_argument("--granskning", action="store_true", help="en PDF per handling till projektets granskningsmapp (förra omgången flyttas till old)")
@@ -16034,6 +16065,9 @@ def main():
                                       "servern, standarduppdraget (STANDARD_UPPDRAG) för --bygg/--export")
     ap.add_argument("--rot", help=f"lokal mapp för uppladdningar och äldre lokala projekt (standard {PROJEKT_ROT})")
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--adress", default="", metavar="NAMN", help="webbnamn som en andra användare når programmet på, genom en "
+                    "tunnel framför (till exempel Cloudflare Tunnel med Access, eller Tailscale). Programmet lyssnar fortfarande bara "
+                    "på den här datorn och har ingen egen inloggning: tunneln måste kräva den")
     ap.add_argument("--maxa", action="store_true", help="visa vilken skala och vilket papper som får planen att fylla bladet (aktivt projekt) och avsluta")
     ap.add_argument("--nytt", metavar="FIL", help="lägg upp nytt projekt ur en underlags-PDF, -DWG eller -DXF och avsluta")
     ap.add_argument("--visa-mm", help="planytan i verklig mm i filens koordinater: x0,y0,x1,y1 (DWG/DXF; standard hela ritningen)")
@@ -16055,6 +16089,7 @@ def main():
     ap.add_argument("--lagg-in", metavar="FIL.json", help="lägg in rum, objekt och grupper ur en JSON-fil och avsluta")
     a = ap.parse_args()
     PORT = a.port
+    ADRESS = a.adress.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/")
     if a.rot:
         PROJEKT_ROT = Path(a.rot)
     SJALVSTANDIG = bool(a.projekt or a.rot)
@@ -16366,6 +16401,8 @@ def main():
     except OSError as e:
         sys.exit(f"Port {PORT} är upptagen ({e}). Är elplan redan igång? Öppna http://127.0.0.1:{PORT}")
     url = f"http://127.0.0.1:{PORT}"
+    if ADRESS:
+        print(f"Tar även emot besök på {ADRESS}. Programmet har ingen egen inloggning: tunneln framför måste kräva den.", flush=True)
     print(f"elplan körs på {url}   (Ctrl+C avslutar)\nProjekt: {CFG['namn']}\nPlacering sparas i: {PLACERING_FIL}")
     if not a.ingen_webblasare:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

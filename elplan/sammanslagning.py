@@ -81,6 +81,27 @@ def _krockar(bas, mitt, deras, notiser):
     for o in mitt.get("objekt") or []:
         if o.get("grupp") in gbyt:
             o["grupp"] = gbyt[o["grupp"]]
+    if gbyt:      # ledningsdragningen och styrgrupperna pekar också på gruppens namn
+        dr = (mitt.get("meta") or {}).get("dragning")
+        if dr:
+            mitt["meta"]["dragning"] = {gbyt.get(k, k): v for k, v in dr.items()}
+        for g in mg.values():
+            s = g.get("styr_grupper") if isinstance(g, dict) else None
+            if isinstance(s, list):
+                g["styr_grupper"] = [gbyt.get(x, x) for x in s]
+            elif isinstance(s, str):
+                g["styr_grupper"] = re.sub(r"[^,;\s]+", lambda m: gbyt.get(m.group(), m.group()), s)
+    # två nya rum med samma namn men olika väggar är två rum
+    br, mr, dr_ = ((p.get("meta") or {}).get("rum") or [] for p in (bas, mitt, deras))
+    gamla = {r.get("namn") for r in br}
+    deras_nya = {r.get("namn"): r for r in dr_ if r.get("namn") not in gamla}
+    tagna = {r.get("namn") for r in br + mr + dr_}
+    for r in mr:
+        n = r.get("namn")
+        if n in deras_nya and r != deras_nya[n]:
+            r["namn"] = _nasta_namn(n, tagna) if re.search(r"\d$", n) else next(f"{n} {i}" for i in range(2, 999) if f"{n} {i}" not in tagna)
+            tagna.add(r["namn"])
+            notiser.append(f"Båda ritade ett rum som heter {n}. Ditt heter nu {r['namn']}.")
     return byt, gbyt
 
 

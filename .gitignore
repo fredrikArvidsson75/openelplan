@@ -22,3 +22,7 @@ mina_regler/
 
 # Användarens eget träd
 mitt_trad/
+
+# Låsfil och tillfälliga skrivningar av placeringen
+placering.las
+*.tmp

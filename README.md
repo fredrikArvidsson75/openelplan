@@ -104,6 +104,17 @@ själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina
 `elplan/logotyp.png`. Har du fyllt på `rumsrecept.json`, `rumsinnehall.json`, `produkter.json` eller `regler.json` i
 `elplan/`, spara undan dem också.
 
+## Två användare på var sin dator
+
+Programmet körs på den enas dator, och båda ritar i samma projekt. Ändringarna slås ihop. Har båda ändrat samma sak gäller
+den som sparar sist. Den andra når programmet genom en tunnel, till exempel Tailscale eller Cloudflare Tunnel med Access:
+
+    python elplan/elplan.py --adress elplan.exempel.se
+
+**Programmet har ingen egen inloggning.** Sätt aldrig upp tunneln utan en inloggning framför: den som når adressen kan läsa och
+ändra allt i dina projekt. Filerna skrivs på datorn där programmet körs, så dela projektmappen (OneDrive eller liknande) om den
+andra ska ha PDF:erna. Byter en projekt byter båda.
+
 ## Dina uppgifter i namnrutan
 
 Kopiera `elplan/firma.exempel.json` till `elplan/firma.json` och fyll i. Lägg eventuell logotyp
