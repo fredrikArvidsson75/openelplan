@@ -157,14 +157,14 @@ def _handlingar(E, pl, bak, ut):
                     continue
                 mal.write_bytes(data)
             skrivna.append(mal.name)
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, ImportError) as e:
             inte.append(f"{namn}: {e}")
     if reg:
         namn = _filnamn(f"Handlingsförteckning El {E.CFG.get('namn') or ''}")
         mal = ut / (namn + ".pdf")
         try:
             word = E.skriv_handlingsforteckning(pl, E.handlingsregister(pl))
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, ImportError) as e:
             word = None
             inte.append(f"Handlingsförteckningen i Word skrevs inte: {e}")
         if word:

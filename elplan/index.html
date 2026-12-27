@@ -2108,10 +2108,12 @@ function ritaLosa(){
   }
   ctx.restore();
 }
+const STV_TOM='Inga skåpsystem i katalogen. Lägg in dina egna i stallverk_katalog.json.';
 const stvTal=v=>{v=String(v).trim().replace(',','.');if(v==='')return undefined;const n=Number(v);return isFinite(n)?n:undefined};
 function stvVal(sel,vals,cur,fmt){sel.innerHTML=vals.map(v=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${fmt?fmt(v):v}</option>`).join('')}
 function stvStandard(){   // skriver systemets första val till placeringen när något anges för första gången
-  const S=stvS(),K=STV_KAT,sk=S.system||Object.keys(K.system)[0],sys=K.system[sk];
+  const S=stvS(),K=STV_KAT,sk=S.system||Object.keys(K?K.system:{})[0],sys=K&&K.system[sk];
+  if(!sys){toast(STV_TOM);throw null}
   S.system=sk;if(!sys.hojd.includes(S.hojd))S.hojd=sys.hojd[0];if(!sys.djup.includes(S.djup))S.djup=sys.djup[0];if(!sys.sockel.includes(S.sockel))S.sockel=sys.sockel[0];
   S.sektioner=S.sektioner||[];return S;
 }
@@ -2119,6 +2121,8 @@ async function stvSync(){
   if(!$('#stvpanel').open)return;
   try{STV_KAT=STV_KAT||await api('/api/stallverk/katalog')}catch(e){$('#stv_varn').textContent='Katalogen gick inte att läsa: '+e.message;return}
   const S=(PL.meta&&PL.meta.stallverk)||{},K=STV_KAT,sk=S.system||Object.keys(K.system)[0],sys=K.system[sk];
+  $('#stvpanel').querySelectorAll('button,select,input').forEach(e=>e.disabled=!sys);
+  if(!sys){$('#stv_varn').textContent=STV_TOM;return}
   stvVal($('#stv_system'),Object.keys(K.system),sk,k=>K.system[k].namn);
   stvVal($('#stv_hojd'),sys.hojd,S.hojd??sys.hojd[0],v=>v+' mm');stvVal($('#stv_sockel'),sys.sockel,S.sockel??sys.sockel[0],v=>v+' mm');
   stvVal($('#stv_djup'),sys.djup,S.djup??sys.djup[0],v=>v+' mm');

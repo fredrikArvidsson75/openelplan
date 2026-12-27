@@ -9606,7 +9606,7 @@ def ljus(pl):
     except ValueError as e:
         return {"fel": str(e)}
     except Exception as e:  # panelen visar felet i stället för att tappa kontakten
-        return {"fel": f"{type(e).__name__}: {e}"}
+        return {"fel": saknat_paket(e) or f"{type(e).__name__}: {e}"}
 
 
 def _ljusfil(sokvag):
@@ -9852,7 +9852,7 @@ def rad_start(pl):
                 RAD.update(status="avbruten", text="Avbruten")
         except Exception as e:  # noqa: BLE001
             with RAD_LAS:
-                RAD.update(status="fel", text="Fel", fel=f"{type(e).__name__}: {e}")
+                RAD.update(status="fel", text="Fel", fel=saknat_paket(e) or f"{type(e).__name__}: {e}")
 
     threading.Thread(target=arbeta, daemon=True, name="reflexberakning").start()
     return rad_status(pl)
@@ -15520,7 +15520,29 @@ def modell_mappar():
     return ut
 
 
-# ----------------------------------------------------------------- server
+VALFRIA_PAKET = {"numpy": "numpy", "openpyxl": "openpyxl", "docx": "python-docx", "lxml": "lxml", "shapely": "shapely", "ezdxf": "ezdxf",
+                 "ifcopenshell": "ifcopenshell", "PIL": "pillow", "pyradiance": "pyradiance", "pywinauto": "pywinauto"}
+
+
+def saknat_paket(e):
+    """En rad om vad som ska installeras när ett valfritt paket saknas, annars None (en saknad egen modul ska synas som fel)."""
+    p = VALFRIA_PAKET.get(str(getattr(e, "name", "") or "").split(".")[0])
+    return f"Funktionen behöver tilläggspaketet {p}: python -m pip install {p}" if p else None
+
+
+def oppna_i_systemet(sokvag):
+    """Öppnar en fil eller mapp med datorns eget program."""
+    import subprocess
+    try:
+        if os.name == "nt":
+            os.startfile(str(sokvag))
+        else:
+            subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(sokvag)], check=True, timeout=20,
+                           capture_output=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ValueError(f"Kunde inte öppna den härifrån. Den ligger här: {sokvag}") from e
+
+
 class Hanterare(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -15738,7 +15760,7 @@ class Hanterare(BaseHTTPRequestHandler):
                     if any(x["id"] == "ljusberakning" and x["med"] for x in reg):
                         rad_pdf(pl)                    # ljusberäkningens rad i förteckningen ska ha en fil bakom sig
                     hf_fil = str(skriv_handlingsforteckning(pl, reg) or "")
-                except (ValueError, OSError) as e:    # Vagrad: Word-filen är öppen eller har rader OpenElplan inte skapar
+                except (ValueError, OSError, ImportError) as e:    # Vagrad: Word-filen är öppen eller har rader OpenElplan inte skapar
                     hf_varn = [f"Handlingsförteckningen skrevs inte: {e}"]
                 ram, T = export_ram(pl)
                 self._skicka(200, {"dxf": str(dxf), "pdf": str(pdf), "csv": str(csv_fil),
@@ -15828,26 +15850,27 @@ class Hanterare(BaseHTTPRequestHandler):
                     f = Path(str(CFG.get("egenkontroll_pdf") or ""))
                     if not CFG.get("egenkontroll_pdf") or not f.exists():
                         raise ValueError("Egenkontroll-PDF:en är inte skriven än")
-                    os.startfile(str(f))
+                    oppna_i_systemet(f)
                 elif kropp.get("vad") == "armaturforteckning":
                     f = armaturforteckning_fil()
                     if f is None or not f.exists():
                         raise ValueError("Armaturförteckningens Word-fil finns inte" + (f": {f}" if f else " (projektet anger ingen)"))
-                    os.startfile(str(f))
+                    oppna_i_systemet(f)
                 elif kropp.get("vad") == "handlingsforteckning":
                     f = handlingsforteckning_fil()
                     if f is None or not f.exists():
                         raise ValueError("Handlingsförteckningens Word-fil finns inte" + (f": {f}" if f else " (projektet anger ingen)"))
-                    os.startfile(str(f))
+                    oppna_i_systemet(f)
                 else:
-                    os.startfile(str(UTSKRIFTER if kropp.get("vad") == "pdf" else MODELL))
+                    oppna_i_systemet(UTSKRIFTER if kropp.get("vad") == "pdf" else MODELL)
                 self._skicka(200, {"ok": True})
             else:
                 self._skicka(404, {"fel": "finns inte"})
         except ValueError as e:
             self._skicka(400, {"fel": str(e)})
         except Exception as e:      # noqa: BLE001
-            self._skicka(500, {"fel": f"{type(e).__name__}: {e}"})
+            paket = saknat_paket(e)
+            self._skicka(400 if paket else 500, {"fel": paket or f"{type(e).__name__}: {e}"})
 
 
 SJALVSTANDIG = False     # sant vid --projekt/--rot: byten och nya projekt skrivs inte till senaste.txt
@@ -16249,3 +16272,7 @@ if __name__ == "__main__":
         main()
     except (ValueError, OSError) as e:      # väntade fel (fil saknas eller är trasig, fel indata): en rad, ingen spårutskrift
         sys.exit(f"Fel: {e}")
+    except ModuleNotFoundError as e:
+        if not saknat_paket(e):
+            raise
+        sys.exit(f"Fel: {saknat_paket(e)}")

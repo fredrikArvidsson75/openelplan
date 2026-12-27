@@ -499,6 +499,8 @@ def fonster(m, ej, faktor):
     punkter = _storsta_klungan(linjer + texter)
     xs, ys = [p[0] for p in punkter], [p[1] for p in punkter]
     if not xs:
+        if not m["pl"] and not m["tx"]:
+            raise ValueError("Filen innehåller inga linjer eller texter som gick att läsa. Spara den som DXF i ritprogrammet och försök igen.")
         raise ValueError("Inga synliga linjer att visa. Slå på fler lager.")
     full = [min(xs), min(ys), max(xs), max(ys)]
     xs.sort()

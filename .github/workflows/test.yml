@@ -1,20 +1,28 @@
 name: test
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"      # måndagar: fångar nya versioner av paket, Python och webbläsare
 permissions:
   contents: read
 jobs:
-  test:
+  # Det en nedladdare får: bara det som står under «Krävs» (websocket-client behövs av själva webbläsartestet).
+  bas:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
         python: ["3.12", "3.14"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt websocket-client
       - run: python tests/test_start.py
       - run: python tests/test_egna_regler.py
       - run: python elplan/test_metadata_schema.py
@@ -22,3 +30,29 @@ jobs:
       - run: python elplan/test_projektmapp.py
       - run: python elplan/test_cad_import.py
       - run: python tests/scenarier.py
+  # Med tilläggen: här är ett överhoppat scenario ett fel, utom de som inte kan köras på plattformen.
+  full:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            far_hoppas: server_oppna_mapp
+          - os: ubuntu-latest
+            far_hoppas: underlag_dwg
+          - os: macos-latest
+            far_hoppas: underlag_dwg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt websocket-client numpy ifcopenshell openpyxl lxml python-docx shapely
+      - if: runner.os == 'Windows'
+        run: python hamta_libredwg.py
+      - run: python tests/scenarier.py
+        env:
+          ELPLAN_STRIKT: "1"
+          ELPLAN_FAR_HOPPAS: ${{ matrix.far_hoppas }}

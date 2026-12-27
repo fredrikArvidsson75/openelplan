@@ -234,4 +234,4 @@ När användaren säger «den här» och har klickat på ett objekt på sidan: `
 ## Ändra i programmet
 
 Läs [CONTRIBUTING.md](CONTRIBUTING.md). Varje ny funktion ska gå att använda utan att klicka (kommando eller API).
-Kör `python tests/test_start.py` före en ändringsbegäran.
+Kör `python tests/test_start.py` och `python tests/scenarier.py` före en ändringsbegäran.

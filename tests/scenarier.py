@@ -4,7 +4,9 @@
     python tests/scenarier.py --lista         namnen
     python tests/scenarier.py --bara paket    de vars namn innehåller «paket»
 
-Varje scenario får en egen tom mapp, som också är hemmapp: inget skrivs utanför den. Påhittade ritningar och mått.
+Repot kopieras först (utan egna projekt och regler), och varje scenario får en egen tom mapp som också är hemmapp: inget
+skrivs utanför dem. Påhittade ritningar och mått. webb_-scenarierna styr en installerad Chrome eller Edge utan fönster och
+kräver paketet websocket-client. ELPLAN_STRIKT=1 gör ett överhoppat scenario till ett fel.
 """
 import argparse
 import hashlib
@@ -23,14 +25,30 @@ from pathlib import Path
 
 import pymupdf as fitz
 
-ROT = Path(os.environ.get("ELPLAN_TEST_ROT") or Path(__file__).resolve().parent.parent)
-PROGRAM = ROT / "elplan" / "elplan.py"
-TESTRIT = ROT / "exempel" / "testritningar"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cdp  # noqa: E402
+
+KALLA = Path(os.environ.get("ELPLAN_TEST_ROT") or Path(__file__).resolve().parent.parent)
+ROT = PROGRAM = TESTRIT = None      # kopian som provas; sätts av kopiera_repo()
+PRIVAT = {"mina_projekt", "mina_regler", "mitt_trad", "min_projektmall.json", "firma.json", "kabeltabeller_egna.py", "egna_symboler.json",
+          ".venv", "verktyg", "__pycache__", ".git"}
+
+
+def kopiera_repo(mal):
+    """Repot som en nedladdare får det, utan det egna (projekt, regler, firma). Testerna skriver bara i kopian."""
+    global ROT, PROGRAM, TESTRIT
+    ROT = Path(mal) / "repo"
+    shutil.copytree(KALLA, ROT, ignore=lambda d, namn: [n for n in namn if n in PRIVAT])
+    PROGRAM, TESTRIT = ROT / "elplan" / "elplan.py", ROT / "exempel" / "testritningar"
 SCENARIER = []
 
 
 class Hoppad(Exception):
     pass
+
+
+# LibreDWG ligger i den riktiga hemmappen; scenarierna byter hemmapp, så den slås upp här
+LIBREDWG = os.environ.get("ELPLAN_LIBREDWG") or next(iter(sorted((Path.home() / "verktyg" / "libredwg").glob("*"), reverse=True)), None)
 
 
 def scenario(f):
@@ -53,7 +71,7 @@ class Ctx:
         shutil.copytree(ROT / "projekt" / "exempel", self.uppdrag / "exempel")
         self.miljo = {**os.environ, "ELPLAN_PROJEKT": str(self.uppdrag), "ELPLAN_MINA_PROJEKT": str(self.projekt),
                       "ELPLAN_EGNA_SYMBOLER": str(self.tmp / "egna_symboler.json"), "PYTHONUTF8": "1",
-                      "USERPROFILE": str(self.tmp), "HOME": str(self.tmp)}
+                      "USERPROFILE": str(self.tmp), "HOME": str(self.tmp), "ELPLAN_LIBREDWG": str(LIBREDWG or self.tmp / "inget")}
 
     # ---- kommandon
     def cli(self, *a, ok=True, tid=240):
@@ -813,6 +831,279 @@ def underlag_byte(c):
         assert c.placering(p)["objekt"] == fore, f"{namn}: placeringen ändrades"
 
 
+# ================================================================ minsta installation
+@scenario
+def paket_utan_valfria(c):
+    """Med bara det som står under «Krävs»: allt svarar, och det som behöver mer säger vad som ska installeras."""
+    stopp = c.tmp / "utan"
+    stopp.mkdir()
+    for n in ("numpy", "openpyxl", "docx", "lxml", "shapely", "ezdxf", "ifcopenshell", "PIL", "pyradiance", "pywinauto"):
+        (stopp / f"{n}.py").write_text(f"raise ModuleNotFoundError(\"No module named '{n}'\", name='{n}')\n", encoding="utf-8")
+    c.miljo["PYTHONPATH"] = str(stopp)
+    p = c.lagenhet()
+    fel = []
+    for a in (["--kontroll"], ["--export"], ["--material"], ["--ljusrum"], ["--nodljus"], ["--effekt"], ["--gruppkabel"],
+              ["--leverans", "--skede", "BH"]):
+        k = subprocess.run([sys.executable, str(PROGRAM), "--projekt", str(p), *a], env=c.miljo, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=240)
+        if "Traceback" in k.stdout + k.stderr:
+            fel.append(f"{a[0]}: {(k.stdout + k.stderr).strip().splitlines()[-1][:200]}")
+    assert not fel, "\n".join(fel)
+    ut = c.cli("--projekt", p, "--ljusrum", ok=False)
+    assert "pip install numpy" in ut, ut[-400:]
+    with c.server(p) as s:
+        data = s.js("/api/placering")["data"]
+        for v, kropp in (("/api/ljus", {"data": data}), ("/api/export", {}), ("/api/ifc_export", {})):
+            status, svar = s.anrop(v, kropp)
+            assert status in (200, 400), f"{v}: {status} {svar[:200]!r}"
+            assert b"ModuleNotFoundError" not in svar, f"{v}: {svar[:300]!r}"
+
+
+@scenario
+def utdata_ljus(c):
+    """Ljus- och nödljusberäkningen går att köra när tillägget finns."""
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        raise Hoppad("numpy är inte installerat (valfritt tillägg)")
+    p = c.lagenhet()
+    assert c.pa(p, "--ljusrum").strip()
+
+
+@scenario
+def utdata_pdf_utseende(c):
+    """Bladet är inte tomt, texten ligger på sidan och ett nytt objekt syns på ritningen."""
+    p = c.lagenhet()
+    c.pa(p, "--export")
+    f = c.arbete(p, "*_El_plan_prelim.pdf")
+
+    def bild():
+        with fitz.open(f) as d:
+            sida = d[0]
+            assert min(sida.rect.width, sida.rect.height) >= 590, sida.rect      # minst A4
+            ute = [o[4] for o in sida.get_text("words") if not (sida.rect + (-2, -2, 2, 2)).contains(fitz.Rect(o[:4]))]
+            assert not ute, f"text utanför bladet: {ute[:5]}"
+            px = sida.get_pixmap(dpi=50, colorspace=fitz.csGRAY, annots=False)
+            return px.samples
+
+    fore = bild()
+    mork = sum(b < 200 for b in fore) / len(fore)
+    assert 0.002 < mork < 0.4, f"andel tryck på bladet: {mork:.4f}"
+    c.lagg_in(p, objekt=[{"typ": "uttag_perilex", "x": 6000, "y": 2000}])
+    c.pa(p, "--export")
+    efter = bild()
+    assert len(efter) != len(fore) or sum(a != b for a, b in zip(fore, efter)) > 10, "det nya objektet syns inte"
+
+
+@scenario
+def underlag_dwg(c):
+    """En DWG läses via LibreDWG (hämtas med hamta_libredwg.py)."""
+    if not LIBREDWG:
+        raise Hoppad("LibreDWG finns inte på datorn")
+    p = c.nytt(TESTRIT / "block.dwg", "Dwg")
+    b, h, _, _ = vaggar_bredd(p)
+    assert 11000 < b < 13000 and 7000 < h < 9000, (b, h)
+
+
+@scenario
+def server_oppna_mapp(c):
+    """«Öppna mappen» svarar även utan skrivbord (Windows hoppas över: det skulle öppna ett fönster)."""
+    if os.name == "nt":
+        raise Hoppad("skulle öppna Utforskaren")
+    p = c.lagenhet()
+    stub = c.tmp / "bin"
+    stub.mkdir()
+    for n in ("xdg-open", "open"):
+        (stub / n).write_text(f"#!/bin/sh\necho \"$1\" >> '{c.tmp}/oppnat.txt'\n", encoding="utf-8")
+        (stub / n).chmod(0o755)
+    c.miljo["PATH"] = f"{stub}{os.pathsep}{c.miljo['PATH']}"
+    with c.server(p) as s:
+        s.js("/api/oppna", {"vad": "pdf"})
+        assert "Tilläggsfiler" in (c.tmp / "oppnat.txt").read_text(encoding="utf-8")
+
+
+# ================================================================ i webbläsaren
+class Webb:
+    """Servern och en riktig webbläsare mot den. Sidans fel fäller scenariot när blocket lämnas."""
+
+    def __init__(self, c, p):
+        try:
+            import websocket  # noqa: F401
+        except ImportError:
+            raise Hoppad("websocket-client är inte installerat: python -m pip install websocket-client")
+        self.exe = cdp.hitta_webblasare()
+        if not self.exe:
+            raise Hoppad("ingen Chrome eller Edge på datorn")
+        self.c, self.p = c, p
+
+    def __enter__(self):
+        self.s = self.c.server(self.p).__enter__()
+        try:
+            self.f = cdp.Flik(self.exe, self.c.tmp / "profil", f"http://127.0.0.1:{self.s.port}/")
+            self.f.vanta("typeof PL==='object' && !!PL && !!BAK && !!INFO && SYM.length>0", vad="att ritningen läses in")
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+        return self
+
+    def __exit__(self, typ, v, tb):
+        fel = []
+        if getattr(self, "f", None):
+            fel = list(self.f.fel)
+            self.f.stang()
+        self.s.__exit__(None, None, None)
+        if typ is None:
+            assert not fel, "fel i sidan:\n" + "\n".join(fel[:5])
+
+    # ritningens mm → sidans pixlar
+    def pix(self, x, y):
+        return self.f.js(f"(()=>{{const r=cv.getBoundingClientRect(),p=w2s({x},{y});return [r.left+p[0],r.top+p[1]]}})()")
+
+    def antal(self):
+        return len(self.c.placering(self.p)["objekt"]) if list(self.p.rglob("placering.json")) else 0
+
+    def vanta_fil(self, n, vad):
+        slut = time.time() + 30
+        while self.antal() != n:
+            assert time.time() < slut, f"{vad}: {self.antal()} objekt i filen, väntade {n}; sidans fel: {self.f.fel[:3]}"
+            time.sleep(0.1)
+
+
+@scenario
+def webb_rita_angra_radera(c):
+    """Riktiga klick och tangenter: placera, ångra, placera igen, markera, radera, ladda om."""
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        f = w.f
+        n = w.antal()
+        f.js("setTool('uttag_dubbel')")
+        f.klick(*w.pix(2000, 2000))
+        w.vanta_fil(n + 1, "klick med symbol")
+        f.tangent("z", "KeyZ", ctrl=True)
+        w.vanta_fil(n, "Ctrl+Z")
+        f.klick(*w.pix(6000, 2000))
+        w.vanta_fil(n + 1, "klick efter ångra")
+        f.tangent("Escape", "Escape")
+        f.klick(*w.pix(6000, 2000))
+        f.vanta("sel>=0", vad="att objektet markeras")
+        f.tangent("Delete", "Delete")
+        w.vanta_fil(n, "Delete")
+        f.skicka("Page.reload")
+        f.vanta(f"typeof PL==='object' && !!PL && PL.objekt.length==={n}", vad="samma innehåll efter omladdning")
+
+
+@scenario
+def webb_rita_rum(c):
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        fore = len(c.placering(p)["meta"]["rum"])
+        w.f.js("view.y+=3000;redraw();setTool('rum')")
+        w.f.dra(*w.pix(500, 4000), *w.pix(4000, 5500))
+        w.f.vanta("PL.meta.rum.length===" + str(fore + 1), vad="att rummet ritas")
+        w.f.vanta("!dirty&&!saving", vad="att det sparas")
+        assert len(c.placering(p)["meta"]["rum"]) == fore + 1
+
+
+@scenario
+def webb_exportera_och_paket(c):
+    """Export och «Till granskning» direkt efter en ändring, medan en sparning pågår."""
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        f = w.f
+        n = w.antal()
+        lagg = "pushUndo();PL.objekt.push({typ:'uttag1',x:%d,y:2500,rot:0,grupp:''});dirty=true;"
+        f.js(lagg % 2000 + "save();" + lagg % 2500 + "$('#exp').click()")
+        f.vanta("$('#res').textContent.startsWith('Klart')", vad="exporten")
+        assert w.antal() == n + 2, "exporten tappade en ändring"
+        f.js(lagg % 3000 + "save();true")
+        w.vanta_fil(n + 3, "ändring direkt efter export")
+        f.js(lagg % 3500 + "save();" + lagg % 4000 + "$('#tillgransk').click()")
+        f.vanta("/filer i/.test($('#paketstat').textContent)", vad="granskningspaketet")
+        assert w.antal() == n + 5, "paketet tappade en ändring"
+        assert list((p / "5 Granskning" / "Intern Granskning").glob("*.pdf"))
+
+
+@scenario
+def webb_andring_utifran(c):
+    """AI:n lägger in medan sidan är öppen: sidan hämtar det, och nästa klick skriver inte över."""
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        n = w.antal()
+        c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": 7000, "y": 100}])
+        w.f.vanta(f"PL.objekt.length==={n + 1}", vad="att sidan hämtar ändringen")
+        w.f.js("setTool('uttag1')")
+        w.f.klick(*w.pix(2000, 2000))
+        w.vanta_fil(n + 2, "klick efter ändring utifrån")
+
+
+@scenario
+def webb_alla_knappar(c):
+    """Alla paneler öppnas och varje synlig knapp trycks, utan fel i sidan (de som öppnar fönster eller frågar efter fil hoppas över)."""
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        f = w.f
+        f.js("window.open=()=>null;document.querySelectorAll('details').forEach(d=>d.open=true);true")
+        time.sleep(2)      # panelerna hämtar sina kataloger när de öppnas
+        syns = "b=>b.checkVisibility()&&!b.disabled"
+        namn = f.js(f"[...document.querySelectorAll('button[id]')].filter({syns}).map(b=>b.id)")
+        assert len(namn) > 20, namn
+        for i in namn:
+            if i in ("nytt", "tilllev", "byt", "bollut", "sep"):
+                continue
+            f.js(f"(()=>{{const b=document.getElementById('{i}');if(b&&({syns})(b))b.click();return true}})()")
+            time.sleep(0.4)
+            f.tangent("Escape", "Escape")
+        f.vanta("!saving", vad="att allt blir klart")
+        time.sleep(2)
+
+
+@scenario
+def webb_nytt_projekt(c):
+    """Nytt projekt ur en DXF genom dialogen."""
+    p = c.lagenhet()
+    with Webb(c, p) as w:
+        f = w.f
+        f.js("$('#nytt').click()")
+        f.valj_fil("#dfil", TESTRIT / "block.dxf")
+        f.vanta("$('#dbygg').offsetParent!==null && !$('#dbygg').disabled", vad="att filen läses in")
+        f.js("$('#dnamn').value='Ur dialogen';$('#dbygg').click()")
+        f.vanta("!!INFO && INFO.namn==='Ur dialogen'", tid=120, vad="att projektet byggs")
+        assert (c.projekt / "Ur dialogen" / "elplan_projekt.json").exists()
+
+
+@scenario
+def webb_tom_start(c):
+    """Utan exempelprojektet och utan egna projekt: sidan visar sig utan fel."""
+    shutil.rmtree(c.uppdrag / "exempel")
+    try:
+        import websocket  # noqa: F401
+    except ImportError:
+        raise Hoppad("websocket-client är inte installerat")
+    exe = cdp.hitta_webblasare()
+    if not exe:
+        raise Hoppad("ingen Chrome eller Edge på datorn")
+    port = ledig_port()
+    proc = subprocess.Popen([sys.executable, str(PROGRAM), "--port", str(port), "--ingen-webblasare"], env=c.miljo, cwd=c.tmp,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    f = None
+    try:
+        for _ in range(120):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=10).close()
+                break
+            except OSError:
+                time.sleep(0.25)
+        f = cdp.Flik(exe, c.tmp / "profil", f"http://127.0.0.1:{port}/")
+        f.vanta("typeof INFO==='object' && !!INFO && !!BAK", vad="sidan utan projekt")
+        time.sleep(1.5)
+        assert not f.fel, f.fel[:3]
+    finally:
+        if f:
+            f.stang()
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
 # ================================================================ dokumentation
 @scenario
 def dok_lankar(c):
@@ -859,6 +1150,11 @@ def main():
     if a.lista:
         print("\n".join(f"{f.__name__}: {(f.__doc__ or '').strip()}" for f in val))
         return
+    # ELPLAN_STRIKT=1 (sätts i GitHubs fulla körning): ett överhoppat scenario är ett fel, utom de i ELPLAN_FAR_HOPPAS
+    strikt = os.environ.get("ELPLAN_STRIKT") == "1"
+    far = set(filter(None, os.environ.get("ELPLAN_FAR_HOPPAS", "").split(",")))
+    repo = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    kopiera_repo(repo.name)
     fel = hoppade = 0
     for f in val:
         t = time.time()
@@ -869,11 +1165,16 @@ def main():
                 f(c)
                 print(f"OK     {f.__name__} ({time.time() - t:.0f} s) {c.tider}", flush=True)
             except Hoppad as e:
-                hoppade += 1
-                print(f"HOPPAD {f.__name__}: {e}", flush=True)
+                if strikt and f.__name__ not in far:
+                    fel += 1
+                    print(f"FEL    {f.__name__}: hoppades över i strikt läge: {e}", flush=True)
+                else:
+                    hoppade += 1
+                    print(f"HOPPAD {f.__name__}: {e}", flush=True)
             except Exception as e:      # noqa: BLE001 - ett fallet scenario stoppar inte resten
                 fel += 1
                 print(f"FEL    {f.__name__}: {type(e).__name__}: {str(e)[:1200]}", flush=True)
+    repo.cleanup()
     print(f"\n{len(val)} scenarier: {len(val) - fel - hoppade} OK, {fel} FEL, {hoppade} hoppade")
     sys.exit(1 if fel else 0)
 
