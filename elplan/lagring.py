@@ -7,6 +7,7 @@ import datetime
 import json
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 import operationer
@@ -54,7 +55,15 @@ class Databas:
         c = getattr(self._trad, "c", None)
         if c is None:
             c = self._trad.c = sqlite3.connect(self.sokvag, timeout=30, isolation_level=None)
-            c.execute("PRAGMA journal_mode=WAL")
+            slut = time.monotonic() + 30
+            while True:
+                try:
+                    c.execute("PRAGMA journal_mode=WAL")
+                    break
+                except sqlite3.OperationalError:
+                    if time.monotonic() > slut:
+                        raise
+                    time.sleep(0.02)
             c.execute("PRAGMA foreign_keys=ON")
         return c
 

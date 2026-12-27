@@ -100,7 +100,25 @@ def postgres_oversattning():
     assert db.historik("p")[0]["vem"] == "anna" and db.mangder()[0]["antal"] == 1 and db.projekt()[0]["id"] == "p"
 
 
+def samtidig_oppning():
+    """"""
+    import subprocess
+    import sys
+    import tempfile
+    import time
+    from pathlib import Path
+    kod = "import sys,time; sys.path.insert(0, sys.argv[1]); import lagring\nwhile time.time() < float(sys.argv[3]): pass\nlagring.oppna(sys.argv[2])"
+    for _ in range(8):
+        with tempfile.TemporaryDirectory() as d:
+            nar = str(time.time() + 0.5)
+            p = [subprocess.Popen([sys.executable, "-c", kod, str(Path(__file__).resolve().parent), str(Path(d) / "e.db"), nar],
+                                  stderr=subprocess.PIPE, text=True) for _ in range(12)]
+            fel = [x.communicate()[1] for x in p]
+            assert all(x.returncode == 0 for x in p), [f[-300:] for f in fel if f][:1]
+
+
 if __name__ == "__main__":
     run()
+    samtidig_oppning()
     postgres_oversattning()
     print("Alla tester klarade")

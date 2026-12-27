@@ -10556,6 +10556,8 @@ def grupp_langd_m(pl):
     (langd_m), annars sträckan i plan. En grupp med egen, förgrenad dragning räknar vägen från centralen till den bortersta punkten
     (vag_m). Ingår en sträcka utan längd (central saknas) ingår gruppen inte."""
     sum_, ofullst = {}, set()
+    if kabelpaslag(pl):      # påslaget är en marginal vid inköp och kapning, inte ledningslängd: beräkningen räknar utan det
+        pl = {**pl, "meta": {k: v for k, v in pl["meta"].items() if k != "kabelpaslag"}}
     for r in kabellista(pl, data=False):
         g = r.get("grupp")
         v = r.get("langd_m") if r.get("langd_m") is not None else r.get("langd_plan_m")
@@ -10978,9 +10980,12 @@ def _kabellista_egen(pl, data=True):
             lm = float(str(o.get("langd_m")).replace(",", ".")) if o.get("langd_m") not in (None, "") else None
         except ValueError:
             lm = None
-        if o["typ"] == "nodsignalkabel" and lm is None and len(o.get("pts") or []) >= 2:
-            # nödsignalkabelns linje är kabelns dragning mellan apparaterna: längd som för en gruppkabel (ritad sträcka + lodrätt + reserv)
+        a_fran = a_till = None
+        if lm is None and len(o.get("pts") or []) >= 2:
             a_fran, a_till = kabellinje_apparat(pid, o, False), kabellinje_apparat(pid, o, True)
+        # linjen är kabelns dragning mellan apparaterna när båda ändar står vid en apparat (nödsignalkabeln räknas alltid så, med ! vid en lös ände):
+        # längd som för en gruppkabel (ritad sträcka + lodrätt + reserv). En linje med lös ände kan fortsätta på en annan ritning och räknas inte.
+        if lm is None and len(o.get("pts") or []) >= 2 and (o["typ"] == "nodsignalkabel" or (a_fran and a_till)):
             plan = _langd_pts(o["pts"]) + (_forlang(o["pts"], a_fran, True) if a_fran else 0) + (_forlang(o["pts"], a_till, False) if a_till else 0)
             v = [vertikalt(a_fran) if a_fran else None, vertikalt(a_till) if a_till else None]
             ok = None not in v
@@ -10988,13 +10993,14 @@ def _kabellista_egen(pl, data=True):
             rader.append({"id": o.get("id", ""), "grupp": "", "sakring": "", "kabel": kabel, "matar": "", "e_nr": str(o.get("e_nr", "")).strip(),
                           "fran": etikett(a_fran) if a_fran else "", "till": str(o.get("till") or "").strip() or (etikett(a_till) if a_till else ""),
                           "innehall": "", "antal": 0, "langd_m": round(tot / 1000.0, 1) if ok else None,
+                          "rum": rum_for(pl, a_till["x"], a_till["y"]) if a_till else "",
                           "langd_text": _m_text(tot) if ok else SAKNAD_LANGD, "langd_plan_m": round(plan / 1000.0, 1),
                           "lodratt_m": round(sum(v) / 1000.0, 1) if ok else None, "reserv_m": round(marg / 1000.0, 1) if marg else None})
             continue
         rader.append({"id": o.get("id", ""), "grupp": "", "sakring": "", "kabel": kabel, "matar": "",
                       "e_nr": str(o.get("e_nr", "")).strip(), "fran": kabellinje_fran(pid, o), "till": str(o.get("till") or "").strip(),
                       "innehall": "", "antal": 0, "langd_m": lm, "langd_text": _m_text(lm * 1000.0) if lm is not None else "ej angiven",
-                      "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": True})
+                      "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": lm is not None})
     if data:
         rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag)
     return rader

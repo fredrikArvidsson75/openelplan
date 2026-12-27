@@ -1329,6 +1329,15 @@ def webb_tappat_svar(c):
         fick = [o["x"] for o in pl["objekt"] if o.get("anm") == "tappat"]
         assert fick == [2000], f"skulle vara ett objekt på 2000, är {fick}"
         assert f.js("PL.objekt.filter(o=>o.anm==='tappat').length") == 1
+        # samma sak när svaret är ett serverfel (navet svarar 500 när projektets process inte hinner): sparningen kan ha gått fram
+        f.js("window.__tapp=1;const h=window.__f;window.fetch=async(u,o)=>{const r=await h(u,o);if(u==='/api/placering'&&o&&o.method==='POST'&&window.__tapp)"
+             "{window.__tapp--;return new Response(JSON.stringify({fel:'serverfel'}),{status:502})}return r};true")
+        f.js("pushUndo();PL.objekt.push({typ:'uttag1',x:1000,y:2000,rot:0,anm:'fel502'});changed();true")
+        f.vanta("TAPPADE.length===1", vad="att serverfelet tas emot")
+        f.js("PL.objekt.find(o=>o.anm==='fel502').x=2500;changed();true")
+        f.vanta("!dirty&&!saving&&TAPPADE.length===0", vad="omförsöket efter serverfel")
+        pl = json.loads(next(p.parent.rglob("placering.json")).read_text(encoding="utf-8"))
+        assert [o["x"] for o in pl["objekt"] if o.get("anm") == "fel502"] == [2500]
         # många snabba ändringar får inte köa en omräkning var: sparningen fastnade bakom kön
         f.js("window.__p=0;window.__max=0;const g=window.fetch;window.fetch=async(u,o)=>{const r=u==='/api/rutter';if(r)__max=Math.max(__max,++__p);"
              "try{return await g(u,o)}finally{if(r)__p--}};true")

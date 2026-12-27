@@ -1427,8 +1427,8 @@ async function save(){
     return true;
   }catch(e){
     if(e.status===409){dirty=false;clearTimeout(saveT);await ladda();toast(e.message)}
-    else{toast('Kunde inte spara: '+e.message+(e.status?'':' Försöker igen.'));
-      if(!e.status){TAPPADE.push(nr);dirty=true;clearTimeout(saveT);saveT=setTimeout(save,Math.min(30000,1000*2**FORSOK++))}}
+    else{toast('Kunde inte spara: '+e.message+(e.status>=500||!e.status?' Försöker igen.':''));
+      if(!e.status||e.status>=500){TAPPADE.push(nr);dirty=true;clearTimeout(saveT);saveT=setTimeout(save,Math.min(30000,1000*2**FORSOK++))}}
   }finally{saving=false;redraw()}
   return false;
 }

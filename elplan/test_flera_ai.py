@@ -13,7 +13,10 @@ ANTAL = 6
 MODELL = """
 import json, subprocess, sys, time
 prog, proj, db, kopia, n = sys.argv[1:]
-kor = lambda *a: subprocess.run([sys.executable, prog, "--projekt", proj, "--databas", db, *a], check=True, capture_output=True)
+def kor(*a):
+    r = subprocess.run([sys.executable, prog, "--projekt", proj, "--databas", db, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:      # felets egen text, annars syns bara att kommandot misslyckades
+        sys.exit(f"modell {n}: {a[0]} misslyckades: {(r.stderr or r.stdout)[-1500:]}")
 for varv in range(2):
     kor("--hamta", kopia)
     time.sleep(1)
