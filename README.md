@@ -172,8 +172,9 @@ Varje nytt projekt blir en mapp i `mina_projekt/` med samma undermappar, och en 
 | Till leverans | `6 Leverans/<datum> …` och en zip-fil |
 
 **Till granskning** och **Till leverans** skriver en PDF per handling. Första leveransen sätter ritningens stämpeldatum,
-och en tidigare leveransmapp ändras aldrig. Vill du ha en annan struktur: kopiera `elplan/projektmall.json` till
-`min_projektmall.json` i programmappen och ändra där. Projekt som redan finns flyttas inte.
+och en tidigare leveransmapp ändras aldrig.
+Skedet står överstruket i namnrutan tills statusen är Godkänd (`--status Godkänd`). Vill du ha en annan struktur: kopiera `elplan/projektmall.json` till
+`min_projektmall.json` överst i repot (bredvid mappen `elplan/`, inte i den) och ändra där. Projekt som redan finns flyttas inte.
 
 ### Regler i modellen
 

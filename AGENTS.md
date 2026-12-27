@@ -96,7 +96,8 @@ Läs `LÄS MIG.md` i projektmappen: den säger var underlag, arbetsfiler, utskri
 överst; `bakgrund.json` och `placering.json` i arbetsmappen. Äldre projekt kan ha allt i samma mapp.
 
 Ber användaren om granskning eller leverans: kör `--projekt <mapp> --granskning` eller `--leverans --skede BH`. Säg före
-den första leveransen att ritningen stämplas med dagens datum. Ändra aldrig i en tidigare leveransmapp.
+den första leveransen att ritningen stämplas med dagens datum. Skedet står överstruket tills statusen är Godkänd;
+sätt `--status Godkänd` bara när användaren säger att handlingen är godkänd. Ändra aldrig i en tidigare leveransmapp.
 
 | Fil | Innehåll |
 |---|---|

@@ -2528,7 +2528,7 @@ async function paket(sort){
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
   try{commitTextInput();if(dirty)await save();const j=await api('/api/paket',{sort});
     if(j.mtime!==mtime){const p=await api('/api/placering');PL=p.data;mtime=p.mtime;uiAll();syncMetaUI()}
-    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
+    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
   catch(e){ut.textContent='Gick inte: '+e.message}}
 $('#tillgransk').onclick=()=>paket('granskning');
 $('#tilllev').onclick=()=>paket('leverans');

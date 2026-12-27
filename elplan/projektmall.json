@@ -1,5 +1,5 @@
 {
- "om": "Mappstrukturen för ett nytt projekt. Vill du ha en egen: kopiera filen till min_projektmall.json i programmappens överordnade mapp och ändra där, så skrivs den inte över vid uppdatering. «roller» säger vilken mapp programmet använder till vad.",
+ "om": "Mappstrukturen för ett nytt projekt. Vill du ha en egen: kopiera filen till min_projektmall.json ett steg upp från mappen elplan/ (bredvid den, inte i den) och ändra där, så skrivs den inte över vid uppdatering. «roller» säger vilken mapp programmet använder till vad.",
  "roller": {
   "underlag": "3 Projektgemensamt/33 Underlag",
   "arbetsfiler": "4 Genomförande/43 CAD/Modell",

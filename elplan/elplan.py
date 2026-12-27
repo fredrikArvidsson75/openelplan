@@ -16131,7 +16131,7 @@ def main():
         import projektmapp
         r = projektmapp.paket(sys.modules[__name__], las_placering(), "leverans" if a.leverans else "granskning", a.skede, a.status)
         print(f"{len(r['filer'])} filer i {r['mapp']}", *r["filer"], sep="\n  ")
-        for t in (r["zip"], r["stampel"]):
+        for t in (r["zip"], r["stampel"], *r["obs"]):
             if t:
                 print(t)
         for t in r["inte_med"]:

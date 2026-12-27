@@ -56,7 +56,9 @@ def lasmig(namn, m):
              "    python elplan/elplan.py --projekt <den här mappen> --granskning",
              "    python elplan/elplan.py --projekt <den här mappen> --leverans --skede BH", "",
              "Första leveransen sätter ritningens stämpeldatum. Det ändras sedan inte: en senare ändring är en revision.",
-             "Ändra aldrig i en tidigare leveransmapp.", "", "## Alla mappar", ""]
+             "Ändra aldrig i en tidigare leveransmapp.",
+             "Skedet (till exempel BYGGHANDLING) står överstruket tills statusen är Godkänd: lägg då till `--status Godkänd`.",
+             "", "## Alla mappar", ""]
     rader += [f"- `{p}`" + (f": {t}" if t else "") for p, t in m.get("mappar", {}).items()]
     return "\n".join(rader) + "\n"
 
@@ -227,9 +229,31 @@ def paket(E, pl, sort, skede="", status="", datum=None):
             for f in sorted(mapp.iterdir()):
                 if f.is_file():
                     z.write(f, f.name)
-    logg = rot / "LEVERANSLOGG.md"
-    if not logg.exists():
-        logg.write_text("# Leveranslogg\n\n| Datum | Sort | Filer | Mapp |\n|---|---|---|---|\n", encoding="utf-8")
-    with logg.open("a", encoding="utf-8") as f:
-        f.write(f"| {datum} | {sort}{' ' + skede if skede else ''} | {len(filer)} | {mapp.relative_to(rot).as_posix()} |\n")
-    return {"mapp": str(mapp), "zip": str(zfil), "filer": filer, "inte_med": inte, "stampel": stampel}
+    obs = []
+    if meta.get("handling") and not E.handling_gallande(meta):
+        obs.append(f"{E.handling_benamning(meta)} står överstruken i namnrutan tills statusen är Godkänd (--status Godkänd)")
+    if inte and filer:
+        obs.append("Handlingsförteckningen listar även det som inte kom med")
+    if sort == "leverans":
+        _logga(E, rot, mapp, datum, skede or meta.get("handling") or "", len(filer))
+    return {"mapp": str(mapp), "zip": str(zfil), "filer": filer, "inte_med": inte, "stampel": stampel, "obs": obs}
+
+
+LOGGHUVUD = "| Datum | Skede | Filer | Vart | Mottagare | Anmärkning |"
+
+
+def _logga(E, rot, mapp, datum, skede, antal):
+    """En rad i projektets LEVERANSLOGG.md (uppdrag: bredvid projektfilen, annars i projektmappen), i loggens egen tabell."""
+    logg = (Path(E.CFG["_fil"]).parent if E.CFG.get("_od") else rot) / "LEVERANSLOGG.md"
+    rad = f"| {datum} | {skede or '-'} | {antal} filer och zip | `{mapp.relative_to(rot).as_posix()}/` | - | Paketet skapat, inte skickat |"
+    text = logg.read_bytes().decode("utf-8") if logg.exists() else "# Leveranslogg\n"
+    nl = "\r\n" if "\r\n" in text else "\n"      # loggens radslut behålls
+    rader = text.split(nl)
+    if LOGGHUVUD in rader:
+        i = rader.index(LOGGHUVUD) + 2
+        while i < len(rader) and rader[i].startswith("|"):
+            i += 1
+        rader.insert(i, rad)
+    else:
+        rader += ["", LOGGHUVUD, "|---|---|---|---|---|---|", rad, ""]
+    logg.write_bytes(nl.join(rader).encode("utf-8"))
