@@ -91,6 +91,13 @@ fyll i den efter `elplan/firma.exempel.json`.
 
 ## Filer i en projektmapp
 
+Läs `LÄS MIG.md` i projektmappen: den säger var underlag, arbetsfiler, utskrifter, granskning och leverans ligger
+(strukturen kommer ur `elplan/projektmall.json`, eller användarens `min_projektmall.json`). `elplan_projekt.json` ligger
+överst; `bakgrund.json` och `placering.json` i arbetsmappen. Äldre projekt kan ha allt i samma mapp.
+
+Ber användaren om granskning eller leverans: kör `--projekt <mapp> --granskning` eller `--leverans --skede BH`. Säg före
+den första leveransen att ritningen stämplas med dagens datum. Ändra aldrig i en tidigare leveransmapp.
+
 | Fil | Innehåll |
 |---|---|
 | `elplan_projekt.json` | Projektets inställningar: underlag, skala, namnruta |

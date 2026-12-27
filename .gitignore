@@ -4,6 +4,7 @@ __pycache__/
 
 # Dina egna projekt, filer och uppgifter stannar hos dig
 mina_projekt/
+min_projektmall.json
 projekt_data/
 projekt/*
 !projekt/exempel/

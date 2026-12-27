@@ -175,7 +175,7 @@ def las_projektfil(sokvag):
         return cfg
     cfg.setdefault("arbetsmapp", str(p.parent))      # mappen kan flyttas: allt utgår från projektfilens plats
     cfg.setdefault("utmapp", str(p.parent))
-    for nyckel in ("pdf", "kalla_fil"):
+    for nyckel in ("pdf", "kalla_fil", "arbetsmapp", "utmapp", "handlingsmapp"):
         if cfg.get(nyckel) and not Path(cfg[nyckel]).is_absolute():
             cfg[nyckel] = str(p.parent / cfg[nyckel])
     return cfg
@@ -14950,9 +14950,12 @@ def _projekt_mappar(k, nr, namn, slug):
         return _ritning_mappar(k, namn)
     if not k.get("uppdrag"):
         _lokal_ledig(slug)
+        import projektmapp
         mapp = PROJEKT_ROT / slug
-        mapp.mkdir(parents=True, exist_ok=True)
-        return {"tradmapp": mapp, "projektfil": mapp / CFG_NAMN, "modell": mapp, "underlag": mapp, "rel": lambda p: Path(p).name, "cfg": {}, "nr": nr,
+        r = projektmapp.skapa(mapp, namn)      # mapparna ur projektmall.json
+        rel = lambda p: Path(p).relative_to(mapp).as_posix()
+        return {"tradmapp": mapp, "projektfil": mapp / CFG_NAMN, "modell": r["arbetsfiler"], "underlag": r["underlag"], "rel": rel,
+                "cfg": {"arbetsmapp": rel(r["arbetsfiler"]), "utmapp": rel(r["utskrifter"]), "handlingsmapp": rel(r["underlag"])}, "nr": nr,
                 "namn": namn, "filbas": slug.replace(" ", "_") + "_El_plan_prelim", "rensa": lambda: None, "ny_fil": lambda p: None}
     upp = _uppdrag_modul()
     skapade = []
@@ -15638,6 +15641,12 @@ class Hanterare(BaseHTTPRequestHandler):
             elif self.path == "/api/fokus":
                 skriv_fokus(kropp.get("objekt"), kropp.get("ny"))
                 self._skicka(200, {})
+            elif self.path == "/api/paket":
+                import projektmapp
+                if kropp.get("data"):
+                    spara_placering(kropp["data"])
+                r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
+                self._skicka(200, {**r, "mtime": mtime()})
             elif self.path == "/api/export":
                 pl = kropp.get("data") or las_placering()
                 spara_placering(pl)
@@ -15777,6 +15786,10 @@ def main():
     global PORT, PROJEKT_ROT, SJALVSTANDIG
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bygg", action="store_true", help="bygg om bakgrunden ur underlagets PDF och avsluta")
+    ap.add_argument("--granskning", action="store_true", help="en PDF per handling till projektets granskningsmapp (förra omgången flyttas till old)")
+    ap.add_argument("--leverans", action="store_true", help="en daterad leveransmapp och zip; sätter stämpeldatum om det saknas")
+    ap.add_argument("--skede", default="", help="rutan HANDLING i namnrutan, till exempel BH (med --leverans eller --granskning)")
+    ap.add_argument("--status", default="", help="statusrutan, till exempel Granskningshandling (med --leverans eller --granskning)")
     ap.add_argument("--export", action="store_true", help="exportera DXF och PDF ur nuvarande placering och avsluta")
     ap.add_argument("--ingen-webblasare", action="store_true")
     ap.add_argument("--gruppkabel", action="store_true", help="visa kabelarean per grupp (säkring, längd, felbortkoppling) och avsluta; med --skriv sätts kabeln för grupper utan angiven kabel")
@@ -15889,7 +15902,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
+    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -16113,6 +16126,16 @@ def main():
         fv = CFG.get("forvantat") or {}
         txt = f" (förväntat {fv.get('bredd_mm')} x {fv.get('djup_mm')} mm)" if fv else ""
         print(f"Projekt {CFG['namn']}. Bakgrund byggd: {len(d['figurer'])} figurer. Kontrollmått{txt}: {d['kontroll']}")
+        return
+    if a.granskning or a.leverans:
+        import projektmapp
+        r = projektmapp.paket(sys.modules[__name__], las_placering(), "leverans" if a.leverans else "granskning", a.skede, a.status)
+        print(f"{len(r['filer'])} filer i {r['mapp']}", *r["filer"], sep="\n  ")
+        for t in (r["zip"], r["stampel"]):
+            if t:
+                print(t)
+        for t in r["inte_med"]:
+            print("INTE MED:", t)
         return
     if a.export:
         lv = littera_varningar()      # exportvakt: fel numrering ska aldrig ut i en handling (ELPLAN_REGLER.md → Armaturlittera)

@@ -159,6 +159,22 @@ DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC
 
 Sidan, JSON-filen och IFC-filen hämtar värdena ur samma post, så att de inte kan säga olika.
 
+### Var filerna hamnar
+
+Varje nytt projekt blir en mapp i `mina_projekt/` med samma undermappar, och en `LÄS MIG.md` som säger vad som ligger var.
+
+| Vad | Mapp i projektet |
+|---|---|
+| Arkitektens ritning (PDF, DWG eller DXF) | `3 Projektgemensamt/33 Underlag` |
+| Programmets arbetsfiler, det du ritat | `4 Genomförande/43 CAD/Modell` |
+| Utskrifter från Exportera | `4 Genomförande/43 CAD/Tilläggsfiler` |
+| Till granskning | `5 Granskning/Intern Granskning` |
+| Till leverans | `6 Leverans/<datum> …` och en zip-fil |
+
+**Till granskning** och **Till leverans** skriver en PDF per handling. Första leveransen sätter ritningens stämpeldatum,
+och en tidigare leveransmapp ändras aldrig. Vill du ha en annan struktur: kopiera `elplan/projektmall.json` till
+`min_projektmall.json` i programmappen och ändra där. Projekt som redan finns flyttas inte.
+
 ### Regler i modellen
 
 Knappen **Regler i modellen** visar vad som gäller i varje rum, även innan något är ritat: höjder, mått och krav, med källa.

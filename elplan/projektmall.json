@@ -1,0 +1,37 @@
+{
+ "om": "Mappstrukturen för ett nytt projekt. Vill du ha en egen: kopiera filen till min_projektmall.json i programmappens överordnade mapp och ändra där, så skrivs den inte över vid uppdatering. «roller» säger vilken mapp programmet använder till vad.",
+ "roller": {
+  "underlag": "3 Projektgemensamt/33 Underlag",
+  "arbetsfiler": "4 Genomförande/43 CAD/Modell",
+  "utskrifter": "4 Genomförande/43 CAD/Tilläggsfiler",
+  "granskning": "5 Granskning/Intern Granskning",
+  "leverans": "6 Leverans"
+ },
+ "mappar": {
+  "1 Administration Internt/11 Anbud_avtal": "Anbud och avtal. Delas inte med andra.",
+  "1 Administration Internt/12 Organisation": "",
+  "1 Administration Internt/13 Planering": "",
+  "1 Administration Internt/14 Ekonomi": "",
+  "1 Administration Internt/15 Dagbok": "",
+  "1 Administration Internt/16 Avslut": "",
+  "2 Kvalitet och miljö/21 KMA-uppdragsplan": "",
+  "2 Kvalitet och miljö/22 Arbetsmiljö Riskanalys": "",
+  "2 Kvalitet och miljö/23 Egenkontroll": "",
+  "2 Kvalitet och miljö/24 Granskning": "",
+  "2 Kvalitet och miljö/25 Hållbarhetsklassat uppdrag": "",
+  "3 Projektgemensamt/31 Styrande dokument": "",
+  "3 Projektgemensamt/32 Externa protokoll": "",
+  "3 Projektgemensamt/33 Underlag": "Arkitektens ritningar (A-underlaget) och andra handlingar du fått.",
+  "3 Projektgemensamt/34 Tidsplan": "",
+  "3 Projektgemensamt/35 Foton": "",
+  "3 Projektgemensamt/36 Korrespondens/In": "",
+  "3 Projektgemensamt/36 Korrespondens/Ut": "",
+  "4 Genomförande/41 Dokument": "Förteckningar och beskrivningar.",
+  "4 Genomförande/42 Beräkningar": "",
+  "4 Genomförande/43 CAD/Modell": "Programmets arbetsfiler: underlaget som linjer och det du ritat (placering.json). Ändra inte för hand.",
+  "4 Genomförande/43 CAD/Tilläggsfiler": "Det som knappen Exportera skriver: PDF, IFC, metadata och listor.",
+  "5 Granskning/Extern Granskning": "",
+  "5 Granskning/Intern Granskning": "Senaste granskningsomgången. Äldre ligger i old.",
+  "6 Leverans": "En daterad mapp och en zip-fil per leverans. Ändras inte efteråt."
+ }
+}

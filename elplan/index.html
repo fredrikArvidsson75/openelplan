@@ -271,6 +271,8 @@ body.eget #bollhuvud{cursor:default}
       <select id="xram" style="flex:1;min-width:0"><option value="auto">automatiskt</option><option value="projekt">projektets egna</option><option value="underlag">underlagets (filens)</option></select></label>
   </div>
   <button class="pri" id="exp">Exportera DXF, PDF och material</button>
+  <div class="row"><button id="tillgransk" style="flex:1" title="En PDF per handling till projektets granskningsmapp. Förra omgången flyttas till old.">Till granskning</button><button id="tilllev" style="flex:1" title="En daterad leveransmapp och en zip-fil. Första leveransen sätter ritningens stämpeldatum.">Till leverans</button></div>
+  <div id="paketstat" class="sub"></div>
   <div id="res"></div>
   <div id="status"></div>
   <div class="sub" style="margin-top:10px">Zoom: hjul. Panorera: mellan- eller högerknapp, eller håll Mellanslag. Ångra: Ctrl+Z. Ta bort: Del. Rotera: R. Kopiera till muspekaren: D. Kabelstege, armaturskena (A) och markrör: klicka punkter, dubbelklick eller Enter avslutar, Shift = rakt. Tab: dölj eller visa panelen.</div>
@@ -2521,6 +2523,15 @@ function uiHojder(){
   });
 }
 function uiAll(){uiGroups();uiSel();uiHojder()}
+async function paket(sort){
+  if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
+  const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
+  try{commitTextInput();if(dirty)await save();const j=await api('/api/paket',{sort});
+    if(j.mtime!==mtime){const p=await api('/api/placering');PL=p.data;mtime=p.mtime;uiAll();syncMetaUI()}
+    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
+  catch(e){ut.textContent='Gick inte: '+e.message}}
+$('#tillgransk').onclick=()=>paket('granskning');
+$('#tilllev').onclick=()=>paket('leverans');
 $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
