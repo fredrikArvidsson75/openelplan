@@ -9680,17 +9680,27 @@ def kabel_material(kabelrader):
 
 
 def sakring_material(pl):
-    """Materialrader för gruppsäkringarna: en per grupp som har apparater, samlade per angiven säkring. Styrgrupper har ingen."""
-    per_grupp, antal = raknare(pl)[0], {}
-    for g in _gruppnamn(pl):
-        info = pl.get("grupper", {}).get(g, {})
-        if _styrgrupp(info) or not sum(per_grupp.get(g, {}).values()):
-            continue
-        sak = str(info.get("sakring", "")).strip()
-        antal.setdefault(_med_enhet(sak) if sak else "", []).append(g)
-    return [{"kategori": "Central och dosor", "post": f"Gruppsäkring {sak}" if sak else "Gruppsäkring, storlek ej angiven", "antal": len(gr), "enhet": "st",
-             "anm": "en per grupp i centralerna på planen, även grupper som fortsätter på kompletterande ritningar; typ, poltal och jordfelsbrytare "
-                    "framgår av enlinjeschemat"} for sak, gr in sorted(antal.items())]
+    """Centralernas innehåll, ur samma rader som enlinjeschemat ritas från (enlinje_data), så att schema och lista inte går isär:
+    gruppsäkringar per storlek och poltal (även grupper vars apparat sitter i centralen, som mediacentralens), jordfelsbrytare,
+    överspänningsskydd och PUS-plint. Huvudsäkringen räknas inte: var den sitter framgår inte."""
+    antal = {}
+    for c in enlinje_centraler(pl):
+        for r in enlinje_data(pl, c)["rader"]:
+            typ, kod = r.get("typ"), r.get("kod")
+            pol = f", {r['pol']}-pol" if str(r.get("pol", "")) not in ("", "1") else ""
+            if typ == "grupp":
+                vad = {"PSB": "Personskyddsbrytare", "DZ": "Gruppsäkring (diazed)"}.get(kod, "Gruppsäkring")
+                sak = r.get("sakring") or ", storlek ej angiven"
+                post = f"{vad} {sak}{pol}" if r.get("sakring") else f"{vad}{sak}{pol}"
+            elif typ == "jfb":
+                post = f"Jordfelsbrytare {r.get('sakring') or ', märkström ej angiven'}{pol}".replace(" ,", ",")
+            elif typ == "kedja" and kod in ("OSP", "PUS"):
+                post = {"OSP": "Överspänningsskydd", "PUS": "PUS-plint"}[kod]
+            else:
+                continue
+            antal[post] = antal.get(post, 0) + 1
+    return [{"kategori": "Central och dosor", "post": post, "antal": n, "enhet": "st",
+             "anm": "ur enlinjeschemat; fabrikat och brytarförmåga väljs med centralen"} for post, n in sorted(antal.items(), key=lambda x: _nat(x[0]))]
 
 
 def utanpa_material(pl, kablar=None):
@@ -9698,17 +9708,17 @@ def utanpa_material(pl, kablar=None):
     karta = _symbolkarta()
     app = [o for o in _nya(pl)["objekt"] if "x" in o and not o.get("dold") and monteras_utanpa(o, pl)
            and (o.get("typ") in BRYTARE_I_DOSA or (karta.get(o.get("typ")) or {}).get("kategori") == "uttag")]
-    if not app:
+    if not app and not any(r.get("utanpa") and not r.get("infalld") for r in kablar or []):
         return []
     ut = [{"kategori": "Utanpåliggande installation", "post": "Uttag och strömbrytare för utanpåliggande montage", "antal": len(app),
-           "enhet": "st", "anm": "apparat med kapsling i stället för apparatdosa"}]
+           "enhet": "st", "anm": "apparat med kapsling i stället för apparatdosa"}] if app else []
     if not kablar:
         pid = copy.deepcopy(pl)
         tilldela_id(pid)
         kablar = _kabellista_egen(pid)
     typer = {}
     for r in kablar:
-        if r.get("utanpa") and r.get("langd_m"):
+        if r.get("utanpa") and not r.get("infalld") and r.get("langd_m"):
             typer.setdefault(str(r.get("kabel") or "ej angiven"), []).append(r["langd_m"])
     for typ, l in sorted(typer.items()):
         ut.append({"kategori": "Utanpåliggande installation", "post": f"Kabel till utanpåliggande apparater, {'typ ej angiven' if typ == 'ej angiven' else typ}",
@@ -9780,6 +9790,17 @@ def material(pl):
                       "anm": f"{n} {'sträcka' if n == 1 else 'sträckor'}, längd i plan utan höjd. "
                              f"{langder} längder à {ARMRANNA_LANGD_MM // 1000} m, avrundat uppåt per sträcka. "
                              "Skarvar, hörn och upphäng ingår inte"})
+    ror = {}      # installationsrören på ritningen; en linje som slutar med hänvisning räknas här till den punkt där den är ritad
+    for o in _n:
+        if o["typ"] in ("tomror", "teleror", "givarror") and not o.get("bef") and len(o.get("pts") or []) >= 2:
+            e = ror.setdefault((o["typ"], str(o.get("dim") or "").strip()), [0.0, 0])
+            e[0] += _langd_pts(o["pts"])
+            e[1] += 1
+    for (typ, dim), (langd, n) in sorted(ror.items()):
+        namn = {"tomror": "Tomrör", "teleror": "Rör för tele och data", "givarror": "Rör för golvgivare"}[typ]
+        rader.append({"kategori": "Kanalisation", "post": f"{namn} {dim} mm" if dim else f"{namn}, diameter ej angiven",
+                      "antal": round(langd / 1000, 1), "enhet": "m",
+                      "anm": f"{n} {'sträcka' if n == 1 else 'sträckor'}, längd i plan utan upp- och nedgångar"})
     mark = {}
     for o in _n:
         if o["typ"] == "markror" and (o.get("i_mangd") or not slut_hanvisning(o, 1.0)):      # röret fortsätter på en annan ritning och räknas där; `i_mangd` = räknas här ändå (hänvisningen pekar på något som inte ritas, t.ex. bef. elrum)
@@ -10490,7 +10511,7 @@ def strackans_kabeltext(info, ledare):
     """"""
     info = info or {}
     kabel = str(info.get("kabel") or "").strip()
-    m = _KABEL_ANTAL_AREA.search(kabel)
+    m = _KABEL_DIM.search(kabel)
     try:
         n = int(ledare or 0)
     except (TypeError, ValueError):
@@ -11002,7 +11023,7 @@ def _kabellista_egen(pl, data=True):
                       "innehall": "", "antal": 0, "langd_m": lm, "langd_text": _m_text(lm * 1000.0) if lm is not None else "ej angiven",
                       "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": lm is not None})
     if data:
-        rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag)
+        rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag, lambda a, b: Hb if bost and i_bost(a) and i_bost(b) else None)
     return rader
 
 
@@ -11026,7 +11047,7 @@ def _med_paslag(plan, lodratt, reserv, paslag):
     return tot, tot - plan - lodratt
 
 
-def _datakablar(pl, vertikalt, etikett, res, res_c, paslag):
+def _datakablar(pl, vertikalt, etikett, res, res_c, paslag, mellan_tva=lambda a, b: None):
     """Kabellistans rader för datakablarna: DATAKABEL_PER_UTTAG kablar från datastativet till varje datauttag, en rad per fysisk kabel
     (id = uttagets id och löpnummer). Kablarna går i stjärna, inte i kedja som kraftgrupperna: varje kabel dras längs väggstråket från
     stativets mitt till uttagets mitt (samma dragning som gruppkablarna) och får lodrät sträcka och reserv som dem.   Raderna räknas ur uttagen; stråket på planen ritas för sig med linjetypen datakabel och ger inga rader. pl ska ha id utdelade."""
@@ -11034,6 +11055,9 @@ def _datakablar(pl, vertikalt, etikett, res, res_c, paslag):
     if not uttag:
         return []
     stativ = next((o for o in pl.get("objekt", []) if o.get("typ") == "telestativ" and not o.get("bef")), None)
+    if stativ is None:
+        g = next((g for g, i in pl.get("grupper", {}).items() if i.get("i_centralen") and "mediacentral" in str(i.get("matar", "")).lower()), None)
+        stativ = grupp_central(pl, g) if g else None
     kabel = datakabel_typ()
     karta, s = _symbolkarta(), _rits(pl)
     router = _router(pl, s) if stativ else None
@@ -11045,7 +11069,7 @@ def _datakablar(pl, vertikalt, etikett, res, res_c, paslag):
             ben = _ritlinjer({"start": (stativ["x"], stativ["y"]), "anslutning": None, "noder": [o], "central": stativ}, karta, s, router)[0]
             b = ben[0] if ben else [[stativ["x"], stativ["y"]], [o["x"], o["y"]]]
             plan = _langd_pts(b) + _forlang(b, stativ, True) + _forlang(b, o, False)
-            v = [vertikalt(stativ), vertikalt(o)]
+            v = [vertikalt(stativ, mellan_tva(stativ, o)), vertikalt(o, mellan_tva(stativ, o))]
             if None not in v:
                 lodratt = sum(v)
                 tot, marg = _med_paslag(plan, lodratt, marg, paslag)

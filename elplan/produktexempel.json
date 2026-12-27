@@ -139,6 +139,156 @@
    "ip_klass": "",
    "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-20fq-easy-5g25-x50-1415137-18020",
    "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [
+    "uttag1"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "One vägguttag 1-vägs, jordat, renvit",
+   "artikelnr": "EKO50129",
+   "e_nr": "18 401 13",
+   "ip_klass": "",
+   "lank": "https://www.elgrossisten.se/strombrytare-och-vagguttag/elko/elko-one-renvit/elko-one-1-vagsuttag-jordat-renvit/",
+   "kontrollerad": "2026-12-28, numret står som artikelnummer hos Elgrossisten, inte sett märkt som E-nummer"
+  },
+  {
+   "symbol": [
+    "uttag_perilex"
+   ],
+   "tillverkare": "ABL",
+   "namn": "Perilexuttag infällt",
+   "artikelnr": "2421110",
+   "e_nr": "24 080 26",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/anslutningsdon-ieccee-don-uttagsstolpar-for-b/spis-och-perilexdon/samtliga-fabrikat/perilexuttag-infallt-2408026-11112",
+   "kontrollerad": "2026-12-28, e-nummersok.se"
+  },
+  {
+   "symbol": [
+    "lamputtag"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "Lamputtag DCL tak RS16, renvit",
+   "artikelnr": "EKO07330",
+   "e_nr": "18 851 50",
+   "ip_klass": "",
+   "lank": "https://www.onninen.se/elko-lamputtag-dcl-tak-rs16-renvit/p/CLD997",
+   "kontrollerad": "2026-12-28, onninen.se"
+  },
+  {
+   "symbol": [
+    "vaxelbrytare"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "One strömställare kron, renvit",
+   "artikelnr": "EKO50042",
+   "e_nr": "18 400 51",
+   "ip_klass": "",
+   "lank": "https://www.elgrossisten.se/strombrytare-och-vagguttag/elko/elko-one-renvit/elko-one-stromstallare-kron-renvit/",
+   "kontrollerad": "2026-12-28, elgrossisten.se"
+  },
+  {
+   "symbol": [
+    "datauttag"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "One datauttag 2xRJ45 Cat 6 UTP, renvit",
+   "artikelnr": "EKO50115",
+   "e_nr": "51 004 42",
+   "ip_klass": "",
+   "lank": "https://www.ahlsell.se/products/el/tele-data-sakerhet-50-63/51-natmaterial-for-data/centrumplatta-och-tillbehor/centrumplatta/5100442---datauttag-2x8-kat-6-utp-renvit-eko50115",
+   "kontrollerad": "2026-12-28, ahlsell.se (artikelnummer)"
+  },
+  {
+   "symbol": [
+    "armatur_vagg"
+   ],
+   "tillverkare": "Cardi",
+   "namn": "SIV väggarmatur IP54, vit, 3000 K",
+   "artikelnr": "E7706522",
+   "e_nr": "77 065 22",
+   "ip_klass": "IP54",
+   "lank": "https://www.cardi.se/produkt/E7706522",
+   "kontrollerad": "2026-12-28, cardi.se"
+  },
+  {
+   "symbol": [
+    "central"
+   ],
+   "tillverkare": "Hager",
+   "namn": "FFW73MF2 kombimediacentral infälld, 45 moduler, 1210x427x123",
+   "artikelnr": "FFW73MF2",
+   "e_nr": "22 000 31",
+   "ip_klass": "",
+   "lank": "https://hager.com/se/katalog/produkt/ffw73mf2-kombicentral-infalld-d-105mm",
+   "kontrollerad": "2026-12-28, hager.com"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Hager",
+   "namn": "MCN110 dvärgbrytare 1-pol C10",
+   "artikelnr": "MCN110",
+   "e_nr": "21 062 17",
+   "ip_klass": "",
+   "lank": "https://hager.com/se/katalog/produkt/mcn110-minibrytare-1-p-10a-c-6ka",
+   "kontrollerad": "2026-12-28, hager.com",
+   "rad": "Gruppsäkring 10 A"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Hager",
+   "namn": "MCN116 dvärgbrytare 1-pol C16",
+   "artikelnr": "MCN116",
+   "e_nr": "21 062 21",
+   "ip_klass": "",
+   "lank": "https://hager.com/se/katalog/produkt/mcn116-minibrytare-1-p-16a-c-6ka",
+   "kontrollerad": "2026-12-28, hager.com",
+   "rad": "Gruppsäkring 16 A"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Hager",
+   "namn": "MCN316 dvärgbrytare 3-pol C16",
+   "artikelnr": "MCN316",
+   "e_nr": "21 063 01",
+   "ip_klass": "",
+   "lank": "https://hager.com/se/katalog/produkt/mcn316-minibrytare-3-p-16a-c-6ka",
+   "kontrollerad": "2026-12-28, hager.com",
+   "rad": "Gruppsäkring 16 A, 3-pol"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Hager",
+   "namn": "SPB415 överspänningsskydd typ 2, 3P+N",
+   "artikelnr": "SPB415",
+   "e_nr": "52 715 87",
+   "ip_klass": "",
+   "lank": "https://hager.com/se/katalog/produkt/",
+   "kontrollerad": "2026-12-28, ur Elplans normprodukter (Hagers datablad)",
+   "rad": "Överspänningsskydd"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Nexans",
+   "namn": "U/UTP Cat 6 LSZH Dca, 305 m",
+   "artikelnr": "39163103-902-26",
+   "e_nr": "49 012 93",
+   "ip_klass": "",
+   "lank": "https://www.nexans.se/",
+   "kontrollerad": "2026-12-28, nexans.se",
+   "rad": "Kabel Cat 6, typ ej angiven"
+  },
+  {
+   "symbol": [],
+   "tillverkare": "Onnline",
+   "namn": "EKK 3G1,5",
+   "artikelnr": "",
+   "e_nr": "04 150 10",
+   "ip_klass": "",
+   "lank": "https://www.onninen.se/onnline-ekk-3g1-5-onnline/p/APV704",
+   "kontrollerad": "2026-12-28, onninen.se",
+   "rad": "Kabel 3G1,5"
   }
  ]
 }
