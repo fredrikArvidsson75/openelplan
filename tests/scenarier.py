@@ -790,6 +790,29 @@ def server_tva_samtidiga_sparningar(c):
         assert s.js("/api/placering")["data"]["objekt"]
 
 
+# ================================================================ byte av underlag
+@scenario
+def underlag_byte(c):
+    """Ny revision av underlaget, DXF och PDF: placeringen ligger kvar och förra bakgrunden sparas."""
+    f = c.tmp / "plan.pdf"
+    ritning_pdf(f)
+    for namn, p, ny, val in (("dxf", c.lagenhet("Dxf"), TESTRIT / "block.dxf", {}),
+                             ("pdf", c.nytt(f, "Pdf", "--skala", "50", "--visa-pt", HELA), f, {"skala": 50, "visa_pt": [50, 50, 800, 560]})):
+        if namn == "pdf":
+            c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": 1000, "y": 1000}])
+        fore = c.placering(p)["objekt"]
+        with c.server(p) as s:
+            status, kropp = s.anrop("/api/underlag/ladda", rå=ny.read_bytes(), huvud={"X-Filnamn": ny.name})
+            assert status == 200, (namn, kropp[:300])
+            uid = json.loads(kropp)["id"]
+            svar = s.js("/api/underlag/byt/forbered", {"id": uid, **val})
+            s.js("/api/underlag/byt/ny?id=" + uid)
+            s.js("/api/underlag/byt/tillampa", {"id": uid, "auto": bool(svar.get("auto"))})
+            assert s.js("/api/bakgrund")["figurer"] and s.js("/api/bakgrund?fore=1")["figurer"], namn
+            s.js("/api/underlag/byt/tillampa", {"id": "../../x"}, kod=400)
+        assert c.placering(p)["objekt"] == fore, f"{namn}: placeringen ändrades"
+
+
 # ================================================================ dokumentation
 @scenario
 def dok_lankar(c):

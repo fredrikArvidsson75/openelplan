@@ -1320,13 +1320,19 @@ async function hamtaMaterial(){
 function changed(skipUndo){dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);redraw();uiGroups();uiSel();uiHojder();hamtaRutter()}
 async function save(){
   if(saving){saveT=setTimeout(save,200);return}
-  saving=true;try{const nya=tilldelaId();const r=await api('/api/placering',{data:PL,mtime});mtime=r.mtime;dirty=false;if(nya){redraw();uiSel()}}
+  saving=true;try{const nya=tilldelaId();const r=await api('/api/placering',{data:PL,mtime});mtime=r.mtime;dirty=false;if(nya){redraw();uiSel()}return true}
   catch(e){
     if(e.status===409){          // filen ändrades av något annat sedan sidan läste den: skriv inte över, visa filens version
       clearTimeout(saveT);dirty=false;
       try{const p=await api('/api/placering');if(REGEL)regelLage(false);PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();syncMetaUI();toast('Placeringen ändrades i filen medan du redigerade. Sidan visar nu filens version; din senaste ändring är inte sparad.')}catch(e2){toast('Kunde inte spara: '+e.message)}
     }else toast('Kunde inte spara: '+e.message)
   }finally{saving=false;redraw()}
+  return false;
+}
+/* före export och paket: vänta ut en pågående sparning och spara; går det inte ska ingenting skrivas */
+async function sparaFarskt(){
+  for(let i=0;saving&&i<200;i++)await new Promise(r=>setTimeout(r,100));
+  if(await save()!==true)throw new Error('Placeringen kunde inte sparas, så ingenting skrevs. Titta på ritningen och försök igen.');
 }
 async function poll(){
   if(dirty||drag||draft||gdrag||gdraft||rdrag||rdraft)return;
@@ -2526,7 +2532,7 @@ function uiAll(){uiGroups();uiSel();uiHojder()}
 async function paket(sort){
   if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
-  try{commitTextInput();if(dirty)await save();const j=await api('/api/paket',{sort});
+  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort});
     if(j.mtime!==mtime){const p=await api('/api/placering');PL=p.data;mtime=p.mtime;uiAll();syncMetaUI()}
     ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
   catch(e){ut.textContent='Gick inte: '+e.message}}
@@ -2535,8 +2541,8 @@ $('#tilllev').onclick=()=>paket('leverans');
 $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
-    commitTextInput();await save();
-    const j=await api('/api/export',{data:PL,mtime});
+    commitTextInput();await sparaFarskt();
+    const j=await api('/api/export',{data:PL,mtime});mtime=j.mtime;
     let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
     if(j.bara_e||j.passmarken.length||j.ram==='underlag'){
       h+='<div style="margin-top:6px;font-size:12px">DXF: '+(j.bara_e?'bara el-lager (ingen bakgrund). ':'')+(j.ram==='underlag'?'Koordinater i underlagets system. ':'Koordinater i projektets system. ')

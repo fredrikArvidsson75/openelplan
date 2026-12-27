@@ -211,7 +211,7 @@ def paket(E, pl, sort, skede="", status="", datum=None):
     try:
         filer, inte = _handlingar(E, pl, bak, ny)
         if not filer:
-            raise ValueError("Ingen handling gick att skriva: " + "; ".join(inte))
+            raise ValueError("Ingen handling gick att skriva: " + ("; ".join(inte) or "ritningen har inget inlagt ännu"))
         mapp.mkdir(parents=True, exist_ok=True)
         gamla = [f for f in mapp.iterdir() if f.is_file()]
         if gamla:
