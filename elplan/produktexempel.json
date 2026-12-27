@@ -1,0 +1,44 @@
+{
+ "om": "Några få exempelprodukter per symbol, inte en katalog. Tillverkarens namn, beteckning och nummer som faktauppgift, med länk till källan och datum för kontrollen. Inga bilder, texter eller ljusfiler. Kontrollera numret hos grossisten innan beställning.",
+ "produkter": [
+  {
+   "symbol": [
+    "uttag_dubbel"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "One vägguttag 2-vägs, renvit",
+   "artikelnr": "EKO50073",
+   "e_nr": "18 400 89",
+   "ip_klass": "IP21",
+   "lank": "https://www.elbutik.se/product.html/elko-one-vagguttag-2-vags",
+   "kontrollerad": "2026-12-27, hos återförsäljare"
+  },
+  {
+   "symbol": [
+    "trappbrytare",
+    "brytare"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "One strömställare trapp, renvit, utan ram",
+   "artikelnr": "EKO50048",
+   "e_nr": "18 400 59",
+   "ip_klass": "IP21",
+   "lank": "https://www.elbutik.se/product.html/elko-one-stromstallare-trapp-snabb",
+   "kontrollerad": "2026-12-27, hos återförsäljare"
+  },
+  {
+   "symbol": [
+    "armatur",
+    "armatur_pir",
+    "armatur_wcd"
+   ],
+   "tillverkare": "Cardi",
+   "namn": "Tulo Flat 300 med PIR, IP44",
+   "artikelnr": "",
+   "e_nr": "70 279 82",
+   "ip_klass": "IP44",
+   "lank": "https://www.cardi.se/produkt/E7027982",
+   "kontrollerad": "2026-12-27, hos tillverkaren"
+  }
+ ]
+}

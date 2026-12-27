@@ -463,11 +463,18 @@ async function hamtaMeta(o){
      <br><span style="opacity:.7">Kontrollen ser bara att ett värde finns, inte att formatet är beställarens.</span>
      <br><b>Hela ritningen</b> (${k.antal} nya objekt): ${Object.keys(k.hela).length?Object.entries(k.hela).map(([n,a])=>`${esc(n)} ${a}`).join(', '):'inget saknas'}
      <br><span style="opacity:.7">Krävs också men finns inte i programmet: ${lista2(k.finns_inte)}</span></div>`:'');
-    ruta.innerHTML='<table style="width:100%;border-collapse:collapse">'+rader.map(([n,v])=>
+    const exruta=m.exempel.length?`<div class="row">Exempelprodukt <select id="vex" style="flex:1;min-width:0"><option value="">välj …</option>${m.exempel.map((x,i)=>`<option value="${i}">${esc(x.tillverkare+' '+x.namn)}</option>`).join('')}</select></div>
+     <div style="font-size:11px;opacity:.7;margin-bottom:4px">${m.exempel.map(x=>`<a href="${esc(x.lank)}" target="_blank" rel="noopener" style="color:#7cc4ff">${esc(x.tillverkare+' '+x.namn)}</a>`).join(' · ')}</div>`:'';
+  ruta.innerHTML=exruta+'<table style="width:100%;border-collapse:collapse">'+rader.map(([n,v])=>
     `<tr title="${esc(META_FORKLARING[n]||'')}"><td style="vertical-align:top;padding:1px 6px 1px 0;opacity:.7;white-space:nowrap">${n}</td><td style="word-break:break-word">${v?esc(String(v)):'<span style="opacity:.45">saknas</span>'}</td></tr>`).join('')+
     `</table>`+
     (p.rum?`<div class="row">Rumsnr för ${esc(p.rum)} <input type="text" id="vrumnr" value="${esc(p.rumsnummer||'')}" style="flex:1;min-width:0"></div>`:'')+kravruta+
     `<details><summary>Egenskaper i IFC (uppsättningen BIP)</summary><table>${bipn}</table></details><details><summary>Så som det står i filen (${esc(m.schema)})</summary><pre style="font-size:11px;white-space:pre-wrap;word-break:break-word">${esc(JSON.stringify({objekt:p,typ:t,grupp:g},null,1))}</pre></details>`;
+  if($('#vex'))$('#vex').onchange=e=>{const x=m.exempel[e.target.value];if(!x)return;pushUndo();
+    const varden={tillverkare:x.tillverkare,artikelnr:x.artikelnr||'',e_nr:x.e_nr||'',ip_klass:x.ip_klass||''};
+    if($('#vprodalla')&&$('#vprodalla').checked){const t=idPrefix(o);PL.meta=PL.meta||{};PL.meta.typer=PL.meta.typer||{};Object.assign(PL.meta.typer[t]=PL.meta.typer[t]||{},varden);Object.keys(varden).forEach(f=>delete o[f])}
+    else Object.assign(o,varden);
+    changed()};
   $('#vprof').onchange=e=>{pushUndo();PL.meta=PL.meta||{};PL.meta.krav_profil=e.target.value;changed()};
   if($('#vrumnr'))$('#vrumnr').onchange=e=>{pushUndo();PL.meta=PL.meta||{};(PL.meta.rumsnummer=PL.meta.rumsnummer||{})[p.rum]=e.target.value.trim();changed()};
 }

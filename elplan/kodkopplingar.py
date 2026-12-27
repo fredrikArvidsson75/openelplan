@@ -319,6 +319,13 @@ def dokument(E, pl, pid=""):
     return poster(E, pl, pid)[0]
 
 
+def exempel(typ_id):
+    """Exempelprodukter för symbolen ur produktexempel.json. De väljs av den som ritar och fylls aldrig i av sig själva."""
+    fil = HERE / "produktexempel.json"
+    rader = json.loads(fil.read_text(encoding="utf-8"))["produkter"] if fil.exists() else []
+    return [r for r in rader if typ_id in r["symbol"]]
+
+
 def objektpost(E, pl, i):
     """Metadatan för objektet pl['objekt'][i], för sidan: {objekt, typ, grupp, krav} ur samma dokument som skrivs till fil,
     eller {} för anteckningar och pilar."""
@@ -326,7 +333,7 @@ def objektpost(E, pl, i):
     post = per_plats.get(i)
     if not post:
         return {}
-    ut = {"forklaringar": falt()["egenskaper"], "schema": d["schema"], "objekt": post, "typ": d["typer"][post["typ_nyckel"]], "grupp": d["grupper"].get(post["grupp"])}
+    ut = {"exempel": exempel(pl["objekt"][i].get("typ")), "forklaringar": falt()["egenskaper"], "schema": d["schema"], "objekt": post, "typ": d["typer"][post["typ_nyckel"]], "grupp": d["grupper"].get(post["grupp"])}
     profil = (pl.get("meta") or {}).get("krav_profil")
     if not pl["objekt"][i].get("id"):      # inget id än: hitta inte på ett nummer
         post["id"] = post["nyckel"] = None

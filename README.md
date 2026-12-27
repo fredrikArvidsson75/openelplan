@@ -159,6 +159,11 @@ DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC
 
 Sidan, JSON-filen och IFC-filen hämtar värdena ur samma post, så att de inte kan säga olika.
 
+### Exempelprodukter
+
+För några symboler går det att välja en exempelprodukt i metadatarutan (`elplan/produktexempel.json`, med länk och datum för
+kontrollen). Det är ingen katalog och inget fylls i av sig självt. Kontrollera numret hos grossisten före beställning.
+
 ### Vad saknas för beställaren?
 
 Välj **Beställare** i metadatarutan (Locum eller Göteborgs stad). Då står det vad som saknas på objektet och på hela
