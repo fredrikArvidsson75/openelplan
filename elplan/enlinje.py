@@ -9,6 +9,7 @@ gett en andra kopia med egen konfiguration). elplan.enlinje_data() bygger underl
 
  Symbolerna ligger som data i enlinje_symboler.json och ritas av enlinje_symboler.py. Alltihop ritas i en lång följd för centralen."""
 import firma
+import re
 from pathlib import Path
 
 import enlinje_symboler as sym
@@ -258,7 +259,24 @@ def rita_kabellista(data, mal):
                + [("E-nr", 714.0 + extra, 96.0 - extra)])
     y0 = HUVUD_SLUT + 20                       # kolumnrubrikernas baslinje; raderna slutar ovanför fotnoten
     per_sida = max(1, int((PH - 72 - (y0 + 36)) / 26.0) + 1)
-    delar = [rader[i:i + per_sida] for i in range(0, len(rader), per_sida)] or [[]]
+    if any(r.get("rum") for r in rader):
+        def nat(s):
+            return [(0, int(d), "") if d.isdigit() else (1, 0, d.lower()) for d in re.split(r"(\d+)", str(s))]
+        poster, forra = [], None
+        for r in sorted(rader, key=lambda r: (not r.get("rum"), nat(r.get("rum", "")))):
+            if r.get("rum", "") != forra:
+                forra = r.get("rum", "")
+                poster.append({"rubrik": forra or "Utan rum"})
+            poster.append(r)
+    else:
+        poster = rader
+    delar, sida = [], []
+    for p in poster:
+        if len(sida) >= per_sida or ("rubrik" in p and len(sida) == per_sida - 1):      # en rubrik står aldrig ensam sist på bladet
+            delar.append(sida)
+            sida = []
+        sida.append(p)
+    delar.append(sida)
 
     def m(x):
         return "" if x is None else str(x).replace(".", ",")
@@ -277,6 +295,11 @@ def rita_kabellista(data, mal):
         s.draw_line(fitz.Point(MARG, y0 + 6), fitz.Point(PW - MARG, y0 + 6), width=0.6)
         for i, r in enumerate(chunk):
             y = y0 + 22 + i * 26.0
+            if "rubrik" in r:
+                tx(MARG, y + 4, r["rubrik"], 10, "hebo")
+                s.draw_line(fitz.Point(MARG, y + 14), fitz.Point(PW - MARG, y + 14), width=0.6)
+                continue
+            s.draw_rect(fitz.Rect(PW - MARG - 10, y - 8, PW - MARG, y + 2), color=(0, 0, 0), width=0.7)      # montörens kryssruta
             varden = [r.get("id", ""), r.get("sakring", ""), r.get("kabel", ""), r.get("fran", ""), r.get("till", ""), r.get("matar", ""),
                       m(r.get("langd_plan_m")), m(r.get("lodratt_m")), m(r.get("reserv_m")), r.get("langd_text", ""), r.get("e_nr", "")]
             for (rubrik, x, w), v in zip(kol, varden):

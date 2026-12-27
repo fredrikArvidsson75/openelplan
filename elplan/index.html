@@ -217,6 +217,10 @@ body.eget #bollhuvud{cursor:default}
   <h2>Kabellista</h2>
   <table id="ktab"><thead><tr><th>Kabel</th><th>Säkring</th><th>Kabeltyp</th><th>Från – till</th><th style="text-align:right" title="Ritad ledning i plan + lodrät sträcka vid vardera änden + reserv. Hovra en rad för uppdelningen.">Längd m</th></tr></thead><tbody></tbody></table>
   <div id="kfot" class="sub" style="font-size:11px">En rad per fysisk kabel.</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px;font-size:12px" title="Marginalen i kabellängderna. Tomt fält: ingen reserv, respektive samma reserv vid centralen som i andra änden.">
+    <label>Reserv vid uttag <input type="number" id="kres" min="0" step="50" style="width:64px"> mm</label>
+    <label>vid centralen <input type="number" id="kresc" min="0" step="50" style="width:64px" placeholder="samma"> mm</label>
+    <label>Påslag <input type="number" id="kpas" min="0" max="100" step="1" style="width:52px"> %</label></div>
   <div class="sub" style="font-size:11px">Säkring, kabeltyp och matar är det som angetts i grupptabellen. Höjder: <b>meta.kabelhojd</b> (eller kabelstegens underkant när alla stegar ligger på samma höjd) och komponenternas höjd; inne i bostadsutrymmen <b>meta.kabelhojd_bostad</b>, och <b>meta.kabelreserv</b> per ände. Exporteras som CSV och PDF.</div>
 
   <details class="sek" id="sekljus"><summary>Ljus</summary>
@@ -802,7 +806,11 @@ const rot=(x,y,g)=>{const a=g*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [x*
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
 
 async function api(path,body){
-  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  let r;      // ett hämtande anrop som inte når fram görs om; ett sparande görs inte om här (save gör det, med kvitto)
+  for(let i=0;;i++){
+    try{r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});break}
+    catch(e){if(body||i>=5)throw e;await new Promise(ok=>setTimeout(ok,300*(i+1)))}
+  }
   const j=await r.json(); if(!r.ok){const e=new Error(j.fel||r.status);e.status=r.status;throw e} return j;
 }
 
@@ -1313,7 +1321,20 @@ function ritaEtiketter(o,farg){      // motorns texter vid objektet, i ritningen
     if(l){ctx.font=2.8*1.1*px+'px Arial, Helvetica, sans-serif';ctx.fillText(l,0,0);bx=ctx.measureText(l).width+0.8*px}      // littrat före id:t, som LITTERA_PAPPER_MM i elplan.py
     ctx.font=1.1*1.1*px+'px Arial, Helvetica, sans-serif';ctx.fillText(t,bx,0)}
   ctx.restore();return true}
-function hamtaRutter(){clearTimeout(rutT);rutT=setTimeout(async()=>{try{RUT=await api('/api/rutter',{data:PL})}catch(e){RUT={}}try{LIT=await api('/api/littera',{data:PL})}catch(e){LIT={}}await hamtaEtiketter();try{TJ=await api('/api/tjockisar',{data:PL})}catch(e){TJ=[]}uiGroups();redraw();hamtaMaterial();hamtaKabellista();hamtaLjus();hamtaLosa();hamtaHandlingar()},200)}
+function hamtaRutter(){clearTimeout(rutT);rutT=setTimeout(raknaOm,200)}
+let rutKor=false,rutIgen=false;      // en omräkning åt gången: utan det köade varje ändring en ny, och sparningen fastnade bakom kön
+async function raknaOm(){
+  if(rutKor){rutIgen=true;return}
+  rutKor=true;
+  try{
+    try{RUT=await api('/api/rutter',{data:PL})}catch(e){RUT={}}
+    try{LIT=await api('/api/littera',{data:PL})}catch(e){LIT={}}
+    await hamtaEtiketter();
+    try{TJ=await api('/api/tjockisar',{data:PL})}catch(e){TJ=[]}
+    uiGroups();redraw();
+    for(const h of [hamtaMaterial,hamtaKabellista,hamtaLjus,hamtaLosa,hamtaHandlingar]){if(rutIgen)break;await h()}      // ett anrop i taget: sparning och hämtning får plats
+  }finally{rutKor=false;if(rutIgen){rutIgen=false;hamtaRutter()}}
+}
 let kabSeq=0;
 async function hamtaKabellista(){
   const my=++kabSeq;let rader=[],FOT='';
@@ -1365,6 +1386,7 @@ function changed(skipUndo,angring){const u_=undo[undo.length-1];if(!angring&&u_&
 /* Två kan rita i samma projekt: sidan skickar med BAS (det den senast hade gemensamt med servern) och servern slår ihop. */
 const KLIENT=Math.random().toString(36).slice(2);
 let BAS=null;
+let SPARNR=0,TAPPADE=[],FORSOK=0;      // sparningar vars svar aldrig kom: servern får veta vilka, så att inget blir dubbelt
 const upptagen=()=>!!(angrar||drag||draft||gdrag||gdraft||rdrag||rdraft||$('#tin').style.display==='block');
 function taEmot(data,mt,egetSteg){      // tar in serverns version; egetSteg: Ctrl+Z ska kunna ta bort ändringen (skript eller AI)
   const sist=undo[undo.length-1];if(sist&&!sist.efter)sist.efter=snap();
@@ -1390,10 +1412,11 @@ function bytIUndo(byt){      // samma namnbyte i ångrastegen
 }
 async function save(){
   if(saving){saveT=setTimeout(save,200);return}
-  saving=true;try{
+  const nr=++SPARNR;saving=true;try{
     const nya=tilldelaId();if(nya){redraw();uiSel()}
     const skickat=JSON.stringify(PL);
-    const r=await api('/api/placering',{data:JSON.parse(skickat),bas:JSON.parse(BAS),mtime,projekt:INFO.aktivt,klient:KLIENT});
+    const r=await api('/api/placering',{data:JSON.parse(skickat),bas:JSON.parse(BAS),mtime,projekt:INFO.aktivt,klient:KLIENT,nr,tappade:TAPPADE});
+    TAPPADE=[];FORSOK=0;
     if(r.byt&&[r.byt.id,r.byt.grupp].some(x=>x&&Object.keys(x).length))bytIUndo(r.byt);
     if(!r.data){BAS=skickat;mtime=r.mtime}
     else if(upptagen()||JSON.stringify(PL)!==skickat){      // jag har hunnit rita mer: mtime behålls, så att hela versionen hämtas sedan
@@ -1404,7 +1427,8 @@ async function save(){
     return true;
   }catch(e){
     if(e.status===409){dirty=false;clearTimeout(saveT);await ladda();toast(e.message)}
-    else toast('Kunde inte spara: '+e.message)
+    else{toast('Kunde inte spara: '+e.message+(e.status?'':' Försöker igen.'));
+      if(!e.status){TAPPADE.push(nr);dirty=true;clearTimeout(saveT);saveT=setTimeout(save,Math.min(30000,1000*2**FORSOK++))}}
   }finally{saving=false;redraw()}
   return false;
 }
@@ -1877,7 +1901,7 @@ function buildPalette(){
   $('#huvud').onchange=e=>{pushUndo();PL.meta=PL.meta||{};PL.meta.huvudsakring=e.target.value;dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250)};
 }
 function syncMetaUI(){
-  const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
+  const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#kres').value=m.kabelreserv??'';$('#kresc').value=m.kabelreserv_central??'';$('#kpas').value=m.kabelpaslag??'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
   $('#xcs').checked=m.centralschema_i_pdf!==false;$('#xid').checked=!!m.id_pa_ritning;$('#huvud').value=m.huvudsakring||'';
   const en=m.enlinje||{};['central','bilaga','matning','ik','ledningssystem','kapsling'].forEach(k=>{$('#enl_'+k).value=en[k]||''});$('#enlforut').value=en.forutsattningar||'';
   $('#xbarae').checked='export_bara_e' in m?!!m.export_bara_e:!!(INFO&&INFO.bara_el_forval);$('#xsb11').checked=!!m.export_sb11;$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
@@ -2311,6 +2335,8 @@ $('#ggrp').onclick=async()=>{
 };
 for(const [id,nyckel] of [['#gbmax','armaturer_per_grupp'],['#gbmax_ute','armaturer_per_grupp_ute'],['#gbmax_nod','armaturer_per_grupp_nod']])
   $(id).onchange=e=>{PL.meta=PL.meta||{};const v=parseInt(e.target.value,10);if(v>0)PL.meta[nyckel]=v;else delete PL.meta[nyckel];changed(true)};
+for(const [id,nyckel] of [['#kres','kabelreserv'],['#kresc','kabelreserv_central'],['#kpas','kabelpaslag']])
+  $(id).onchange=e=>{PL.meta=PL.meta||{};const v=parseFloat(e.target.value);if(v>=0)PL.meta[nyckel]=v;else delete PL.meta[nyckel];changed(true)};
 $('#gbbek').onchange=e=>{PL.meta=PL.meta||{};if(e.target.checked)PL.meta.armaturer_per_grupp_bekraftad=true;else delete PL.meta.armaturer_per_grupp_bekraftad;changed(true)};
 $('#gbel').onclick=async()=>{
   const n=$('#gbnot');

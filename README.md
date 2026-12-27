@@ -112,7 +112,7 @@ den som sparar sist. Den andra når programmet genom en tunnel, till exempel Tai
     python elplan/elplan.py --adress elplan.exempel.se
 
 **Programmet har ingen egen inloggning.** Sätt aldrig upp tunneln utan en inloggning framför: den som når adressen kan läsa och
-ändra allt i dina projekt. Filerna skrivs på datorn där programmet körs, så dela projektmappen (OneDrive eller liknande) om den
+ändra allt i dina projekt. Filerna skrivs på datorn där programmet körs, så dela projektmappen (en synkad molnmapp) om den
 andra ska ha PDF:erna. Byter en projekt byter båda.
 
 ## Databas, flera projekt och flera användare

@@ -58,7 +58,10 @@ class Flik:
         try:
             self.ws.close()
         finally:
-            self.proc.terminate()
+            if os.name == "nt":      # terminate() tar bara huvudprocessen: underprocesserna blev kvar och fyllde minnet
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)], capture_output=True)
+            else:
+                self.proc.terminate()
             self.proc.wait(timeout=30)
 
     def _handelse(self, m):

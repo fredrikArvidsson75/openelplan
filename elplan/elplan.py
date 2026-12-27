@@ -9655,7 +9655,45 @@ def infallt_material(kabelrader, apparatdosor, takdosor):
     return rader
 
 
-def utanpa_material(pl):
+def kabel_material(kabelrader):
+    """Materialrader för kabeln, en per typ, ur kabellistan: det som varken är infällt rör eller klammat utanpå, för de står under sina egna rubriker."""
+    typer = {}
+    for r in kabelrader:
+        if r.get("infalld") or r.get("utanpa"):
+            continue
+        e = typer.setdefault(str(r.get("kabel") or "ej angiven"), {"m": 0.0, "n": 0, "utan": []})
+        e["n"] += 1
+        if r.get("langd_m") is None:
+            e["utan"].append(r.get("id") or "?")
+        else:
+            e["m"] += r["langd_m"]
+    ut = []
+    for typ, e in sorted(typer.items()):
+        saknas = len(e["utan"])
+        anm = f"{e['n']} {'längd' if e['n'] == 1 else 'längder'} ur kabellistan, med dess reserv och påslag"
+        if saknas:
+            anm += f"; {saknas} saknar längd och är inte med i metrarna: " + ", ".join(e["utan"][:8]) + (" …" if saknas > 8 else "")
+        post = "Kabel, typ ej angiven" if typ == "ej angiven" else f"Kabel {typ}"
+        ut.append({"kategori": "Kabel", "post": post, "antal": round(e["m"], 1) if saknas < e["n"] else saknas,
+                   "enhet": "m" if saknas < e["n"] else "längder utan mått", "anm": anm})
+    return ut
+
+
+def sakring_material(pl):
+    """Materialrader för gruppsäkringarna: en per grupp som har apparater, samlade per angiven säkring. Styrgrupper har ingen."""
+    per_grupp, antal = raknare(pl)[0], {}
+    for g in _gruppnamn(pl):
+        info = pl.get("grupper", {}).get(g, {})
+        if _styrgrupp(info) or not sum(per_grupp.get(g, {}).values()):
+            continue
+        sak = str(info.get("sakring", "")).strip()
+        antal.setdefault(_med_enhet(sak) if sak else "", []).append(g)
+    return [{"kategori": "Central och dosor", "post": f"Gruppsäkring {sak}" if sak else "Gruppsäkring, storlek ej angiven", "antal": len(gr), "enhet": "st",
+             "anm": "en per grupp i centralerna på planen, även grupper som fortsätter på kompletterande ritningar; typ, poltal och jordfelsbrytare "
+                    "framgår av enlinjeschemat"} for sak, gr in sorted(antal.items())]
+
+
+def utanpa_material(pl, kablar=None):
     """Materialrader för det utanpåliggande: apparater, och kabel som klammas synligt fram till dem."""
     karta = _symbolkarta()
     app = [o for o in _nya(pl)["objekt"] if "x" in o and not o.get("dold") and monteras_utanpa(o, pl)
@@ -9664,13 +9702,17 @@ def utanpa_material(pl):
         return []
     ut = [{"kategori": "Utanpåliggande installation", "post": "Uttag och strömbrytare för utanpåliggande montage", "antal": len(app),
            "enhet": "st", "anm": "apparat med kapsling i stället för apparatdosa"}]
-    pid = copy.deepcopy(pl)
-    tilldela_id(pid)
-    kablar = [r for r in _kabellista_egen(pid) if r.get("utanpa")]
-    langd = sum(r.get("langd_m") or 0 for r in kablar)
-    if langd:
-        ut.append({"kategori": "Utanpåliggande installation", "post": "Kabel till utanpåliggande apparater", "antal": round(langd, 1), "enhet": "m",
-                   "anm": f"{len(kablar)} sträckor, hela längden: även delen på kabelstege"})
+    if not kablar:
+        pid = copy.deepcopy(pl)
+        tilldela_id(pid)
+        kablar = _kabellista_egen(pid)
+    typer = {}
+    for r in kablar:
+        if r.get("utanpa") and r.get("langd_m"):
+            typer.setdefault(str(r.get("kabel") or "ej angiven"), []).append(r["langd_m"])
+    for typ, l in sorted(typer.items()):
+        ut.append({"kategori": "Utanpåliggande installation", "post": f"Kabel till utanpåliggande apparater, {'typ ej angiven' if typ == 'ej angiven' else typ}",
+                   "antal": round(sum(l), 1), "enhet": "m", "anm": f"{len(l)} {'sträcka' if len(l) == 1 else 'sträckor'}, hela längden: även delen på kabelstege"})
     return ut
 
 
@@ -9751,18 +9793,23 @@ def material(pl):
                       "antal": round(langd / 1000, 1), "enhet": "m",
                       "anm": f"{n} {'sträcka' if n == 1 else 'sträckor'}, rör i mark, längd i plan utan nivåskillnader"
                              + (f". {n_ror} rör totalt, längd = sträcka × antal rör" if n_ror != n else "")})
+    pid = copy.deepcopy(pl)
+    tilldela_id(pid)
+    kablar = _kabellista_egen(pid) if pl.get("grupper") or any(o.get("matas_fran") or o.get("typ") in KABELLINJER for o in pl.get("objekt", [])) else []
+    rader += kabel_material(kablar) + sakring_material(med_kompletterande(pl))
+    med_kabel = {r["grupp"] for r in kablar if r.get("langd_m") is not None}
     for g, r in gruppledningar(pl).items():
+        if g in med_kabel:      # gruppens kabel står redan i metrar: den schematiska längden skulle räkna samma sak en gång till
+            continue
         rader.append({"kategori": "Gruppledningar", "post": f"Gruppledning {g}", "antal": round(r["langd_mm"] / 1000, 1),
                       "enhet": "m", "anm": "schematisk, vinkelrät sträcka i plan, utan höjd och utan hänsyn till kabelstege"})
     if kabelhojd_bostad(pl) is not None:      # utan bostadshöjd finns inga bostadsutrymmen att räkna infällt i
-        pid = copy.deepcopy(pl)
-        tilldela_id(pid)
         bost, karta = _ks_undantag_rutor(pl), _symbolkarta()
         inne = [o for o in _n if "x" in o and not o.get("dold") and any(x0 <= o["x"] <= x1 and y0 <= o["y"] <= y1 for x0, y0, x1, y1, _ in bost)]
         apparater = [o for o in inne if not monteras_utanpa(o, pl) and (o["typ"] in BRYTARE_I_DOSA or all(
             (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag")]
-        rader += infallt_material(_kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
-    rader += utanpa_material(pl)
+        rader += infallt_material(kablar or _kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
+    rader += utanpa_material(pl, kablar)
     for r in rader:
         r.update(kodkopplingar.for_rad(r["post"], r.pop("typ", ""), r.pop("montage", "infälld")))
     return kodkopplingar.radprodukter(pl, rader)
@@ -10326,6 +10373,24 @@ def kabelreserv(pl):
     return max(0, int(r) if r == int(r) else r)
 
 
+def kabelreserv_central(pl):
+    """Reserv i mm för kabeländen vid centralen ur meta.kabelreserv_central; samma som i andra änden (kabelreserv) när den inte är angiven."""
+    try:
+        r = float((pl.get("meta") or {}).get("kabelreserv_central"))
+    except (TypeError, ValueError):
+        return kabelreserv(pl)
+    return r if 0 <= r <= 100000 else kabelreserv(pl)
+
+
+def kabelpaslag(pl):
+    """Påslag i procent på hela den räknade längden (ledning, lodrätt och reserv) ur meta.kabelpaslag; 0 när det inte är angivet."""
+    try:
+        p = float(str((pl.get("meta") or {}).get("kabelpaslag")).replace(",", "."))
+    except ValueError:
+        return 0.0
+    return p if 0 < p <= 100 else 0.0
+
+
 def kabelhojd_bostad(pl):
     """Höjd i mm över golv dit en kabel går upp inne i ett bostadsutrymme (meta.kabelhojd_bostad), eller None när den inte är angiven. 
     Bostadsutrymmena är rummen i meta.rum som _ks_undantag_rutor känner igen. Ett projekt utan värdet räknar som förut: kabelstegens höjd (kabelhojd)
@@ -10793,7 +10858,7 @@ def _kabellista_egen(pl, data=True):
     kedjor = _kedjor(pid)
     syms = {s["id"]: s["namn"] for s in symboler()}
     H, _kalla = kabelhojd(pl)
-    res = kabelreserv(pl)
+    res, res_c, paslag = kabelreserv(pl), kabelreserv_central(pl), kabelpaslag(pl)
     Hb = kabelhojd_bostad(pl)
     bost = _ks_undantag_rutor(pl) if Hb is not None else []
     rad_av = {m.get("id"): ri for ri, rad in enumerate(vagg_rader(pid) if bost else []) for m in rad["medlemmar"]}
@@ -10884,7 +10949,8 @@ def _kabellista_egen(pl, data=True):
                 v = [vertikalt(fran, Hb if bo else None), vertikalt(till, Hb if bo else None)]
             ok = None not in v
             lodratt = sum(v) if ok else None
-            tot = (plan + lodratt + 2 * res) if ok else None
+            marg = (res_c if fran is cen else res) + res            # reserven i de två ändarna
+            tot, marg = _med_paslag(plan, lodratt, marg, paslag) if ok else (None, marg)
             avvik = k["kabel"][nr - 1] if k.get("egen") else ""
             egen = {}
             if avvik:
@@ -10892,13 +10958,13 @@ def _kabellista_egen(pl, data=True):
             elif k.get("egen") and (fler := strackans_kabeltext(info, k["stracka"][nr - 1].get("ledare"))):
                 egen = {"kabel": fler}
             infalld = bo and not any(monteras_utanpa(o, pl) for o in [fran, *mellan])      # rör i väggen; styr materialraderna
-            rader.append({**grund, **egen, "id": f"{g}-{nr}", "infalld": infalld, "utanpa": any(monteras_utanpa(o, pl) for o in [fran, *mellan]), "fran": etikett(fran),
+            rader.append({**grund, **egen, "id": f"{g}-{nr}", "rum": rum_for(pl, till["x"], till["y"]) if "x" in till else "", "infalld": infalld, "utanpa": any(monteras_utanpa(o, pl) for o in [fran, *mellan]), "fran": etikett(fran),
                           "till": etikett(till) + (f" (sista av {len(mellan)} på kabeln)" if len(mellan) > 1 else ""),
                           "innehall": innehall(mellan), "antal": len(mellan),
                           "langd_m": round(tot / 1000.0, 1) if ok else None,
                           "langd_text": _m_text(tot) if ok else SAKNAD_LANGD,
                           "langd_plan_m": round(plan / 1000.0, 1), "lodratt_m": round(lodratt / 1000.0, 1) if ok else None,
-                          "reserv_m": round(2 * res / 1000.0, 1) if res else None})
+                          "reserv_m": round(marg / 1000.0, 1) if marg else None})
             if k.get("egen"):
                 egen_m = rader[-1]["langd_m"] if ok else rader[-1]["langd_plan_m"]
                 vag[till.get("id")] = rader[-1]["vag_m"] = vag.get(fran.get("id"), 0.0) + egen_m
@@ -10918,19 +10984,19 @@ def _kabellista_egen(pl, data=True):
             plan = _langd_pts(o["pts"]) + (_forlang(o["pts"], a_fran, True) if a_fran else 0) + (_forlang(o["pts"], a_till, False) if a_till else 0)
             v = [vertikalt(a_fran) if a_fran else None, vertikalt(a_till) if a_till else None]
             ok = None not in v
-            tot = (plan + sum(v) + 2 * res) if ok else None
+            tot, marg = _med_paslag(plan, sum(v), 2 * res, paslag) if ok else (None, 2 * res)
             rader.append({"id": o.get("id", ""), "grupp": "", "sakring": "", "kabel": kabel, "matar": "", "e_nr": str(o.get("e_nr", "")).strip(),
                           "fran": etikett(a_fran) if a_fran else "", "till": str(o.get("till") or "").strip() or (etikett(a_till) if a_till else ""),
                           "innehall": "", "antal": 0, "langd_m": round(tot / 1000.0, 1) if ok else None,
                           "langd_text": _m_text(tot) if ok else SAKNAD_LANGD, "langd_plan_m": round(plan / 1000.0, 1),
-                          "lodratt_m": round(sum(v) / 1000.0, 1) if ok else None, "reserv_m": round(2 * res / 1000.0, 1) if res else None})
+                          "lodratt_m": round(sum(v) / 1000.0, 1) if ok else None, "reserv_m": round(marg / 1000.0, 1) if marg else None})
             continue
         rader.append({"id": o.get("id", ""), "grupp": "", "sakring": "", "kabel": kabel, "matar": "",
                       "e_nr": str(o.get("e_nr", "")).strip(), "fran": kabellinje_fran(pid, o), "till": str(o.get("till") or "").strip(),
                       "innehall": "", "antal": 0, "langd_m": lm, "langd_text": _m_text(lm * 1000.0) if lm is not None else "ej angiven",
                       "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": True})
     if data:
-        rader += _datakablar(pid, vertikalt, etikett, res)
+        rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag)
     return rader
 
 
@@ -10948,7 +11014,13 @@ def nodsignalkabel_typ():
     return str(CFG.get("nodsignalkabel_typ") or "").strip()
 
 
-def _datakablar(pl, vertikalt, etikett, res):
+def _med_paslag(plan, lodratt, reserv, paslag):
+    """(hela längden, marginalen) i mm: reserven plus påslaget i procent på allt. Marginalen är det kolumnen Reserv visar."""
+    tot = (plan + lodratt + reserv) * (1 + paslag / 100.0)
+    return tot, tot - plan - lodratt
+
+
+def _datakablar(pl, vertikalt, etikett, res, res_c, paslag):
     """Kabellistans rader för datakablarna: DATAKABEL_PER_UTTAG kablar från datastativet till varje datauttag, en rad per fysisk kabel
     (id = uttagets id och löpnummer). Kablarna går i stjärna, inte i kedja som kraftgrupperna: varje kabel dras längs väggstråket från
     stativets mitt till uttagets mitt (samma dragning som gruppkablarna) och får lodrät sträcka och reserv som dem.   Raderna räknas ur uttagen; stråket på planen ritas för sig med linjetypen datakabel och ger inga rader. pl ska ha id utdelade."""
@@ -10962,6 +11034,7 @@ def _datakablar(pl, vertikalt, etikett, res):
     rader = []
     for o in uttag:
         plan = tot = lodratt = None
+        marg = res_c + res
         if stativ:
             ben = _ritlinjer({"start": (stativ["x"], stativ["y"]), "anslutning": None, "noder": [o], "central": stativ}, karta, s, router)[0]
             b = ben[0] if ben else [[stativ["x"], stativ["y"]], [o["x"], o["y"]]]
@@ -10969,15 +11042,15 @@ def _datakablar(pl, vertikalt, etikett, res):
             v = [vertikalt(stativ), vertikalt(o)]
             if None not in v:
                 lodratt = sum(v)
-                tot = plan + lodratt + 2 * res
+                tot, marg = _med_paslag(plan, lodratt, marg, paslag)
         for k in range(1, DATAKABEL_PER_UTTAG + 1):
             rader.append({"id": f"{o.get('id') or 'datauttag'}-{k}", "grupp": "", "sakring": "", "kabel": kabel, "matar": "", "e_nr": str(CFG.get("datakabel_e_nr") or "").strip(),
-                          "fran": etikett(stativ) if stativ else "", "till": etikett(o), "innehall": "", "antal": 0,
+                          "fran": etikett(stativ) if stativ else "", "till": etikett(o), "rum": rum_for(pl, o["x"], o["y"]), "innehall": "", "antal": 0,
                           "langd_m": round(tot / 1000.0, 1) if tot is not None else None,
                           "langd_text": _m_text(tot) if tot is not None else (SAKNAD_LANGD if stativ else "stativ saknas"),
                           "langd_plan_m": round(plan / 1000.0, 1) if plan is not None else None,
                           "lodratt_m": round(lodratt / 1000.0, 1) if lodratt is not None else None,
-                          "reserv_m": round(2 * res / 1000.0, 1) if res and tot is not None else None})
+                          "reserv_m": round(marg / 1000.0, 1) if marg and tot is not None else None})
     return rader
 
 
@@ -11054,11 +11127,16 @@ def kabellista_fotnot(pl):
 def _kabellista_fotnot_grupper(pl):
     """Grunden för längderna i kabellistan, en mening som står under listan (PDF, CSV) och visar vilka tal som ingår."""
     H, kalla = kabelhojd(pl)
-    res = kabelreserv(pl)
+    res, res_c, paslag = kabelreserv(pl), kabelreserv_central(pl), kabelpaslag(pl)
     Hb = kabelhojd_bostad(pl)
     bostad = (f" Inne i bostadsutrymmen går kabeln upp till {tusental(Hb)} mm över golv, och mellan två komponenter i samma väggrad lodrätt i väggen: höjdskillnaden"
               if Hb is not None else "")
-    reserv_slut = f" + reserv {tusental(res)} mm per ände." if res else ". Reserv ingår inte."
+    delar = []
+    if res or res_c:
+        delar.append(f"reserv {tusental(res)} mm per ände" if res_c == res else f"reserv {tusental(res_c)} mm vid centralen och {tusental(res)} mm i andra änden")
+    if paslag:
+        delar.append(f"påslag {paslag:g} % på hela längden".replace(".", ",") + " (räknat in i kolumnen Reserv)")
+    reserv_slut = (" + " + " + ".join(delar) + ".") if delar else ". Reserv ingår inte."
     if H is None and kalla.startswith("kabelstegarna ligger på olika höjd"):
         return (f"Längd saknas (!): {kalla}, så kabelhöjden är inte avgjord. Ange kabelhöjden för projektet (meta.kabelhojd), "
                 "och komponenternas höjd över golv måste vara angiven." + (bostad + reserv_slut if bostad else ""))
@@ -11066,7 +11144,7 @@ def _kabellista_fotnot_grupper(pl):
         return ("Längd saknas (!): kabelhöjd är inte angiven (kabelstegens underkant eller höjd för projektet), och komponenternas "
                 "höjd över golv måste vara angiven." + (bostad + reserv_slut if bostad else ""))
     ut = (f"Längd = ritad ledning i plan + lodrät sträcka upp till och ner från kabelhöjden {tusental(H)} mm över golv ({kalla}) vid "
-          f"vardera änden" + (f" + reserv {tusental(res)} mm per ände." if res else ". Reserv ingår inte.") +
+          f"vardera änden" + reserv_slut +
           " Armatur på armaturskena: ingen lodrät sträcka, kabeln ligger i skenan.")
     ut += bostad + "." if bostad else ""
     if any(r["langd_text"] == SAKNAD_LANGD for r in kabellista(pl)):
@@ -11097,10 +11175,10 @@ def exportera_kabellista_csv(pl, mal=None):
     with open(mal, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["Kabel-ID", "Grupp", "Säkring", "Kabel", "Från", "Till", "Matar", "Längd i plan m", "Lodrätt m", "Reserv m",
-                    "Längd m", "E-nummer"])
+                    "Längd m", "E-nummer", "Rum", "Klar"])
         for r in rader:
             w.writerow([r["id"], r["grupp"], r["sakring"], r["kabel"], r["fran"], r["till"], r["matar"], m(r["langd_plan_m"]),
-                        m(r["lodratt_m"]), m(r["reserv_m"]), r["langd_text"], r["e_nr"]])
+                        m(r["lodratt_m"]), m(r["reserv_m"]), r["langd_text"], r["e_nr"], r.get("rum", ""), ""])
         w.writerow([])
         if kabeltyp_not():
             w.writerow([kabeltyp_not()])
@@ -15775,6 +15853,30 @@ LATTA = {"/", "/index.html", "/api/mtime", "/api/placering", "/api/fokus", "/api
 _SENAST = {"post": (None, None)}      # (mtime, sidans id) för den senaste sparningen från en sida
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+
+
+# Vad varje sida senast lämnade in: {klient: (nr, inskickat med serverns namnbyten, namnbytena)}. Tappas svaret på vägen tror sidan
+# att sparningen inte skedde och skickar samma ändringar igen; utan kvittot skulle ett sedan dess flyttat objekt bli två.
+_KVITTO = {}
+KVITTON_MAX = 500
+
+
+def _byt_namn(data, byt):
+    """Serverns namnbyten (id och grupper) på sidans data, som bytNamn i index.html."""
+    ids, gr = byt.get("id") or {}, byt.get("grupp") or {}
+    for o in data.get("objekt") or []:
+        for nyckel, karta in (("id", ids), ("matas_fran", ids), ("grupp", gr)):
+            if o.get(nyckel) in karta:
+                o[nyckel] = karta[o[nyckel]]
+    grupper, dragning = data.get("grupper") or {}, (data.get("meta") or {}).get("dragning") or {}
+    for a, b in gr.items():
+        for d in (grupper, dragning):
+            if a in d:
+                d[b] = d.pop(a)
+
+
 class Hanterare(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -15992,10 +16094,26 @@ class Hanterare(BaseHTTPRequestHandler):
                     kontrollera_projekt(kropp.get("projekt"))
                     gammal = las_placering()
                     skickat = copy.deepcopy(kropp["data"])
-                    ut, byt, notiser = spara_sammanslaget(kropp["data"], kropp["bas"])
+                    klient, bas, tidigare = kropp.get("klient"), kropp["bas"], {}
+                    kvitto = _KVITTO.get(klient)
+                    if kvitto and kvitto[0] in (kropp.get("tappade") or []):      # den sparningen kom fram, bara svaret tappades
+                        bas, tidigare = copy.deepcopy(kvitto[1]), kvitto[2]
+                        _byt_namn(kropp["data"], tidigare)
+                    ut, byt, notiser = spara_sammanslaget(kropp["data"], bas)
                     logga_andringar(gammal, ut or kropp["data"])
                     if ut is None and kropp["data"] != skickat:      # programmet gav objekt nya id vid sparningen: avsändaren måste få dem
                         ut, byt, notiser = kropp["data"], {}, []
+                    if tidigare:      # namnbytena i det tappade svaret ska sidan också få
+                        byt = {k: {**(tidigare.get(k) or {}), **((byt or {}).get(k) or {})} for k in ("id", "grupp")}
+                        if ut is None:
+                            ut, notiser = kropp["data"], []
+                    if klient and kropp.get("nr") is not None:
+                        sett = copy.deepcopy(skickat)
+                        _byt_namn(sett, byt or {})
+                        _KVITTO.pop(klient, None)
+                        _KVITTO[klient] = (kropp["nr"], sett, byt or {})
+                        while len(_KVITTO) > KVITTON_MAX:
+                            _KVITTO.pop(next(iter(_KVITTO)))
                     _SENAST["post"] = (mtime(), kropp.get("klient"))
                     svar = {"mtime": mtime()}
                 if ut is not None:
@@ -16609,7 +16727,7 @@ def main():
                 print("VARNING: underlaget har ändrats sedan läget sparades; kör --underlag och se vad som påverkas.")
         return
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", PORT), Hanterare)
+        srv = Server(("127.0.0.1", PORT), Hanterare)
     except OSError as e:
         sys.exit(f"Port {PORT} är upptagen ({e}). Är elplan redan igång? Öppna http://127.0.0.1:{PORT}")
     url = f"http://127.0.0.1:{PORT}"

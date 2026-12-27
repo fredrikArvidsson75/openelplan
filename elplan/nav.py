@@ -282,7 +282,10 @@ def main():
     else:
         adress = a.adress.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/")
         barn = Barn(nav)
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), hanterare(nav, barn, a.port, adress))
+        class Server(http.server.ThreadingHTTPServer):
+            request_queue_size = 128      # se Server i elplan.py
+
+        srv = Server(("127.0.0.1", a.port), hanterare(nav, barn, a.port, adress))
         print(f"OpenElplan-navet: http://127.0.0.1:{a.port}" + (f" (och {adress})" if adress else ""), flush=True)
         try:
             srv.serve_forever()

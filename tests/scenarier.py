@@ -1296,6 +1296,55 @@ def tva_nav(c):
 
 
 @scenario
+def webb_tappat_svar(c):
+    """Sparningen når servern men svaret tappas: sidan försöker själv igen, och det som flyttats däremellan blir inte två."""
+    try:
+        import websocket  # noqa: F401
+    except ImportError:
+        raise Hoppad("websocket-client är inte installerat")
+    exe = cdp.hitta_webblasare()
+    if not exe:
+        raise Hoppad("ingen Chrome eller Edge på datorn")
+    p = c.lagenhet()
+    port = ledig_port()
+    proc = subprocess.Popen([sys.executable, str(PROGRAM), "--projekt", str(p), "--port", str(port), "--ingen-webblasare"], env=c.miljo,
+                            cwd=c.tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    f = None
+    try:
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.25)
+        f = cdp.Flik(exe, c.tmp / "profil", f"http://127.0.0.1:{port}/")
+        f.vanta("typeof PL==='object'&&!!PL&&!!BAK&&!!INFO&&SYM.length>0", vad="inläsning")
+        f.js("window.__f=window.fetch;window.__tapp=1;window.fetch=async(u,o)=>{const r=await window.__f(u,o);"
+             "if(u==='/api/placering'&&o&&o.method==='POST'&&window.__tapp){window.__tapp--;throw new TypeError('tappat')}return r};true")
+        f.js("pushUndo();PL.objekt.push({typ:'uttag1',x:1000,y:1000,rot:0,anm:'tappat'});changed();true")
+        f.vanta("TAPPADE.length===1", vad="att svaret tappas")
+        f.js("PL.objekt.find(o=>o.anm==='tappat').x=2000;changed();true")
+        f.vanta("!dirty&&!saving&&TAPPADE.length===0", vad="omförsöket")
+        pl = json.loads(next(p.parent.rglob("placering.json")).read_text(encoding="utf-8"))
+        fick = [o["x"] for o in pl["objekt"] if o.get("anm") == "tappat"]
+        assert fick == [2000], f"skulle vara ett objekt på 2000, är {fick}"
+        assert f.js("PL.objekt.filter(o=>o.anm==='tappat').length") == 1
+        # många snabba ändringar får inte köa en omräkning var: sparningen fastnade bakom kön
+        f.js("window.__p=0;window.__max=0;const g=window.fetch;window.fetch=async(u,o)=>{const r=u==='/api/rutter';if(r)__max=Math.max(__max,++__p);"
+             "try{return await g(u,o)}finally{if(r)__p--}};true")
+        for i in range(20):
+            f.js("pushUndo();PL.objekt.push({typ:'uttag1',x:%d,y:3000,rot:0,anm:'snabb'});changed();true" % (500 + i * 100))
+            time.sleep(0.25)
+        f.vanta("!dirty&&!saving", vad="sparningen efter många ändringar")
+        assert f.js("__max") == 1, f"omräkningar samtidigt: {f.js('__max')}"
+    finally:
+        if f:
+            f.stang()
+        proc.terminate()
+        proc.wait(timeout=30)
+
+
+@scenario
 def webb_historik(c):
     """Historiken på sidan: ändringen står där och den förra versionen går att lägga tillbaka."""
     try:
