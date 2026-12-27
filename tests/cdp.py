@@ -35,10 +35,13 @@ class Flik:
         self.proc = subprocess.Popen([exe, *flaggor, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         portfil = Path(profil) / "DevToolsActivePort"
         slut = time.time() + 60
-        while not (portfil.exists() and portfil.read_text().strip()):
-            assert self.proc.poll() is None and time.time() < slut, "webbläsaren startade inte"
-            time.sleep(0.2)
-        port = int(portfil.read_text().split()[0])
+        while True:
+            try:      # på Windows går filen inte att läsa medan webbläsaren skriver den
+                port = int(portfil.read_text().split()[0])
+                break
+            except (OSError, IndexError, ValueError):
+                assert self.proc.poll() is None and time.time() < slut, "webbläsaren startade inte"
+                time.sleep(0.2)
         while True:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=20) as r:
                 sidor = [s for s in json.load(r) if s.get("type") == "page"]

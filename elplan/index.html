@@ -124,6 +124,8 @@ body.eget #bollhuvud{cursor:default}
   <div id="ifcstat" style="font-size:11px;color:var(--dim);overflow-wrap:anywhere"></div>
   <button id="tbbtn" hidden style="width:100%;margin-top:2px" title="Bygger den tekniska beskrivningen som Word-fil ur projektets TB.md (bygg_tb.py) och skriver över TB_El_….docx i 41 Dokument. Dokumenthuvud och sidhuvud stämplas separat. En Word-fil som ändrats sedan förra bygget skrivs bara över efter ett uttryckligt val.">Bygg TB (Word)</button>
   <div id="tbstat" class="sub" style="font-size:11px"></div>
+  <button id="histbtn" style="width:100%;margin-top:2px;display:none" title="Vem som ändrat vad och när. En tidigare version kan läggas tillbaka; läget före ligger kvar i listan.">Historik</button>
+  <div id="histpanel" style="display:none;font-size:11px;max-height:320px;overflow:auto"></div>
   <button id="guidebtn" style="width:100%;margin-top:2px;display:none" title="Fem steg för dig som är ny.">Kom igång</button>
   <div id="guide" style="display:none;border:1px solid #2563b5;border-radius:6px;padding:8px;margin:4px 0;font-size:12px;background:#eef4fc;color:#111"></div>
   <button id="losabtn" style="width:100%;margin-top:2px" title="Det som hänger löst i planen: sådant som saknas eller inte är avgjort. Klicka på en rad i listan så tänds platsen upp på ritningen.">Lösa trådar</button>
@@ -1245,6 +1247,22 @@ async function doUndo(){
   }catch(e){toast('Kunde inte ångra: '+e.message)}finally{angrar=false}
 }
 let saveT=0;
+async function visaHistorik(){
+  let h;try{h=await api('/api/historik')}catch(e){return}
+  $('#histbtn').style.display=h.har?'':'none';
+  const p=$('#histpanel');if(p.style.display==='none')return;
+  p.textContent='';
+  h.rader.forEach((r,i)=>{
+    const d=document.createElement('div');d.style.cssText='border-top:1px solid #8884;padding:3px 0';
+    d.textContent=`${r.tid.replace('T',' ').slice(0,16)} ${r.vem}: ${r.vad}`;
+    if(i){const b=document.createElement('button');b.textContent='Lägg tillbaka';b.style.marginLeft='4px';
+      b.onclick=async()=>{if(!confirm(`Lägga tillbaka ritningen som den var ${r.tid.replace('T',' ').slice(0,16)}? Läget nu ligger kvar i historiken.`))return;
+        try{if(dirty)await save();await api('/api/historik/aterstall',{nr:r.nr,projekt:INFO.aktivt,klient:KLIENT});await ladda();toast('Version '+r.nr+' är tillbaka');visaHistorik()}catch(e){toast('Kunde inte återställa: '+e.message)}};
+      d.appendChild(b)}
+    p.appendChild(d)});
+}
+$('#histbtn').onclick=()=>{const p=$('#histpanel');p.style.display=p.style.display==='none'?'':'none';visaHistorik()};
+setTimeout(visaHistorik,0);
 let rutT=0;
 let LIT={};
 let BOLL=null;      // bollarna räknade per blad av elplan.py (skarmbollar), så att siffran är ritningens

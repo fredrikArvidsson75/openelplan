@@ -1275,6 +1275,71 @@ def tva_datorer(c):
         proc.wait(timeout=20)
 
 
+def _kor(c, namn, *arg):
+    r = subprocess.run([sys.executable, str(PROGRAM.with_name(namn))], env=c.miljo, cwd=c.tmp, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=900, input=None) if not arg else subprocess.run(
+        [sys.executable, str(PROGRAM.with_name(namn)), *arg], env=c.miljo, cwd=c.tmp, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=900)
+    assert r.returncode == 0 and "klarade" in r.stdout, (r.stdout + r.stderr)[-1500:]
+
+
+@scenario
+def tva_flera_ai(c):
+    """Sex modeller i egna processer arbetar i samma ritning: allt kommer med och står i historiken under rätt namn."""
+    _kor(c, "test_flera_ai.py", str(c.lagenhet()))
+
+
+@scenario
+def tva_nav(c):
+    """Navet: inloggning, roller, två projekt, historik och återställning."""
+    _kor(c, "test_nav.py", str(c.lagenhet()))
+
+
+@scenario
+def webb_historik(c):
+    """Historiken på sidan: ändringen står där och den förra versionen går att lägga tillbaka."""
+    try:
+        import websocket  # noqa: F401
+    except ImportError:
+        raise Hoppad("websocket-client är inte installerat")
+    exe = cdp.hitta_webblasare()
+    if not exe:
+        raise Hoppad("ingen Chrome eller Edge på datorn")
+    p = c.lagenhet()
+    port = ledig_port()
+    proc = subprocess.Popen([sys.executable, str(PROGRAM), "--projekt", str(p), "--port", str(port), "--databas", str(c.tmp / "e.db"),
+                             "--vem", "anna", "--ingen-webblasare"], env=c.miljo, cwd=c.tmp,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    f = None
+    try:
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.25)
+        f = cdp.Flik(exe, c.tmp / "profil", f"http://127.0.0.1:{port}/")
+        f.vanta("typeof PL==='object' && !!PL && !!BAK && !!INFO && SYM.length>0", vad="att ritningen läses in")
+        f.vanta("$('#histbtn').style.display!=='none'", vad="historikknappen")
+        fore = f.js("PL.objekt.length")
+        f.js(LAGG % (1000, 2000, "", "h1"))
+        f.vanta("!dirty&&!saving", vad="sparningen")
+        f.js(LAGG % (1600, 2000, "", "h2"))
+        f.vanta("!dirty&&!saving", vad="sparningen")
+        f.js("window.confirm=()=>true;$('#histbtn').click()")
+        f.vanta("$('#histpanel').querySelectorAll('button').length>=2", vad="historiken")
+        assert "anna" in f.js("$('#histpanel').textContent"), f.js("$('#histpanel').textContent")[:600]
+        f.js("$('#histpanel').querySelectorAll('button')[0].click()")
+        f.vanta(f"PL.objekt.length==={fore + 1}&&!dirty&&!saving", vad="den förra versionen")
+        assert [o["anm"] for o in c.placering(p)["objekt"] if str(o.get("anm", "")).startswith("h")] == ["h1"]
+        assert not f.fel, f.fel[:3]
+    finally:
+        if f:
+            f.stang()
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
 @scenario
 def tva_export_ar_ingen_andring(c):
     """En export ger inget nytt ångrasteg, och den andras ritning går inte att ångra bort efter att den exporterat."""

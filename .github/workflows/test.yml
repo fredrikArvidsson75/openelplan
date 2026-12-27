@@ -30,6 +30,7 @@ jobs:
       - run: python elplan/test_projektmapp.py
       - run: python elplan/test_cad_import.py
       - run: python elplan/test_sammanslagning.py
+      - run: python elplan/test_lagring.py
       - run: python tests/scenarier.py
   # Med tilläggen: här är ett överhoppat scenario ett fel, utom de som inte kan köras på plattformen.
   full:

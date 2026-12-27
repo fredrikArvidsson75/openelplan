@@ -225,7 +225,18 @@ Användaren kan ha sidan öppen och ändra samtidigt. **Kör servern, så sparar
 - `GET /api/symboler`, `POST /api/material`, `POST /api/export` (svarar med sökvägarna).
 
 Sidan läser om filen själv inom några sekunder, och användaren kan ångra din ändring med Ctrl+Z. Kör ingen server: läs
-`placering.json` precis innan du skriver.
+`placering.json` precis innan du skriver, eller arbeta i en egen kopia (se nedan).
+
+## Flera AI-modeller eller skript i samma ritning
+
+Skriv aldrig direkt i `placering.json`: två som gör det samtidigt skriver över varandra. Hämta en egen kopia, ändra i den och lämna in:
+
+    python -X utf8 elplan/elplan.py --projekt <projektfil> --hamta <egen kopia>.json
+    python -X utf8 elplan/elplan.py --projekt <projektfil> --lamna <egen kopia>.json --vem <ditt namn>
+
+Inlämningen slår ihop dina ändringar med det andra gjort sedan du hämtade, och säger vad som krockade: båda ändrat samma sak (din
+gäller), id eller grupp som redan tagits (din döps om), eller en möjlig dubblett. Läs raderna och rätta det som blev fel. Håll
+kopian utanför projektmappen och använd ett eget filnamn per modell. Kommandon som `--lagg-in` väntar själva på sin tur.
 
 ## Vad användaren pekar på
 

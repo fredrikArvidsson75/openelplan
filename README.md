@@ -115,6 +115,23 @@ den som sparar sist. Den andra når programmet genom en tunnel, till exempel Tai
 ändra allt i dina projekt. Filerna skrivs på datorn där programmet körs, så dela projektmappen (OneDrive eller liknande) om den
 andra ska ha PDF:erna. Byter en projekt byter båda.
 
+## Databas, flera projekt och flera användare
+
+Med en databas sparas varje ändring med vem och när, en tidigare version kan läggas tillbaka (knappen Historik) och du kan fråga
+över alla projekt. Ritningsfilen finns kvar som förut. Lägg databasen på en lokal disk, inte i en synkad mapp.
+
+    python elplan/elplan.py --databas C:/elplan/elplan.db
+
+För flera användare och projekt finns ett nav. Var och en loggar in med en egen nyckel och är ägare, ritar eller bara läser:
+
+    python elplan/nav.py --fil C:/elplan/nav.json projekt villan <sökväg till elplan_projekt.json>
+    python elplan/nav.py --fil C:/elplan/nav.json anvandare anna
+    python elplan/nav.py --fil C:/elplan/nav.json ge anna villan agare
+    python elplan/nav.py --fil C:/elplan/nav.json kor
+
+Navet lyssnar bara på den egna datorn. Utifrån nås det genom en tunnel (`--adress`). Den som får rita kan läsa det projektet helt
+och skapa filer i dess mapp. Postgres/Supabase finns förberett (`lagring_pg.py`, `databas_postgres.sql`) men är **inte provat**.
+
 ## Dina uppgifter i namnrutan
 
 Kopiera `elplan/firma.exempel.json` till `elplan/firma.json` och fyll i. Lägg eventuell logotyp

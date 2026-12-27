@@ -52,6 +52,8 @@ MODELL = UTSKRIFTER = OD_PROJEKT                    # sätts av satt_projekt() t
 MALL_UPPDRAG_TRAD = HERE.parent / "_PROJEKTMALL_PROJEKTERING"     # nytt uppdrag: trädmappens filer
 MALL_UPPDRAG_OD = OD_PROJEKT / "Mall uppdragsmapp"
 PORT = 8765
+VEM = ""         # --vem: navet (nav.py) startar en process per användare och projekt och säger vem det är
+NAV = os.environ.get("ELPLAN_NAVNYCKEL", "")      # satt av nav.py: bara navet får tala med programmet, och projektet är låst
 ADRESS = ""      # --adress: ett webbnamn till, för en andra användare genom en tunnel med egen inloggning
 
 PROJEKT_ROT = Path(os.environ.get("ELPLAN_MINA_PROJEKT") or HERE.parent / "mina_projekt")
@@ -1347,8 +1349,13 @@ def stada_placering(pl, namn="placering.json"):
 
 
 def las_placering():
+    till_databas()      # en direktändring i filen (skript, AI) noteras
     if PLACERING_FIL.exists():
-        pl = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+        try:
+            pl = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+        except ValueError as e:
+            raise ValueError(f"{PLACERING_FIL.name} går inte att läsa ({e}). Med databas: lägg tillbaka en version med "
+                             "--historik och --aterstall NR")
         return stada_placering(pl, PLACERING_FIL.name)
     return ny_placering()
 
@@ -1488,12 +1495,95 @@ def lagg_in(pl, ny):
     return len(namn), len(ny.get("objekt") or [])
 
 
+# ----------------------------------------------------------------- databasen (valfri): historik och frågor, filen är arbetskopian
+DATABAS = None
+_VEM = threading.local()      # vem som sparar: sätts per förfrågan i servern, annars är det ett kommando
+_DB_SEDD = {}                 # placeringsfil -> ändringstid som redan står i databasen
+
+
+def oppna_databas(sokvag):
+    global DATABAS
+    import lagring
+    DATABAS = lagring.oppna(sokvag)
+
+
+def db_nyckel():
+    """Projektets id i databasen: det ständiga id:t i projekt_id.txt. En kopierad mapp får ett eget, så att historiken inte blandas."""
+    pid = kodkopplingar.projekt_id(sys.modules[__name__], skapa=True)
+    gammal = DATABAS.mapp(pid)
+    if gammal and Path(gammal) != MODELL:
+        fil = Path(gammal) / "projekt_id.txt"
+        if fil.exists() and fil.read_text(encoding="utf-8").strip() == pid:
+            PLACERING_FIL.with_name("projekt_id.txt").unlink()
+            pid = kodkopplingar.projekt_id(sys.modules[__name__], skapa=True)
+    return pid
+
+
+def till_databas(vem=None):
+    """Skriver filens innehåll till databasen om det är nytt. Ett fel här får aldrig stoppa ritandet."""
+    if DATABAS is None or CFG.get("_id") == "_tomt" or not PLACERING_FIL.exists():
+        return
+    with _SPARA_LAS:
+        try:
+            m = mtime()
+            if _DB_SEDD.get(PLACERING_FIL) == m and vem is None:
+                return
+            pl = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+            DATABAS.spara(db_nyckel(), pl, vem or "ändrat i filen", CFG.get("namn", ""), MODELL)
+            _DB_SEDD[PLACERING_FIL] = m
+        except Exception as e:      # noqa: BLE001
+            print(f"Varning: ritningen kom inte in i databasen ({e})", file=sys.stderr, flush=True)
+
+
+def historik(antal=100):
+    till_databas()
+    return DATABAS.historik(db_nyckel(), antal) if DATABAS else []
+
+
+def aterstall(nr):
+    """Lägger tillbaka ritningen så som den var i version nr. Det som fanns före ligger kvar i historiken."""
+    if DATABAS is None:
+        raise ValueError("Ingen databas är kopplad (starta med --databas)")
+    with skrivlas():
+        trasig = False
+        try:
+            json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            pass
+        except ValueError:
+            trasig = True
+        if not trasig:
+            till_databas()
+        data = DATABAS.las(db_nyckel(), nr)
+        if data is None:
+            raise ValueError(f"Version {nr} finns inte")
+        if trasig:      # den oläsliga filen sparas för felsökning
+            ersatt_fil(PLACERING_FIL, PLACERING_FIL.with_name(f"placering.trasig-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+            nu = {}
+        else:
+            nu = las_placering()
+        nasta = (nu.get("meta") or {}).get("id_nasta") or {}
+        for k, v in nasta.items():      # ett utdelat nummer används inte igen
+            d = data.setdefault("meta", {}).setdefault("id_nasta", {})
+            d[k] = max(v, d.get(k, 0))
+        spara_placering(data)
+        return nu, data
+
+
+def mangder():
+    """Antal per symbol och projekt, över alla projekt i databasen."""
+    till_databas()
+    namn = {s["id"]: s.get("namn", s["id"]) for s in symboler()}
+    return [{**m, "namn": namn.get(m["typ"], m["typ"])} for m in DATABAS.mangder()] if DATABAS else []
+
+
 def spara_placering(data):
     tilldela_id(data)
     PLACERING_FIL.parent.mkdir(parents=True, exist_ok=True)
     tmp = PLACERING_FIL.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     ersatt_fil(tmp, PLACERING_FIL)
+    till_databas(getattr(_VEM, "namn", "kommando"))
 
 
 def ersatt_fil(tmp, mal, forsok=20, paus=0.25):
@@ -1591,6 +1681,59 @@ def spara_sammanslaget(data, bas):
         ut, byt, notiser = sammanslagning.slaihop(bas, data, deras)
         spara_placering(ut)
         return ut, byt, notiser
+
+
+# ----------------------------------------------------------------- arbetskopia: flera AI-modeller och skript i samma ritning
+def _basfil(kopia):
+    return Path(f"{kopia}.bas")
+
+
+def _skriv_kopia(kopia, data):
+    text = json.dumps(data, ensure_ascii=False, indent=1)
+    for fil in (Path(kopia), _basfil(kopia)):
+        fil.parent.mkdir(parents=True, exist_ok=True)
+        fil.write_text(text, encoding="utf-8")
+
+
+def hamta_arbetskopia(kopia):
+    """En egen kopia av ritningen att ändra i, med utgångsläget sparat bredvid. Ingen annan skriver i den."""
+    with skrivlas():
+        data = las_placering()
+    _skriv_kopia(kopia, data)
+    return data
+
+
+def dubbletter(bas, mitt, deras, grans=100):
+    """Samma sorts objekt inlagt av båda, på nästan samma plats: troligen samma sak gjord två gånger. Ingenting tas bort."""
+    fanns = {o.get("id") for o in bas.get("objekt") or []}
+    nya = lambda pl: [o for o in pl.get("objekt") or [] if o.get("id") not in fanns and o.get("x") is not None]
+    andras = nya(deras)
+    ut = []
+    for o in nya(mitt):
+        for p in andras:
+            if o != p and o.get("typ") == p.get("typ") and math.hypot(o["x"] - p["x"], o["y"] - p["y"]) <= grans:
+                ut.append(f"möjlig dubblett: {o.get('typ')} {o.get('id')} ligger inom {grans} mm från {p.get('id')} som någon annan lagt in")
+                break
+    return ut
+
+
+def lamna_arbetskopia(kopia):
+    """Slår ihop det som ändrats i kopian med vad andra gjort sedan den hämtades. Kopian blir sedan det nya gemensamma läget.
+    Ger (antal åtgärder, byten, notiser)."""
+    import operationer
+    kopia = Path(kopia)
+    if not kopia.is_file() or not _basfil(kopia).is_file():
+        raise ValueError(f"{kopia.name} hämtades inte med --hamta (utgångsläget saknas)")
+    mitt = json.loads(kopia.read_text(encoding="utf-8"))
+    bas = json.loads(_basfil(kopia).read_text(encoding="utf-8"))
+    with skrivlas():
+        fore = las_placering()
+        ut, byt, notiser = spara_sammanslaget(copy.deepcopy(mitt), bas)
+        nu = las_placering()
+        notiser = list(notiser) + dubbletter(bas, mitt, fore)
+    _skriv_kopia(kopia, nu)
+    logga_andringar(fore, nu, kalla=getattr(_VEM, "namn", "arbetskopia"))
+    return len(operationer.skillnad(fore, nu)), byt, notiser
 
 
 def spara_om_oforandrad(data, last_mtime):
@@ -15528,7 +15671,7 @@ def projekt_info():
             "papper_auto": CFG.get("papper", "auto") == "auto",
             "arbetsmapp": str(MODELL), "kontroll": bak.get("kontroll", {}),
             "forvantat": {} if CFG.get("_underlag") else (bak.get("forvantat") or CFG.get("forvantat", {})),
-            "planyta_mm": [round(x1 - x0), round(y1 - y0)], "lista": projektlista(),
+            "planyta_mm": [round(x1 - x0), round(y1 - y0)], "lista": [p for p in projektlista() if not NAV or p["id"] == CFG.get("_id")],
             "aktivt": CFG.get("_id", STANDARD_UPPDRAG),
             "montage_ranna": list(CFG.get("montage_ranna") or []), "ranna_tol_mm": ARM_PA_RANNA_TOLERANS_MM,
             "underlag": CFG.get("_underlag"), "har_fore": (MODELL / FORE_NAMN).exists(),
@@ -15656,11 +15799,13 @@ class Hanterare(BaseHTTPRequestHandler):
             ursprung_ok |= {f"https://{ADRESS}", f"http://{ADRESS}"}
         if (self.headers.get("Host") or "").lower() not in egna:
             return False
+        if NAV and self.headers.get("X-OpenElplan-Nav") != NAV:
+            return False
         ursprung = self.headers.get("Origin")
         return ursprung is None or ursprung.lower() in ursprung_ok
 
     def _utifran(self):
-        return bool(ADRESS) and (self.headers.get("Host") or "").lower() == ADRESS
+        return bool(NAV) or bool(ADRESS) and (self.headers.get("Host") or "").lower() == ADRESS
 
     def _spara_fran_sidan(self, kropp):
         """Export och paket med sidans placering sparar den bara om filen är oförändrad sedan sidan läste den."""
@@ -15767,6 +15912,10 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, regelvy.vy(sys.modules[__name__], las_placering()))
             elif url.path == "/api/placering":
                 self._skicka(200, las_med_tid())
+            elif url.path == "/api/historik":
+                self._skicka(200, {"har": DATABAS is not None, "rader": historik(200)})
+            elif url.path == "/api/mangder":
+                self._skicka(200, mangder())
             elif url.path == "/api/mtime":
                 m, k = _SENAST["post"]
                 self._skicka(200, {"mtime": mtime(), "projekt": CFG.get("_id", STANDARD_UPPDRAG), "klient": k if m == mtime() else None})
@@ -15786,6 +15935,7 @@ class Hanterare(BaseHTTPRequestHandler):
             self._skicka(500, {"fel": str(e)})
 
     def _post(self):
+        _VEM.namn = (NAV and urllib.parse.unquote(self.headers.get("X-OpenElplan-Vem") or "")) or VEM or "sidan"
         if not self._tillaten():
             self._skicka(403, {"fel": "Förfrågan avvisad: Host eller Origin är inte Elplans egen adress"})
             return
@@ -15819,12 +15969,21 @@ class Hanterare(BaseHTTPRequestHandler):
             elif self.path == "/api/underlag/byt/tillampa":
                 byt_tillampa(kropp)
                 self._skicka(200, projekt_info())
+            elif NAV and self.path in ("/api/projekt/byt", "/api/underlag/bygg"):
+                raise ValueError("Byt eller skapa projekt på startsidan")
             elif self.path == "/api/projekt/byt":
                 lista = {p["id"]: p["sokvag"] for p in projektlista()}
                 if kropp.get("id") not in lista:
                     raise ValueError("Okänt projekt")
                 oppna_projekt(lista[kropp["id"]], spara_senaste=not SJALVSTANDIG)
                 self._skicka(200, projekt_info())
+            elif self.path == "/api/historik/aterstall":
+                with skrivlas():
+                    kontrollera_projekt(kropp.get("projekt"))
+                    nu, data = aterstall(kropp["nr"])
+                    logga_andringar(nu, data)
+                    _SENAST["post"] = (mtime(), kropp.get("klient"))
+                self._skicka(200, las_med_tid())
             elif self.path == "/api/slaihop":      # sidans ångra: ta bort den egna ändringen utan att röra andras
                 ut, _, notiser = sammanslagning.slaihop(kropp["bas"], kropp["data"], kropp["deras"], nya_byter_namn=False)
                 self._skicka(200, {"data": ut, "konflikter": notiser})
@@ -15832,8 +15991,11 @@ class Hanterare(BaseHTTPRequestHandler):
                 with skrivlas():
                     kontrollera_projekt(kropp.get("projekt"))
                     gammal = las_placering()
+                    skickat = copy.deepcopy(kropp["data"])
                     ut, byt, notiser = spara_sammanslaget(kropp["data"], kropp["bas"])
                     logga_andringar(gammal, ut or kropp["data"])
+                    if ut is None and kropp["data"] != skickat:      # programmet gav objekt nya id vid sparningen: avsändaren måste få dem
+                        ut, byt, notiser = kropp["data"], {}, []
                     _SENAST["post"] = (mtime(), kropp.get("klient"))
                     svar = {"mtime": mtime()}
                 if ut is not None:
@@ -16013,7 +16175,7 @@ SJALVSTANDIG = False     # sant vid --projekt/--rot: byten och nya projekt skriv
 
 
 def main():
-    global PORT, ADRESS, PROJEKT_ROT, SJALVSTANDIG
+    global PORT, ADRESS, VEM, PROJEKT_ROT, SJALVSTANDIG
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bygg", action="store_true", help="bygg om bakgrunden ur underlagets PDF och avsluta")
     ap.add_argument("--granskning", action="store_true", help="en PDF per handling till projektets granskningsmapp (förra omgången flyttas till old)")
@@ -16065,6 +16227,15 @@ def main():
                                       "servern, standarduppdraget (STANDARD_UPPDRAG) för --bygg/--export")
     ap.add_argument("--rot", help=f"lokal mapp för uppladdningar och äldre lokala projekt (standard {PROJEKT_ROT})")
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--databas", default=os.environ.get("ELPLAN_DATABAS", ""), metavar="FIL", help="SQLite-fil (på en lokal "
+                    "disk, inte i en synkad mapp): varje ändring sparas med vem och när, går att återställa och att fråga mot")
+    ap.add_argument("--vem", default="", help="namnet som står i historiken för det som sparas")
+    ap.add_argument("--hamta", metavar="FIL", help="skriv en egen arbetskopia av ritningen (för en AI eller ett skript) och avsluta")
+    ap.add_argument("--lamna", metavar="FIL", help="slå ihop arbetskopians ändringar med ritningen och avsluta; ange --vem")
+    ap.add_argument("--historik", action="store_true", help="med --databas: visa projektets ändringar och avsluta")
+    ap.add_argument("--aterstall", type=int, metavar="NR", help="med --databas: lägg tillbaka version NR och avsluta")
+    ap.add_argument("--mangder", action="store_true", help="med --databas: antal per symbol i alla projekt och avsluta")
+    ap.add_argument("--databas-kopia", metavar="FIL", help="med --databas: säkerhetskopiera databasen och avsluta")
     ap.add_argument("--adress", default="", metavar="NAMN", help="webbnamn som en andra användare når programmet på, genom en "
                     "tunnel framför (till exempel Cloudflare Tunnel med Access, eller Tailscale). Programmet lyssnar fortfarande bara "
                     "på den här datorn och har ingen egen inloggning: tunneln måste kräva den")
@@ -16089,6 +16260,13 @@ def main():
     ap.add_argument("--lagg-in", metavar="FIL.json", help="lägg in rum, objekt och grupper ur en JSON-fil och avsluta")
     a = ap.parse_args()
     PORT = a.port
+    VEM = a.vem.strip()
+    if VEM:
+        _VEM.namn = VEM
+    if a.databas:
+        oppna_databas(a.databas)
+    elif a.historik or a.aterstall or a.mangder or a.databas_kopia:
+        sys.exit("Fel: ange databasen med --databas FIL")
     ADRESS = a.adress.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/")
     if a.rot:
         PROJEKT_ROT = Path(a.rot)
@@ -16144,6 +16322,40 @@ def main():
             oppna_projekt("", spara_senaste=False)
     else:
         oppna_projekt("", spara_senaste=False)
+    if NAV and DATABAS is not None and os.environ.get("ELPLAN_NAVIDFIL"):
+        till_databas()
+        Path(os.environ["ELPLAN_NAVIDFIL"]).write_text(db_nyckel(), encoding="utf-8")
+    if a.hamta:
+        data = hamta_arbetskopia(a.hamta)
+        print(f"Arbetskopia med {len(data.get('objekt') or [])} objekt: {a.hamta}\nÄndra i den och kör sedan --lamna {a.hamta} --vem <namn>")
+        return
+    if a.lamna:
+        n, byt, notiser = lamna_arbetskopia(a.lamna)
+        for text in notiser:
+            print(f"OBS: {text}")
+        for gammalt, nytt in (byt.get("id") or {}).items():
+            print(f"OBS: id {gammalt} var redan taget och heter nu {nytt}")
+        for gammalt, nytt in (byt.get("grupp") or {}).items():
+            print(f"OBS: grupp {gammalt} var redan tagen och heter nu {nytt}")
+        print(f"Inlämnat: {n} ändringar i ritningen. {a.lamna} visar nu det gemensamma läget.")
+        return
+    if a.historik:
+        for h in historik(200):
+            print(f"{h['nr']:>5}  {h['tid']}  {h['vem']:<16} {h['vad']}")
+        return
+    if a.aterstall:
+        nu, data = aterstall(a.aterstall)
+        logga_andringar(nu, data, kalla="återställning")
+        print(f"Version {a.aterstall} är tillbaka: {len(data.get('objekt') or [])} objekt. Läget före ligger kvar i historiken.")
+        return
+    if a.mangder:
+        for m in mangder():
+            print(f"{m['antal']:>6}  {m['namn']:<48} {m['projekt']}")
+        return
+    if a.databas_kopia:
+        DATABAS.kopiera_till(a.databas_kopia)
+        print(f"Databasen kopierad till {a.databas_kopia}")
+        return
     if any((a.rikta, a.recept_fyll, a.dorrar, a.klasskoder, a.skap, a.skriv, a.lagg_in, a.export, a.granskning, a.leverans)):
         lasning = skrivlas()
         lasning.__enter__()      # släpps när kommandot avslutas

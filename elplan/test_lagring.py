@@ -1,0 +1,106 @@
+"""Databasen ska ge tillbaka exakt det som sparades, i varje version."""
+import copy
+import random
+import tempfile
+from pathlib import Path
+
+import lagring
+import operationer
+
+
+def slump(rnd, pl):
+    pl = copy.deepcopy(pl)
+    obj = pl.setdefault("objekt", [])
+    for _ in range(rnd.randint(1, 4)):
+        v = rnd.randrange(8)
+        if v == 0 or not obj:
+            obj.insert(rnd.randint(0, len(obj)), {"id": f"Q{rnd.randrange(10**6)}", "typ": "uttag1", "x": rnd.randrange(9000), "y": 1})
+        elif v == 1:
+            obj.pop(rnd.randrange(len(obj)))
+        elif v == 2:
+            rnd.choice(obj)["x"] = rnd.randrange(9000)
+        elif v == 3:
+            pl.setdefault("grupper", {})[f"U{rnd.randrange(5)}"] = {"sakring": rnd.choice(["C10", "C16"])}
+        elif v == 4 and pl.get("grupper"):
+            del pl["grupper"][rnd.choice(list(pl["grupper"]))]
+        elif v == 5:
+            pl.setdefault("meta", {})["rum"] = [{"namn": "Kök", "kontur": [0, 0, rnd.randrange(9), 1]}]
+        elif v == 6:
+            obj.append({"typ": "uttag1", "x": rnd.randrange(9), "y": 0, "bef": True})
+        else:
+            rnd.shuffle(obj)
+    return pl
+
+
+def run():
+    rnd = random.Random(2)
+    for _ in range(400):
+        a = slump(rnd, slump(rnd, {}))
+        if rnd.random() < 0.5:
+            a["objekt"] = [o for o in a["objekt"] if o.get("id")]
+        b = slump(rnd, a)
+        assert operationer.tillampa(a, operationer.skillnad(a, b)) == b
+        assert not operationer.skillnad(a, a)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        db = lagring.Databas(Path(tmp) / "elplan.db")
+        versioner, pl = [], {"objekt": [], "grupper": {}, "meta": {}}
+        for i in range(130):      # förbi två hela kopior
+            pl = slump(rnd, pl)
+            nr = db.spara("p1", pl, "anna" if i % 2 else "bo", "Projekt ett")
+            if nr > len(versioner):
+                versioner.append(copy.deepcopy(pl))
+        for nr, v in enumerate(versioner, 1):
+            assert db.las("p1", nr) == v, f"version {nr}"
+        assert db.spara("p1", pl, "anna") == len(versioner), "samma innehåll gav en ny version"
+        h = db.historik("p1", 5)
+        assert h[0]["nr"] == len(versioner) and h[0]["vem"] in ("anna", "bo") and h[0]["vad"]
+        db.spara("p2", {"objekt": [{"id": "Q1", "typ": "uttag1"}]}, "bo", "Projekt två")
+        antal = {(m["projekt"], m["typ"]): m["antal"] for m in db.mangder()}
+        assert antal[("Projekt ett", "uttag1")] == len(pl["objekt"]) and antal[("Projekt två", "uttag1")] == 1
+        assert [m["projekt"] for m in db.mangder(["p2"])] == ["Projekt två"] and not db.mangder([])
+        db.kopiera_till(Path(tmp) / "kopia.db")
+        assert lagring.Databas(Path(tmp) / "kopia.db").las("p1") == pl
+        db.stang()
+
+
+def postgres_oversattning():
+    """Kör lagring_pg genom en låtsasanslutning ovanpå SQLite: visar att frågorna och gränssnittet hänger ihop, inte att Postgres godtar dem."""
+    import sqlite3
+
+    import lagring_pg
+    ratt = sqlite3.connect(":memory:", isolation_level=None)
+    ratt.executescript(lagring.SCHEMA)
+
+    class Markor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def executemany(self, sql, rader):
+            assert "?" not in sql
+            ratt.executemany(sql.replace("%s", "?"), rader)
+
+    class Latsas:
+        def execute(self, sql, arg=()):
+            assert "?" not in sql
+            if "pg_advisory" in sql:
+                return None
+            return ratt.execute(sql.replace("%s", "?"), arg)
+
+        def cursor(self):
+            return Markor()
+
+    db = lagring_pg.Databas.__new__(lagring_pg.Databas)
+    db._trad, db._sist = lagring.threading.local(), {}
+    db._trad.c = lagring_pg.Anslutning(Latsas())
+    pl = {"objekt": [{"id": "a", "typ": "uttag1", "grupp": "U1", "x": 1}], "grupper": {"U1": {}}, "meta": {}}
+    assert db.spara("p", pl, "anna", "P") == 1 and db.las("p") == pl
+    assert db.historik("p")[0]["vem"] == "anna" and db.mangder()[0]["antal"] == 1 and db.projekt()[0]["id"] == "p"
+
+
+if __name__ == "__main__":
+    run()
+    postgres_oversattning()
+    print("Alla tester klarade")

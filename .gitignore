@@ -26,3 +26,11 @@ mitt_trad/
 # Låsfil och tillfälliga skrivningar av placeringen
 placering.las
 *.tmp
+
+# Navets inst�llningar, databaser och loggar
+nav.json
+nav_*.log
+*.db
+*.db-wal
+*.db-shm
+nav_*.id
