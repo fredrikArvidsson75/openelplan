@@ -319,11 +319,24 @@ def dokument(E, pl, pid=""):
     return poster(E, pl, pid)[0]
 
 
-def exempel(typ_id):
+def exempel(typ_id="", post=""):
     """Exempelprodukter för symbolen ur produktexempel.json. De väljs av den som ritar och fylls aldrig i av sig själva."""
     fil = HERE / "produktexempel.json"
     rader = json.loads(fil.read_text(encoding="utf-8"))["produkter"] if fil.exists() else []
-    return [r for r in rader if typ_id in r["symbol"]]
+    return [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and post.startswith(r["rad"]))]
+
+
+def radprodukter(pl, rader):
+    """Exempel och valda produkter för materialrader utan objekt (dosor, kabel): meta.radprodukt[<radens post>]."""
+    valda = (pl.get("meta") or {}).get("radprodukt") or {}
+    for r in rader:
+        if "tillverkare" in r:      # symbol-, stege- och skenrader får produkten från objekten
+            continue
+        ex = exempel(post=r["post"])
+        if ex:
+            r["exempel"] = ex
+        r.update({f: v for f, v in (valda.get(r["post"]) or {}).items() if f in PRODUKTFALT and v})
+    return rader
 
 
 def objektpost(E, pl, i):

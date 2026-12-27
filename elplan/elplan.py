@@ -9343,7 +9343,7 @@ def varningar(pl):
 
 
 # Nexans N-LINE FQ Easy, färdigdragen FQ i rör (datablad 2026-12-10, el-bibliotek/yrkeskunskap.md): (ledare, area) -> (rör mm, E-nummer)
-FARDIG_SLANG = {(3, "1,5"): (16, "1415123"), (4, "1,5"): (16, "1415125"), (5, "1,5"): (16, "1415129"), (6, "1,5"): (20, "1415131"),
+FARDIG_SLANG = {(3, "1,5"): (16, "1415123"), (4, "1,5"): (16, "1415125"), (5, "1,5"): (16, "1415129"),      # 6G1,5 (14 151 31) är avaktiverad på e-nummersok.se, kontrollerat 2026-12-27
                 (3, "2,5"): (16, "1415135"), (5, "2,5"): (20, "1415137")}
 
 
@@ -9500,7 +9500,7 @@ def material(pl):
     rader += utanpa_material(pl)
     for r in rader:
         r.update(kodkopplingar.for_rad(r["post"], r.pop("typ", ""), r.pop("montage", "infälld")))
-    return rader
+    return kodkopplingar.radprodukter(pl, rader)
 
 
 def _sv(a):

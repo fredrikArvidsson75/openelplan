@@ -1306,7 +1306,12 @@ async function hamtaMaterial(){
   if(my!==matSeq)return;
   const tb=$('#mtab tbody');const f=n=>String(n).replace('.',',');
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  tb.innerHTML=rader.length?rader.map(r=>`<tr title="${esc([r.anm,[[r.tillverkare,r.artikelnr].filter(Boolean).join(' '),r.e_nr&&'E '+r.e_nr,r.bip&&'BIP '+r.bip,(r.bsab||[]).length&&'BSAB '+r.bsab.join(', '),(r.atl||[]).length&&'ATL '+r.atl.map(x=>x.kod).join(', ')].filter(Boolean).join(' · ')].filter(Boolean).join('\n'))}"><td>${esc(r.post)}</td><td style="text-align:right">${f(r.antal)}</td><td>${r.enhet}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">Inget placerat än.</td></tr>';
+  tb.innerHTML=rader.length?rader.map(r=>`<tr title="${esc([r.anm,[[r.tillverkare,r.artikelnr].filter(Boolean).join(' '),r.e_nr&&'E '+r.e_nr,r.bip&&'BIP '+r.bip,(r.bsab||[]).length&&'BSAB '+r.bsab.join(', '),(r.atl||[]).length&&'ATL '+r.atl.map(x=>x.kod).join(', ')].filter(Boolean).join(' · ')].filter(Boolean).join('\n'))}"><td>${esc(r.post)}${r.exempel?`<br><select data-rad="${esc(r.post)}" style="max-width:100%;font-size:11px"><option value="">exempelprodukt …</option>${r.exempel.map((x,i)=>`<option value="${i}"${r.e_nr===x.e_nr?' selected':''}>${esc(x.tillverkare+' '+x.namn)}</option>`).join('')}</select>`:''}</td><td style="text-align:right">${f(r.antal)}</td><td>${r.enhet}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">Inget placerat än.</td></tr>';
+  tb.querySelectorAll('select[data-rad]').forEach(v=>v.onchange=()=>{
+    pushUndo();const post=v.dataset.rad,x=rader.find(r=>r.post===post).exempel[v.value];
+    PL.meta=PL.meta||{};const val=PL.meta.radprodukt=PL.meta.radprodukt||{};
+    if(x)val[post]={tillverkare:x.tillverkare,artikelnr:x.artikelnr||'',e_nr:x.e_nr};else delete val[post];
+    changed();hamtaMaterial()});
 }
 function changed(skipUndo){dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);redraw();uiGroups();uiSel();uiHojder();hamtaRutter()}
 async function save(){

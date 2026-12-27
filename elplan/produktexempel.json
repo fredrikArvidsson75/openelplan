@@ -1,5 +1,5 @@
 {
- "om": "Några få exempelprodukter per symbol, inte en katalog. Tillverkarens namn, beteckning och nummer som faktauppgift, med länk till källan och datum för kontrollen. Inga bilder, texter eller ljusfiler. Kontrollera numret hos grossisten innan beställning.",
+ "om": "Några få exempelprodukter per symbol eller materialrad, inte en katalog. Uppgifterna är kontrollerade på E-nummersök (https://www.e-nummersok.se/, SEG), med länk till produkten och datum. Inga bilder, texter eller ljusfiler. E-numren tillhör E-nummerbanken (SEG); hämta aldrig listor i mängd därifrån.",
  "produkter": [
   {
    "symbol": [
@@ -10,8 +10,8 @@
    "artikelnr": "EKO50073",
    "e_nr": "18 400 89",
    "ip_klass": "IP21",
-   "lank": "https://www.elbutik.se/product.html/elko-one-vagguttag-2-vags",
-   "kontrollerad": "2026-12-27, hos återförsäljare"
+   "lank": "https://www.e-nummersok.se/lista/stromstallare-vagguttag-och-lampdon/elko/samtliga-fabrikat/vagguttag-2-vags-renvit-1840089-28030",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
   },
   {
    "symbol": [
@@ -23,8 +23,8 @@
    "artikelnr": "EKO50048",
    "e_nr": "18 400 59",
    "ip_klass": "IP21",
-   "lank": "https://www.elbutik.se/product.html/elko-one-stromstallare-trapp-snabb",
-   "kontrollerad": "2026-12-27, hos återförsäljare"
+   "lank": "https://www.e-nummersok.se/lista/stromstallare-vagguttag-och-lampdon/elko/samtliga-fabrikat/stromstallare-trapp-renvit-1840059-28030",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
   },
   {
    "symbol": [
@@ -37,8 +37,108 @@
    "artikelnr": "",
    "e_nr": "70 279 82",
    "ip_klass": "IP44",
-   "lank": "https://www.cardi.se/produkt/E7027982",
-   "kontrollerad": "2026-12-27, hos tillverkaren"
+   "lank": "https://www.e-nummersok.se/lista/interiorarmaturer-samt-unika-tillbehor-och-re/interiorarmaturer-samt-unika-tillbehor-och-re/samtliga-fabrikat/arm-tulo-flat-300-345k-pir-7027982-10182",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [
+    "dosa"
+   ],
+   "tillverkare": "ELKO",
+   "namn": "Kopplingsdosa för skivvägg, enkelgips",
+   "artikelnr": "EKO04944",
+   "e_nr": "14 203 18",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/dossystem-for-infallt-montage/samtliga-fabrikat/kopplingsdosa-enkelgips-1420318-28030",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "rad": "Apparatdosa",
+   "tillverkare": "ELKO",
+   "namn": "Flexi+ apparatdosa låg 2x16/20",
+   "artikelnr": "EKO10440",
+   "e_nr": "14 207 72",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/dossystem-for-infallt-montage/samtliga-fabrikat/appdosa-lag-2x1620-1420772-28030",
+   "kontrollerad": "2026-12-27, e-nummersok.se",
+   "symbol": []
+  },
+  {
+   "rad": "Takdosa",
+   "tillverkare": "ELKO",
+   "namn": "Takdosa 40/8",
+   "artikelnr": "EKO06796",
+   "e_nr": "14 202 72",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/dossystem-for-infallt-montage/samtliga-fabrikat/takdosa-408-1420272-28030",
+   "kontrollerad": "2026-12-27, e-nummersok.se",
+   "symbol": []
+  },
+  {
+   "rad": "Kabel till utanpåliggande",
+   "tillverkare": "Nexans",
+   "namn": "EQLQ Easy 3G1,5, ring 50 m",
+   "artikelnr": "14070130-412-01",
+   "e_nr": "04 615 01",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/installationskabel/fq-eqrq-eqq-exq-fqq-fxq-eqlq-fqlq-halogenfri/samtliga-fabrikat/eqlq-easy-3g15-450750v-r50-461501-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se",
+   "symbol": []
+  },
+  {
+   "symbol": [],
+   "rad": "Färdigdragen slang FQ 3G1,5,",
+   "tillverkare": "Nexans",
+   "namn": "N-LINE flexrör 16/FQ 3G1,5, ring 100 m",
+   "artikelnr": "",
+   "e_nr": "14 151 23",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-16fq-easy-3g15-x100-1415123-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [],
+   "rad": "Färdigdragen slang FQ 4G1,5,",
+   "tillverkare": "Nexans",
+   "namn": "N-LINE flexrör 16/FQ 4G1,5, ring 100 m",
+   "artikelnr": "",
+   "e_nr": "14 151 25",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-16fq-easy-4g15-x100-1415125-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [],
+   "rad": "Färdigdragen slang FQ 5G1,5,",
+   "tillverkare": "Nexans",
+   "namn": "N-LINE flexrör 16/FQ 5G1,5, ring 100 m",
+   "artikelnr": "",
+   "e_nr": "14 151 29",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-16fq-easy-5g15-x100-1415129-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [],
+   "rad": "Färdigdragen slang FQ 3G2,5,",
+   "tillverkare": "Nexans",
+   "namn": "N-LINE flexrör 16/FQ 3G2,5, ring 100 m",
+   "artikelnr": "",
+   "e_nr": "14 151 35",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-16fq-easy-3g25-x100-1415135-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
+  },
+  {
+   "symbol": [],
+   "rad": "Färdigdragen slang FQ 5G2,5,",
+   "tillverkare": "Nexans",
+   "namn": "N-LINE flexrör 20/FQ 5G2,5, ring 50 m",
+   "artikelnr": "",
+   "e_nr": "14 151 37",
+   "ip_klass": "",
+   "lank": "https://www.e-nummersok.se/lista/forlaggningsmateriel-forskruvningar-brandtatn/installationsror-flex-fordraget/samtliga-fabrikat/flexror-20fq-easy-5g25-x50-1415137-18020",
+   "kontrollerad": "2026-12-27, e-nummersok.se"
   }
  ]
 }

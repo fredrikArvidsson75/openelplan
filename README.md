@@ -161,8 +161,9 @@ Sidan, JSON-filen och IFC-filen hämtar värdena ur samma post, så att de inte 
 
 ### Exempelprodukter
 
-För några symboler går det att välja en exempelprodukt i metadatarutan (`elplan/produktexempel.json`, med länk och datum för
-kontrollen). Det är ingen katalog och inget fylls i av sig självt. Kontrollera numret hos grossisten före beställning.
+För några symboler (i metadatarutan) och för dosor, slang och kabel (i materiallistan) går det att välja en exempelprodukt.
+De står i `elplan/produktexempel.json`, kontrollerade på [E-nummersök](https://www.e-nummersok.se/) med länk och datum.
+Det är ingen katalog och inget fylls i av sig självt.
 
 ### Vad saknas för beställaren?
 
