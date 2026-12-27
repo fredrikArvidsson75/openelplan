@@ -109,6 +109,7 @@ body.eget #bollhuvud{cursor:default}
   <div id="bollhuvud"><b>Bollar</b><button id="bollut" type="button" title="Lägger listan i ett eget fönster, till exempel på en andra skärm">Öppna separat</button><button id="bollstang" type="button" title="Stäng listan">✕</button></div>
   <div id="bollrader"></div>
 </div>
+<div id="regelpanel" style="display:none;position:fixed;right:0;top:0;bottom:0;width:340px;box-sizing:border-box;overflow:auto;z-index:30;background:var(--panel,#1d2025);color:var(--fg,#e8e8e8);border:1px solid #555;border-radius:6px;padding:10px;font-size:12px"></div>
 <div id="side">
 <div id="sidebla">
   <div class="row" style="justify-content:space-between;align-items:flex-start;margin:0"><h1 id="ptitel">OpenElplan</h1><button id="panelut" type="button" style="flex:none;font-size:12px" title="Lägger hela verktygspanelen i ett eget fönster, till exempel på en andra skärm. Stäng fönstret, eller tryck på knappen igen, för att få tillbaka den.">Öppna separat</button></div>
@@ -116,6 +117,7 @@ body.eget #bollhuvud{cursor:default}
   <div class="row"><select id="psel" style="flex:1" title="Projekt"></select></div>
   <button id="oversikt" style="width:100%;margin-top:2px" title="Ett schema över hur centraler, ställverk och blad hänger ihop. Klicka på en ruta för att öppna dess blad i en ny flik.">Översikt: kopplingar och blad</button>
   <button id="egenkontroll" style="width:100%;margin-top:2px" title="Egenkontrollen El och Tele: listan ur UPPDRAG.md §3, med fakta ur planen bredvid de punkter OpenElplan kan uttala sig om. Du bockar av och markerar ET. Öppnas i en ny flik.">Egenkontroll</button>
+  <button id="regelbtn" style="width:100%;margin-top:2px" title="Visar vad som gäller i varje rum, även innan något är ritat. Klicka i ett rum.">Regler i modellen</button>
   <button id="kravbtn" style="width:100%;margin-top:2px" title="Beställarens handlingar och projektets krav: vilka handlingar som är lästa, kraven ur dem med sida och citat, och vad som avslagits i projektet. Sidan läser bara.">Krav och handlingar</button>
   <button id="modellbtn" style="width:100%;margin-top:2px" title="Öppnar IFC-filer (till exempel arkitektens modell eller elmodellen) i webbläsaren med snittlåda, våningar, klasser och sök. Öppnas i en ny flik.">IFC-modell (3D, snitt)</button>
   <button id="ifcbtn" style="width:100%;margin-top:2px" title="Skriver det placerade som IFC 2x3, med väggar ur underlaget, i utskriftsmappen. Objekt utan höjd tas inte med.">IFC-export</button>
@@ -1164,7 +1166,7 @@ function draw(){
     ctx.stroke();ctx.restore();
   }
   ritaGolvytor();ritaGenomforingar();
-  if(!dolda.has('E-LEDNING')){
+  if(!dolda.has('E-LEDNING')&&!REGEL){
     const pagr=g=>!VY.visar||VY.grupper.includes(g),tj=TJ.filter(d=>d.grupper.some(pagr)),gnamn=Object.keys(PL.grupper||{}).sort((a,b)=>a.localeCompare(b,'sv',{numeric:true}));
     const gcol=g=>GCOL[gnamn.indexOf(g)%GCOL.length]||'#888';
     const streck=g=>((PL.meta||{}).dragning||{})[g]?[]:[6,4];      // egen dragning ritas heldragen som i PDF:en, det automatiska stråket streckat
@@ -1183,9 +1185,9 @@ function draw(){
       ctx.beginPath();ctx.moveTo(x-3,y+3);ctx.lineTo(x+3,y-3);ctx.stroke();ctx.fillText(String(l.n),tx,ty)}
     ctx.restore();
     ctx.lineWidth=1.3}
-  PL.objekt.forEach((o,i)=>drawObj(o,i===sel));
+  if(REGEL)ritaRegler();else{PL.objekt.forEach((o,i)=>drawObj(o,i===sel));
   ritaKabelmarken();
-  ritaBollar();
+  ritaBollar()}
   // spöke / pågående
   if(tool!=='select'&&symOf(tool)){const [x,y]=snapPt(cur),g={typ:tool,x:x,y:y,rot:0,grupp:activeGroup},kl=altDown?null:kantLage(g,cur[0],cur[1],x,y,[]);if(kl){g.x=kl.x;g.y=kl.y}drawObj(g,false,.5)}
   ritaKantGuider();ritaRadLinje();ritaGenomfVald();ritaRum();ritaLosa();ritaGranskning();
@@ -1320,7 +1322,7 @@ async function save(){
   catch(e){
     if(e.status===409){          // filen ändrades av något annat sedan sidan läste den: skriv inte över, visa filens version
       clearTimeout(saveT);dirty=false;
-      try{const p=await api('/api/placering');PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();syncMetaUI();toast('Placeringen ändrades i filen medan du redigerade. Sidan visar nu filens version; din senaste ändring är inte sparad.')}catch(e2){toast('Kunde inte spara: '+e.message)}
+      try{const p=await api('/api/placering');if(REGEL)regelLage(false);PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();syncMetaUI();toast('Placeringen ändrades i filen medan du redigerade. Sidan visar nu filens version; din senaste ändring är inte sparad.')}catch(e2){toast('Kunde inte spara: '+e.message)}
     }else toast('Kunde inte spara: '+e.message)
   }finally{saving=false;redraw()}
 }
@@ -1328,7 +1330,7 @@ async function poll(){
   if(dirty||drag||draft||gdrag||gdraft||rdrag||rdraft)return;
   try{const r=await api('/api/mtime');
     if(INFO&&r.projekt&&r.projekt!==INFO.aktivt){await ladda();toast('Projektet byttes: '+INFO.namn);return}
-    if(r.mtime!==mtime){const p=await api('/api/placering');pushUndo();PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();redraw();syncMetaUI();toast('Placeringen uppdaterades ur filen')}}catch(e){}
+    if(r.mtime!==mtime){const p=await api('/api/placering');pushUndo();if(REGEL)regelLage(false);PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();redraw();syncMetaUI();toast('Placeringen uppdaterades ur filen')}}catch(e){}
 }
 
 /* ---------- snap, träff ---------- */
@@ -1562,6 +1564,7 @@ cv.addEventListener('mousedown',e=>{
   const [px,py]=pos(e);const w=s2w(px,py);cur=w;
   if(e.button===1||e.button===2||spaceDown){pan={px,py,vx:view.x,vy:view.y};return}
   if(e.button!==0)return;
+  if(REGEL){regelKlick(w);pan={px,py,vx:view.x,vy:view.y};return}
   commitTextInput();
   if(tool==='select'){
     const gh=genomfHandtagVid(w[0],w[1]);         // handtag på den valda ytan går före objekten
@@ -2324,6 +2327,64 @@ async function kabelBerakna(){
 $('#kber').onclick=kabelBerakna;
 $('#kgrupp').onchange=kabelLasIndata;
 KF.forEach(f=>{const e=$('#'+f);e.addEventListener('change',kabelSparaIndata);e.addEventListener('input',kabelSparaIndata)});
+// Regler i modellen: vad som gäller i varje rum, utan att något behöver vara ritat
+let REGEL=null,regelRum=-1;
+async function regelLage(pa){
+  if(pa){try{if(dirty)await save();REGEL=await api('/api/regelvy')}catch(e){toast('Reglerna gick inte att läsa: '+e.message);return}}else REGEL=null;
+  if(REGEL){setTool('select');sel=-1;uiSel()}
+  regelRum=-1;$('#regelbtn').classList.toggle('on',!!REGEL);$('#regelpanel').style.display=REGEL?'block':'none';if(REGEL)regelPanel();redraw()}
+$('#regelbtn').onclick=()=>regelLage(!REGEL);
+function regelKlick(w){
+  let b=-1,ba=Infinity;REGEL.rum.forEach((r,i)=>{const k=r.kontur;if(w[0]>=k[0]&&w[0]<=k[2]&&w[1]>=k[1]&&w[1]<=k[3]){const a=(k[2]-k[0])*(k[3]-k[1]);if(a<ba){ba=a;b=i}}});
+  regelRum=b;regelPanel();redraw()}
+function ritaRegler(){
+  const farg=dark()?'#7cc4ff':'#0b66c3';ctx.save();
+  REGEL.rum.forEach((r,i)=>{const [x0,y0,x1,y1]=r.kontur,[ax,ay]=w2s(x0,y1),[bx,by]=w2s(x1,y0),val=i===regelRum;
+    ctx.fillStyle=val?'rgba(70,150,255,.20)':'rgba(70,150,255,.07)';ctx.fillRect(ax,ay,bx-ax,by-ay);
+    ctx.strokeStyle=farg;ctx.lineWidth=val?2:1;ctx.setLineDash([5,4]);ctx.strokeRect(ax,ay,bx-ax,by-ay);ctx.setLineDash([]);
+    // måtten från hörnen: uttag närmast hörnet, övrigt
+    const m=Object.fromEntries(REGEL.matt.map(q=>[q.id,q.mm]));
+    if(val)for(const [id,f] of [['avstand.uttag_innerhorn','#ff5d5d'],['avstand.innerhorn','#ffb020']]){const d=(m[id]||0)*view.k;if(!d)continue;ctx.strokeStyle=f;ctx.lineWidth=4;
+      for(const [px,py,sx,sy] of [[ax,ay,1,1],[bx,ay,-1,1],[ax,by,1,-1],[bx,by,-1,-1]]){ctx.beginPath();ctx.moveTo(px+sx*d,py);ctx.lineTo(px,py);ctx.lineTo(px,py+sy*d);ctx.stroke()}}
+    const h=t=>{const p=r.hojder.find(q=>q.typer.includes(t));return p?Math.round(p.h):null};
+    const antal=r.krav.find(q=>q.id==='ALLA-UTT-1');
+    const rader=[r.namn,[h('uttag_dubbel')!=null?'uttag '+h('uttag_dubbel'):'',h('brytare')!=null?'brytare '+h('brytare'):''].filter(Boolean).join(' · '),antal?'uttag: '+antal.antal:''].filter(Boolean);
+    ctx.fillStyle=farg;ctx.textAlign='center';ctx.font='11px sans-serif';
+    if(bx-ax>95||val)rader.slice(1).forEach((t,j)=>ctx.fillText(t,(ax+bx)/2,ay+14+j*13,Math.max(30,bx-ax-6)))});
+  ctx.restore()}
+const REGEL_VANLIG=/^(uttag|datauttag|brytare|vaxelbrytare|trappbrytare|tryckknapp|dimmer|lamputtag|armatur_spegel|armatur_bank)/;
+function regelSkala(r){      // väggen sedd framifrån: var varje vanlig höjd hamnar
+  const th=r.takhojd||2500,H=230,y=v=>H-10-(H-24)*v/th;
+  const vanliga=r.hojder.map(q=>({...q,namn:q.namn.filter((n,i)=>REGEL_VANLIG.test(q.typer[i]))})).filter(q=>q.namn.length&&q.h<=th);
+  const ur=r.krav.filter(q=>q.hojd_mm!=null&&q.hojd_mm>0&&q.hojd_mm<=th&&q.egen_typ&&!vanliga.some(p=>p.h===q.hojd_mm)).map(q=>({h:q.hojd_mm,namn:[q.text],krav:true}));
+  const val=(r.val||[]).filter(q=>q.hojd_mm!=null&&q.hojd_mm<=th).map(q=>({h:q.hojd_mm,namn:[q.namn],val:true}));
+  const rader=[...vanliga,...ur,...val].map(q=>({q,y:y(q.h)})).sort((a,b)=>a.y-b.y);
+  let sist=-99;for(const p of rader){p.ty=Math.max(p.y,sist+12);sist=p.ty}
+  return `<svg width="100%" viewBox="0 0 320 ${Math.max(H,sist+8)}" style="font:10px sans-serif;fill:currentColor">
+   <line x1="40" x2="120" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-width="2"/><line x1="40" x2="120" y1="${y(th)}" y2="${y(th)}" stroke="currentColor" stroke-width="2"/>
+   <text x="0" y="${y(0)+3}">golv</text><text x="0" y="${y(th)+3}">${th}${r.takhojd_antagen?' ?':''}</text>
+   ${rader.map(p=>`<line x1="55" x2="105" y1="${p.y}" y2="${p.y}" stroke="${p.q.val?'#999':p.q.krav?'#ffb020':'#4aa3ff'}" stroke-width="2" ${p.q.krav||p.q.val?'stroke-dasharray="4 3"':''}/><line x1="105" x2="122" y1="${p.y}" y2="${p.ty}" stroke="#888"/>
+     <text x="126" y="${p.ty+3}">${Math.round(p.q.h)} ${esc(p.q.namn[0].slice(0,26))}${p.q.namn.length>1?' +'+(p.q.namn.length-1):''}</text>`).join('')}</svg>`}
+function regelPanel(){
+  const v=$('#regelpanel'),r=REGEL.rum[regelRum];
+  const liten=t=>`<div style="opacity:.65;font-size:10px">${esc(t)}</div>`;
+  const matt=`<h4>Mått i alla rum</h4>`+REGEL.matt.map(q=>`<div><b>${q.mm} mm</b> ${esc(q.namn)}${liten(q.niva+' · '+q.kalla)}</div>`).join('');
+  const inte=`<h4>Visas inte här ännu</h4><div style="opacity:.75">${REGEL.tacks_inte.map(esc).join(' · ')}</div>`;
+  const av=REGEL.regelverk||REGEL.hojdregler?'':'<div style="color:#ff8a65">Höjdreglerna är inte påslagna i den här ritningen. Det som visas som höjd är bara ritningens egna.</div>';
+  const stang='<button style="float:right" onclick="regelLage(false)">Stäng</button>';
+  if(!r){v.innerHTML=stang+`<b>Regler i modellen</b><div>${REGEL.rum.length?'Klicka i ett rum.':'Ritningen har inga rum. Rita dem med verktyget Rum, så visas reglerna per rum.'}</div>${av}${matt}${inte}`;return}
+  const harUttag=r.hojder.some(q=>q.typer.some(t=>t.startsWith('uttag_dubbel')||t==='uttag1'));
+  const rad=q=>`<div style="margin:3px 0;${q.avslagen?'text-decoration:line-through;':''}">${q.antal?'<b>'+esc(q.antal)+'</b> ':''}${q.hojd_mm!=null?'<b>'+q.hojd_mm+' mm</b> ':''}${esc(q.text)}
+    ${liten([q.id,q.kalla,!q.status||q.status==='last'?'':'obekräftad: '+q.status,q.hantering==='oppen'?'ej avgjord':''].filter(Boolean).join(' · '))}
+    ${q.avslagen?liten('Avslagen: '+q.avslagen):''}${q.kundkrav.map(k=>liten('Beställaren: '+k)).join('')}</div>`;
+  const block=[...new Set(r.krav.map(q=>q.block))];
+  v.innerHTML=stang+`<b>${esc(r.namn)}</b> ${r.yta_m2} m², vägg ${r.vagglangd_m} m${liten('Rumstyp: '+(r.typer.join(', ')||'ingen känd, grundreglerna gäller'))}${av}
+   <h4>Höjder över golv</h4>${r.hojder.length?regelSkala(r)+liten('Blått: regel för höjden. Streckat gult: står i kraven. Streckat grått: programmets eget val.'):'<div>Inga höjdregler träffar rummet.</div>'}
+   ${harUttag?'':'<div style="color:#ffb020">Vägguttag: ingen allmän höjdregel för det här rummet, se kraven nedan.</div>'}
+   <details><summary>Varifrån höjderna kommer</summary>${r.hojder.map(q=>`<div style="margin:3px 0"><b>${Math.round(q.h)}</b> ${q.namn.map(esc).join(', ')}${liten((q.niva==='parameter'?'obekräftat · ':q.niva?q.niva+' · ':'')+q.kalla)}${q.gar_fore.length?liten('Går före: '+q.gar_fore.join(', ')):''}</div>`).join('')}</details>
+   ${block.map((b,i)=>{const l=r.krav.filter(q=>q.block===b);return `<details ${i===0?'open':''}><summary><b>${esc(b)}</b> (${l.length})</summary>${l.map(rad).join('')}</details>`}).join('')}
+   ${(r.val||[]).length?`<details><summary><b>Programmets egna val vid utplacering</b> (${r.val.length})</summary>${r.val.map(q=>`<div style="margin:3px 0">${q.hojd_mm!=null?'<b>'+q.hojd_mm+' mm</b> ':''}${esc(q.text)}</div>`).join('')}</details>`:''}
+   ${matt}${inte}`}
 function uiSel(){
   const v=$('#vald');
   if(tool==='rum'){uiSelRum(v);return}
@@ -2534,7 +2595,7 @@ async function ladda(){
   MOBLER=mob;if(mob&&mob.fel)toast(mob.fel);
   BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
   const p=await api('/api/placering');PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
-  undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};$('#gtab tbody').dataset.sig='';
+  if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};$('#gtab tbody').dataset.sig='';
   buildPalette();resize();fit();uiProject();uiAll();setTool('select');
   for(const [namn,u] of Object.entries(UTE))u.win.document.title=eget_titel(namn);      // projektet kan ha bytts
   syncMetaUI();hamtaRutter();FORE=null;await foreLadda();redraw();

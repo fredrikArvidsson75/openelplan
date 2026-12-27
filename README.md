@@ -159,6 +159,12 @@ DXF-filens entiteter bär objektets id och projekt-id (XDATA, `ELPLAN`), och IFC
 
 Sidan, JSON-filen och IFC-filen hämtar värdena ur samma post, så att de inte kan säga olika.
 
+### Regler i modellen
+
+Knappen **Regler i modellen** visar vad som gäller i varje rum, även innan något är ritat: höjder, mått och krav, med källa.
+Rummen ska vara ritade med verktyget Rum och ha ett namn eller en rumstyp.
+Den öppna versionen har inga standardtexter: punkterna står tomma tills du fyller i dem.
+
 ### Exempelprodukter
 
 För några symboler (i metadatarutan) och för dosor, slang och kabel (i materiallistan) går det att välja en exempelprodukt.

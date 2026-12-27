@@ -15563,6 +15563,9 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {"egenskaper": ifc_vy.egenskaper(ifc_vy.los(fraga.get("fil", ""), modell_mappar()), int(fraga.get("id", "")))})
             elif url.path == "/api/symboler":
                 self._skicka(200, symbolbibliotek())
+            elif url.path == "/api/regelvy":
+                import regelvy
+                self._skicka(200, regelvy.vy(sys.modules[__name__], las_placering()))
             elif url.path == "/api/placering":
                 self._skicka(200, {"data": las_placering(), "mtime": mtime()})
             elif url.path == "/api/mtime":
