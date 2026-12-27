@@ -13,6 +13,7 @@ som förut tills de flyttats (se FLYTTAD.txt).
 Koordinater: millimeter, verkligt mått, y uppåt."""
 import firma
 import kodkopplingar
+import sammanslagning
 import argparse
 import bisect
 import contextlib
@@ -564,10 +565,10 @@ def symboler():
     bygger en ny geom i stället."""
     fil = HERE / "symboler.json"
     m = (fil.stat().st_mtime_ns, egna_symboler.stampel(), apparatmontage())
-    if _SYMBOLER_CACHE.get("m") != m:
-        _SYMBOLER_CACHE["m"] = m
-        _SYMBOLER_CACHE["v"] = _montera(egna_symboler.lagg_pa(json.loads(fil.read_text(encoding="utf-8")))["symboler"])
-    return [dict(s) for s in _SYMBOLER_CACHE["v"]]
+    post = _SYMBOLER_CACHE.get("p")      # nyckel och värde i samma post: flera trådar läser medan en annan byter
+    if not post or post[0] != m:
+        post = _SYMBOLER_CACHE["p"] = (m, _montera(egna_symboler.lagg_pa(json.loads(fil.read_text(encoding="utf-8")))["symboler"]))
+    return [dict(s) for s in post[1]]
 
 
 kodkopplingar.symbolkalla = symboler
@@ -1489,7 +1490,7 @@ def lagg_in(pl, ny):
 def spara_placering(data):
     tilldela_id(data)
     PLACERING_FIL.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PLACERING_FIL.with_suffix(".tmp")
+    tmp = PLACERING_FIL.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     ersatt_fil(tmp, PLACERING_FIL)
 
@@ -1511,14 +1512,75 @@ def mtime():
     return PLACERING_FIL.stat().st_mtime_ns if PLACERING_FIL.exists() else 0
 
 
-_SPARA_LAS = threading.Lock()
+_SPARA_LAS = threading.RLock()
+_FILLAS = {"djup": 0, "fil": None}
+
+
+@contextlib.contextmanager
+def skrivlas(vanta=90):
+    """Bara en i taget läser och skriver placeringen: trådarna i servern, och ett kommando i en annan process (en AI:s --lagg-in)
+    mot den server som är igång. Återinträde går bra."""
+    with _SPARA_LAS:
+        if not _FILLAS["djup"]:
+            PLACERING_FIL.parent.mkdir(parents=True, exist_ok=True)
+            f = open(PLACERING_FIL.with_suffix(".las"), "a+b")
+            slut = time.time() + vanta
+            while True:
+                try:
+                    f.seek(0)
+                    if os.name == "nt":
+                        import msvcrt
+                        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.time() > slut:
+                        f.close()
+                        raise OSError("placeringen är upptagen av ett annat program, försök igen")
+                    time.sleep(0.05)
+            _FILLAS["fil"] = f
+        _FILLAS["djup"] += 1
+        try:
+            yield
+        finally:
+            _FILLAS["djup"] -= 1
+            if not _FILLAS["djup"]:
+                f = _FILLAS.pop("fil")
+                if os.name == "nt":
+                    import msvcrt
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+                f.close()
+
+
+class FelProjekt(Exception):
+    """Sidan har ett annat projekt öppet än servern (någon annan har bytt)."""
+
+
+def kontrollera_projekt(projekt):
+    if projekt and projekt != CFG.get("_id", STANDARD_UPPDRAG):
+        raise FelProjekt("Projektet byttes av någon annan. Sidan läser om det nya; din senaste ändring sparades inte")
+
+
+def spara_sammanslaget(data, bas):
+    """Ligger något annat i filen slås de ihop. Ger (hopslaget eller None, byten, notiser)."""
+    with skrivlas():
+        deras = las_placering()
+        if deras == bas:
+            spara_placering(data)
+            return None, {}, []
+        ut, byt, notiser = sammanslagning.slaihop(bas, data, deras)
+        spara_placering(ut)
+        return ut, byt, notiser
 
 
 def spara_om_oforandrad(data, last_mtime):
     """Sparar placeringen bara om filen har den ändringstid sidan läste den med (last_mtime). Annars skrivs ingenting och svaret är False:
     någon annan (ett skript, en annan flik) har ändrat filen sedan dess och sidans version skulle skriva över det. last_mtime None
     sparar utan kontroll (curl, skript). Jämförelsen sker som flyttal, för sidan (JavaScript) kan inte bära ett nanosekundstal exakt."""
-    with _SPARA_LAS:
+    with skrivlas():
         if last_mtime is not None:
             try:
                 ok = float(last_mtime) == float(mtime())
@@ -15459,6 +15521,11 @@ def projekt_info():
 
 
 def oppna_projekt(sokvag, spara_senaste=True):
+    with _SPARA_LAS:      # ingen sparning får ligga mitt i bytet
+        return _oppna_projekt(sokvag, spara_senaste)
+
+
+def _oppna_projekt(sokvag, spara_senaste):
     """"""
     if not sokvag:
         satt_standardprojekt()
@@ -15543,6 +15610,11 @@ def oppna_i_systemet(sokvag):
         raise ValueError(f"Kunde inte öppna den härifrån. Den ligger här: {sokvag}") from e
 
 
+_TUNGT = threading.RLock()
+LATTA = {"/", "/index.html", "/api/mtime", "/api/placering", "/api/fokus", "/api/slaihop", "/api/ljus_rad/status", "/api/ljus_rad/avbryt"}
+_SENAST = {"post": (None, None)}      # (mtime, sidans id) för den senaste sparningen från en sida
+
+
 class Hanterare(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -15575,6 +15647,18 @@ class Hanterare(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        with self._i_tur():
+            self._get()
+
+    def do_POST(self):
+        with self._i_tur():
+            self._post()
+
+    def _i_tur(self):
+        """Allt som ritar, exporterar eller byter projekt går ett i taget. Sparning, ändringskoll och sidan själv väntar inte."""
+        return contextlib.nullcontext() if urllib.parse.urlsplit(self.path).path in LATTA else _TUNGT
+
+    def _get(self):
         if not self._tillaten():
             self._skicka(403, {"fel": "Förfrågan avvisad: Host eller Origin är inte Elplans egen adress"})
             return
@@ -15660,7 +15744,8 @@ class Hanterare(BaseHTTPRequestHandler):
             elif url.path == "/api/placering":
                 self._skicka(200, {"data": las_placering(), "mtime": mtime()})
             elif url.path == "/api/mtime":
-                self._skicka(200, {"mtime": mtime(), "projekt": CFG.get("_id", STANDARD_UPPDRAG)})
+                m, k = _SENAST["post"]
+                self._skicka(200, {"mtime": mtime(), "projekt": CFG.get("_id", STANDARD_UPPDRAG), "klient": k if m == mtime() else None})
             elif url.path == "/api/projekt":
                 self._skicka(200, projekt_info())
             elif url.path == "/api/maxa":
@@ -15676,7 +15761,7 @@ class Hanterare(BaseHTTPRequestHandler):
         except Exception as e:      # noqa: BLE001
             self._skicka(500, {"fel": str(e)})
 
-    def do_POST(self):
+    def _post(self):
         if not self._tillaten():
             self._skicka(403, {"fel": "Förfrågan avvisad: Host eller Origin är inte Elplans egen adress"})
             return
@@ -15716,6 +15801,21 @@ class Hanterare(BaseHTTPRequestHandler):
                     raise ValueError("Okänt projekt")
                 oppna_projekt(lista[kropp["id"]], spara_senaste=not SJALVSTANDIG)
                 self._skicka(200, projekt_info())
+            elif self.path == "/api/slaihop":      # sidans ångra: ta bort den egna ändringen utan att röra andras
+                ut, _, notiser = sammanslagning.slaihop(kropp["bas"], kropp["data"], kropp["deras"], nya_byter_namn=False)
+                self._skicka(200, {"data": ut, "konflikter": notiser})
+            elif self.path == "/api/placering" and "bas" in kropp:
+                with skrivlas():
+                    kontrollera_projekt(kropp.get("projekt"))
+                    gammal = las_placering()
+                    ut, byt, notiser = spara_sammanslaget(kropp["data"], kropp["bas"])
+                    logga_andringar(gammal, ut or kropp["data"])
+                    _SENAST["post"] = (mtime(), kropp.get("klient"))
+                    svar = {"mtime": mtime()}
+                if ut is not None:
+                    svar.update(data=ut, byt=byt, konflikter=notiser)
+                fel = okanda_typer(ut or kropp["data"])
+                self._skicka(200, {**svar, **({"varningar": fel} if fel else {})})
             elif self.path == "/api/placering" and kropp.get("mtime") is None and PLACERING_FIL.exists():
                 self._skicka(409, {"fel": "mtime saknas: hämta GET /api/placering och skicka med mtime. Ingenting sparades", "mtime": mtime()})
             elif self.path == "/api/placering":
@@ -15731,18 +15831,21 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {})
             elif self.path == "/api/paket":
                 import projektmapp
+                kontrollera_projekt(kropp.get("projekt"))
                 if kropp.get("data") and not self._spara_fran_sidan(kropp):
                     return
                 r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
                 self._skicka(200, {**r, "mtime": mtime()})
             elif self.path == "/api/export":
+                kontrollera_projekt(kropp.get("projekt"))
                 if kropp.get("data"):
                     if not self._spara_fran_sidan(kropp):
                         return
                     pl = kropp["data"]
                 else:
-                    pl = las_placering()
-                    spara_placering(pl)
+                    with skrivlas():
+                        pl = las_placering()
+                        spara_placering(pl)
                 bak = las_bakgrund()
                 dxf = exportera_dxf(pl, bak)
                 pdf = exportera_pdf(pl, bak)
@@ -15866,6 +15969,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {"ok": True})
             else:
                 self._skicka(404, {"fel": "finns inte"})
+        except FelProjekt as e:
+            self._skicka(409, {"fel": str(e), "projektbyte": True})
         except ValueError as e:
             self._skicka(400, {"fel": str(e)})
         except Exception as e:      # noqa: BLE001
@@ -16004,6 +16109,9 @@ def main():
             oppna_projekt("", spara_senaste=False)
     else:
         oppna_projekt("", spara_senaste=False)
+    if any((a.rikta, a.recept_fyll, a.dorrar, a.klasskoder, a.skap, a.skriv, a.lagg_in, a.export, a.granskning, a.leverans)):
+        lasning = skrivlas()
+        lasning.__enter__()      # släpps när kommandot avslutas
     if a.rikta:
         bak, pl = sakra_bakgrund(), las_placering()
         utan_id = sum(not o.get("id") for o in pl.get("objekt", []))

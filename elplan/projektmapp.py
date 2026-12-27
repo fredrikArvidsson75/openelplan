@@ -4,6 +4,7 @@
 Strukturen står i projektmall.json (egen: min_projektmall.json bredvid programmappen), inte i koden. Ett paket är en PDF per
 handling ur handlingsregistret. Leverans: en ny daterad mapp och en zip-fil, och ritningens stämpeldatum sätts om det saknas.
 Granskning: mappen Intern Granskning byts ut, förra omgången flyttas till old."""
+import copy
 import datetime
 import json
 import re
@@ -185,6 +186,7 @@ def paket(E, pl, sort, skede="", status="", datum=None):
     if lv:
         raise ValueError("Numreringen av armaturerna stämmer inte: " + "; ".join(lv))
     meta = pl.setdefault("meta", {})
+    ursprung = copy.deepcopy(pl)
     andrad, stampel = False, ""
     if skede and meta.get("handling") != skede:
         meta["handling"], andrad = skede, True
@@ -223,8 +225,8 @@ def paket(E, pl, sort, skede="", status="", datum=None):
             f.replace(mapp / f.name)
     finally:
         shutil.rmtree(ny, ignore_errors=True)
-    if andrad:      # först när paketet finns
-        E.spara_placering(pl)
+    if andrad:      # först när paketet finns; någon kan ha ritat medan det skrevs
+        E.spara_sammanslaget(pl, ursprung)
     zfil = ""
     if sort == "leverans":
         zfil = mapp.with_name(mapp.name + ".zip")

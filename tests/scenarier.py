@@ -1104,6 +1104,217 @@ def webb_tom_start(c):
         proc.wait(timeout=20)
 
 
+# ================================================================ två användare
+def synk(c, w1, w2):
+    """Båda sidorna har sparat och hämtat: de ska visa samma sak som filen."""
+    for f in (w1.f, w2):
+        f.vanta("!dirty&&!saving", vad="att allt sparas")
+    nyckel = lambda o: json.dumps([o.get("id"), o.get("x"), o.get("y"), o.get("grupp")])
+    slut = time.time() + 30
+    while True:
+        fil = sorted(map(nyckel, c.placering(w1.p)["objekt"]))
+        sidor = [sorted(map(nyckel, f.js("PL.objekt"))) for f in (w1.f, w2)]
+        if sidor[0] == fil == sidor[1]:
+            return c.placering(w1.p)
+        assert time.time() < slut, f"sidorna och filen skiljer sig: {len(sidor[0])}, {len(sidor[1])}, {len(fil)}"
+        time.sleep(0.3)
+
+
+class Tva(Webb):
+    """Två webbläsare, var sin profil, mot samma server och projekt. self.f är den ena, self.g den andra."""
+
+    def __enter__(self):
+        super().__enter__()
+        try:
+            self.g = cdp.Flik(self.exe, self.c.tmp / "profil2", f"http://127.0.0.1:{self.s.port}/")
+            self.g.vanta("typeof PL==='object' && !!PL && !!BAK && !!INFO && SYM.length>0", vad="att den andra läser in")
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+        return self
+
+    def __exit__(self, typ, v, tb):
+        fel = []
+        if getattr(self, "g", None):
+            fel = list(self.g.fel)
+            self.g.stang()
+        super().__exit__(typ, v, tb)
+        if typ is None:
+            assert not fel, "fel i den andra sidan:\n" + "\n".join(fel[:5])
+
+
+LAGG = "pushUndo();PL.objekt.push({typ:'uttag1',x:%d,y:%d,rot:0,grupp:'%s',anm:'%s'});changed();true"
+
+
+def anm(pl):
+    return sorted(o["anm"] for o in pl["objekt"] if str(o.get("anm", "")).startswith("t"))
+
+
+@scenario
+def tva_snabba_klick(c):
+    """Två klickar om vartannat så fort det går: allt finns kvar och inga id krockar."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        n = w.antal()
+        for f in (w.f, w.g):
+            f.js("setTool('uttag1')")
+        for i in range(20):
+            f = (w.f, w.g)[i % 2]
+            f.klick(*w.pix(1000 + i * 400, 2000 + (i % 2) * 2000))
+            time.sleep(0.15)
+        pl = synk(c, w, w.g)
+        ids = [o["id"] for o in pl["objekt"] if o.get("id")]
+        assert len(pl["objekt"]) == n + 20, f"{len(pl['objekt']) - n} av 20 klick finns kvar"
+        assert len(ids) == len(set(ids))
+
+
+@scenario
+def tva_samtidigt_nytt(c):
+    """Båda lägger till i samma ögonblick, med samma nya id och samma nya gruppnamn: båda finns kvar, som två grupper."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        for f, a, s in ((w.f, "t1", "C10"), (w.g, "t2", "C16")):
+            f.js(f"PL.grupper.U9={{sakring:'{s}'}};" + LAGG % (2000, 2000, "U9", a))
+        pl = synk(c, w, w.g)
+        assert anm(pl) == ["t1", "t2"]
+        grupper = {o["grupp"] for o in pl["objekt"] if o.get("anm") in ("t1", "t2")}
+        assert len(grupper) == 2 and {pl["grupper"][g]["sakring"] for g in grupper} == {"C10", "C16"}, (grupper, pl["grupper"])
+
+
+@scenario
+def tva_andra_samma(c):
+    """En flyttar och en byter grupp på samma objekt; en tar bort det den andra ändrar."""
+    p = c.lagenhet()
+    c.lagg_in(p, objekt=[{"typ": "uttag1", "x": 2000, "y": 2000, "anm": "t1"}, {"typ": "uttag1", "x": 3000, "y": 2000, "anm": "t2"}])
+    with Tva(c, p) as w:
+        hitta = "PL.objekt.find(o=>o.anm==='%s')"
+        w.f.js(f"pushUndo();{hitta % 't1'}.x=2500;changed();true")
+        w.g.js(f"pushUndo();PL.grupper.K7={{}};{hitta % 't1'}.grupp='K7';changed();true")
+        pl = synk(c, w, w.g)
+        t1 = next(o for o in pl["objekt"] if o.get("anm") == "t1")
+        assert t1["x"] == 2500 and t1["grupp"] == "K7", t1
+        w.f.js(f"pushUndo();PL.objekt.splice(PL.objekt.indexOf({hitta % 't2'}),1);changed();true")
+        w.g.js(f"pushUndo();{hitta % 't2'}.x=3500;changed();true")
+        assert anm(synk(c, w, w.g)) in (["t1", "t2"], ["t1"])
+
+
+@scenario
+def tva_angra(c):
+    """Ctrl+Z tar tillbaka det egna och lämnar det den andra har ritat."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        rum = len(c.placering(p)["meta"]["rum"])
+        w.f.js(LAGG % (2000, 2000, "", "t1"))
+        synk(c, w, w.g)
+        w.g.js(LAGG % (3000, 2000, "", "t2"))
+        w.g.js("pushUndo();PL.meta.rum.push({namn:'Förråd',kontur:[100,100,900,900]});changed();true")
+        synk(c, w, w.g)
+        w.f.tangent("z", "KeyZ", ctrl=True)
+        w.f.vanta("!angrar", vad="ångringen")
+        time.sleep(1)
+        pl = synk(c, w, w.g)
+        assert anm(pl) == ["t2"] and len(pl["meta"]["rum"]) == rum + 1, (anm(pl), len(pl["meta"]["rum"]))
+
+
+@scenario
+def tva_dragning_medan_andra_sparar(c):
+    """Den ena drar ett objekt medan den andra lägger till: båda gäller."""
+    p = c.lagenhet()
+    c.lagg_in(p, objekt=[{"typ": "uttag1", "x": 2000, "y": 4000, "anm": "t1"}])
+    with Tva(c, p) as w:
+        w.f.js("setTool('select')")
+        x0, y0 = w.pix(2000, 4000)
+        x1, y1 = w.pix(5000, 4000)
+        w.f.skicka("Input.dispatchMouseEvent", type="mousePressed", x=x0, y=y0, button="left", clickCount=1)
+        w.f.skicka("Input.dispatchMouseEvent", type="mouseMoved", x=(x0 + x1) / 2, y=y0, button="left", buttons=1)
+        w.g.js(LAGG % (3000, 2000, "", "t2"))
+        time.sleep(2.5)
+        w.f.skicka("Input.dispatchMouseEvent", type="mouseMoved", x=x1, y=y1, button="left", buttons=1)
+        w.f.skicka("Input.dispatchMouseEvent", type="mouseReleased", x=x1, y=y1, button="left", clickCount=1)
+        pl = synk(c, w, w.g)
+        assert anm(pl) == ["t1", "t2"]
+        t1 = next(o for o in pl["objekt"] if o.get("anm") == "t1")
+        assert t1["x"] > 4000, f"dragningen försvann: {t1}"
+
+
+@scenario
+def tva_export_samtidigt(c):
+    """Tio exporter och paket på en gång, medan någon sparar: alla lyckas och inget försvinner."""
+    import threading
+    p = c.lagenhet()
+    with c.server(p) as s:
+        svar = []
+
+        def en(v, kropp):
+            svar.append((v, *s.anrop(v, kropp)))
+
+        def rita():
+            for i in range(10):
+                j = s.js("/api/placering")
+                bas = json.loads(json.dumps(j["data"]))
+                j["data"]["objekt"].append({"typ": "uttag1", "x": 1000 + i * 100, "y": 2000, "rot": 0, "grupp": "", "anm": f"t{i}"})
+                s.js("/api/placering", {"data": j["data"], "bas": bas})
+
+        T = [threading.Thread(target=en, args=("/api/export" if i % 3 else "/api/paket", {} if i % 3 else {"sort": "granskning"}))
+             for i in range(10)] + [threading.Thread(target=rita)]
+        for t in T:
+            t.start()
+        for t in T:
+            t.join(300)
+        fel = [(v, st, k[:200]) for v, st, k in svar if st != 200]
+        assert len(svar) == 10 and not fel, fel[:3]
+    assert anm(c.placering(p)) == sorted(f"t{i}" for i in range(10))
+
+
+@scenario
+def tva_projektbyte(c):
+    """Den ena byter projekt: den andras sparning och export avvisas i stället för att hamna i fel projekt, även i nya projekt."""
+    p = c.lagenhet()
+    c.miljo["ELPLAN_MINA_PROJEKT"] = str(c.projekt)
+    shutil.copytree(p, c.projekt / "Andra")
+    for f in (p, c.projekt / "Andra"):
+        for x in f.rglob("placering.json"):
+            x.unlink()
+    with c.server(p) as s:
+        info = s.js("/api/projekt")
+        a = s.js("/api/placering")
+        andra = next(x["id"] for x in info["lista"] if x["id"] != info["aktivt"])
+        s.js("/api/projekt/byt", {"id": andra})
+        data = json.loads(json.dumps(a["data"]))
+        data.setdefault("objekt", []).append({"typ": "uttag1", "x": 1, "y": 1, "anm": "t1"})
+        for v, kropp in (("/api/placering", {"data": data, "bas": a["data"]}), ("/api/export", {}), ("/api/paket", {"sort": "granskning"})):
+            s.js(v, {**kropp, "projekt": info["aktivt"]}, kod=409)
+        assert not s.js("/api/placering")["data"]["objekt"] or anm(s.js("/api/placering")["data"]) == []
+
+
+@scenario
+def tva_ai_och_sida(c):
+    """AI:n lägger in med kommandot medan två sidor sparar: allt finns kvar."""
+    p = c.lagenhet()
+    with Tva(c, p) as w:
+        for i in range(3):
+            w.f.js(LAGG % (1000 + i * 500, 2000, "", f"t{i}a"))
+            w.g.js(LAGG % (1000 + i * 500, 4000, "", f"t{i}b"))
+            c.lagg_in(p, objekt=[{"typ": "uttag1", "x": 1000 + i * 500, "y": 5000, "anm": f"t{i}c"}])
+        time.sleep(3)
+        assert anm(synk(c, w, w.g)) == sorted(f"t{i}{x}" for i in range(3) for x in "abc")
+
+
+@scenario
+def webb_angra_gruppering(c):
+    """Ctrl+Z efter «Gruppera» tar tillbaka grupperna och lämnar rummen."""
+    p = c.lagenhet()
+    c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": 2000, "y": 200}])
+    with Webb(c, p) as w:
+        rum = len(c.placering(p)["meta"]["rum"])
+        fore = w.f.js("JSON.stringify(PL.objekt.map(o=>o.grupp||''))")
+        w.f.js("$('#ggrp').click()")
+        w.f.vanta("!dirty && !saving && PL.objekt.at(-1).grupp", vad="grupperingen")
+        w.f.tangent("z", "KeyZ", ctrl=True)
+        w.f.vanta(f"!dirty && !saving && JSON.stringify(PL.objekt.map(o=>o.grupp||''))==={json.dumps(fore)}", vad="ångringen")
+        assert len(c.placering(p)["meta"]["rum"]) == rum
+
+
 # ================================================================ dokumentation
 @scenario
 def dok_lankar(c):

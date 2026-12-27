@@ -1217,8 +1217,27 @@ addEventListener('resize',resize);
 
 /* ---------- data ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
-function pushUndo(){undo.push(JSON.stringify({o:PL.objekt,g:PL.grupper,f:(PL.meta||{}).genomforingar,u:(PL.meta||{}).rum}));if(undo.length>150)undo.shift()}
-function doUndo(){if(!undo.length)return;const s=JSON.parse(undo.pop());PL.objekt=s.o;PL.grupper=s.g;PL.meta=PL.meta||{};if(s.f===undefined)delete PL.meta.genomforingar;else PL.meta.genomforingar=s.f;if(s.u===undefined)delete PL.meta.rum;else PL.meta.rum=s.u;rumVal=-1;sel=-1;changed(true);uiAll()}
+/* Ångra: varje steg bär läget före (fore) och efter (efter) min egen ändring. Har någon annan ändrat sedan dess (yttre) tas bara min
+   ändring tillbaka, så att deras finns kvar. */
+const snap=()=>JSON.stringify({o:PL.objekt,g:PL.grupper,f:(PL.meta||{}).genomforingar,u:(PL.meta||{}).rum});
+const somPL=s=>{const meta={};if(s.f!==undefined)meta.genomforingar=s.f;if(s.u!==undefined)meta.rum=s.u;return {objekt:s.o,grupper:s.g||{},meta}};
+function lagraUndo(fore){undo.push({fore,efter:null,yttre:false});if(undo.length>150)undo.shift()}
+function pushUndo(){lagraUndo(snap())}
+let angrar=false;
+async function doUndo(){
+  if(angrar||!undo.length)return;angrar=true;
+  try{
+    const u=undo.pop();let s=JSON.parse(u.fore);
+    if(u.yttre&&u.efter){
+      const r=await api('/api/slaihop',{bas:somPL(JSON.parse(u.efter)),data:somPL(s),deras:somPL(JSON.parse(snap()))});
+      const m=r.data.meta||{};s={o:r.data.objekt||[],g:r.data.grupper||{},f:m.genomforingar,u:m.rum};
+    }
+    PL.objekt=s.o;PL.grupper=s.g;PL.meta=PL.meta||{};
+    if(s.f===undefined)delete PL.meta.genomforingar;else PL.meta.genomforingar=s.f;
+    if(s.u===undefined)delete PL.meta.rum;else PL.meta.rum=s.u;
+    rumVal=-1;sel=-1;changed(true,true);uiAll();
+  }catch(e){toast('Kunde inte ångra: '+e.message)}finally{angrar=false}
+}
 let saveT=0;
 let rutT=0;
 let LIT={};
@@ -1317,15 +1336,47 @@ async function hamtaMaterial(){
     if(x)val[post]={tillverkare:x.tillverkare,artikelnr:x.artikelnr||'',e_nr:x.e_nr};else delete val[post];
     changed();hamtaMaterial()});
 }
-function changed(skipUndo){dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);redraw();uiGroups();uiSel();uiHojder();hamtaRutter()}
+function changed(skipUndo,angring){const u_=undo[undo.length-1];if(!angring&&u_&&!u_.yttre){tilldelaId();u_.efter=snap()}      // id:t först: ångringen känner igen objekt på det
+  dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);redraw();uiGroups();uiSel();uiHojder();hamtaRutter()}
+/* Två kan rita i samma projekt: sidan skickar med BAS (det den senast hade gemensamt med servern) och servern slår ihop. */
+const KLIENT=Math.random().toString(36).slice(2);
+let BAS=null;
+const upptagen=()=>!!(drag||draft||gdrag||gdraft||rdrag||rdraft||$('#tin').style.display==='block');
+function taEmot(data,mt,egetSteg){      // tar in serverns version; egetSteg: Ctrl+Z ska kunna ta bort ändringen (skript eller AI)
+  const sist=undo[undo.length-1];if(sist&&!sist.efter)sist.efter=snap();
+  undo.forEach(u=>u.yttre=true);
+  if(egetSteg)pushUndo();
+  const id=sel>=0&&PL.objekt[sel]?PL.objekt[sel].id:null;
+  BAS=JSON.stringify(data);PL=data;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];mtime=mt;
+  if(egetSteg)undo[undo.length-1].efter=snap();
+  sel=id?PL.objekt.findIndex(o=>o.id===id):-1;rumVal=-1;
+  if(REGEL)regelLage(false);uiAll();hamtaRutter();syncMetaUI();redraw();
+}
+function bytNamn(pl,byt){      // servern gav mina nya objekt eller grupper andra namn: samma namn här, så att de inte blir två
+  const id=byt.id||{},gr=byt.grupp||{};
+  for(const o of pl.objekt||[]){if(id[o.id])o.id=id[o.id];if(id[o.matas_fran])o.matas_fran=id[o.matas_fran];if(gr[o.grupp])o.grupp=gr[o.grupp]}
+  for(const [a,b] of Object.entries(gr))if(pl.grupper&&pl.grupper[a]){pl.grupper[b]=pl.grupper[a];delete pl.grupper[a]}
+}
+function bytIUndo(byt){      // samma namnbyte i ångrastegen
+  for(const u of undo)for(const k of ['fore','efter'])if(u[k]){const s=JSON.parse(u[k]),p={objekt:s.o,grupper:s.g||{}};bytNamn(p,byt);s.o=p.objekt;s.g=p.grupper;u[k]=JSON.stringify(s)}
+}
 async function save(){
   if(saving){saveT=setTimeout(save,200);return}
-  saving=true;try{const nya=tilldelaId();const r=await api('/api/placering',{data:PL,mtime});mtime=r.mtime;dirty=false;if(nya){redraw();uiSel()}return true}
-  catch(e){
-    if(e.status===409){          // filen ändrades av något annat sedan sidan läste den: skriv inte över, visa filens version
-      clearTimeout(saveT);dirty=false;
-      try{const p=await api('/api/placering');if(REGEL)regelLage(false);PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();syncMetaUI();toast('Placeringen ändrades i filen medan du redigerade. Sidan visar nu filens version; din senaste ändring är inte sparad.')}catch(e2){toast('Kunde inte spara: '+e.message)}
-    }else toast('Kunde inte spara: '+e.message)
+  saving=true;try{
+    const nya=tilldelaId();if(nya){redraw();uiSel()}
+    const skickat=JSON.stringify(PL);
+    const r=await api('/api/placering',{data:JSON.parse(skickat),bas:JSON.parse(BAS),mtime,projekt:INFO.aktivt,klient:KLIENT});
+    if(r.byt&&[r.byt.id,r.byt.grupp].some(x=>x&&Object.keys(x).length))bytIUndo(r.byt);
+    if(!r.data){BAS=skickat;mtime=r.mtime}
+    else if(upptagen()||JSON.stringify(PL)!==skickat){      // jag har hunnit rita mer: mtime behålls, så att hela versionen hämtas sedan
+      const b=JSON.parse(skickat);bytNamn(b,r.byt||{});bytNamn(PL,r.byt||{});BAS=JSON.stringify(b);redraw();
+    }else taEmot(r.data,r.mtime);
+    if(r.konflikter&&r.konflikter.length)toast(r.konflikter.join(' · '));
+    dirty=JSON.stringify(PL)!==BAS;if(dirty){clearTimeout(saveT);saveT=setTimeout(save,250)}
+    return true;
+  }catch(e){
+    if(e.status===409){dirty=false;clearTimeout(saveT);await ladda();toast(e.message)}
+    else toast('Kunde inte spara: '+e.message)
   }finally{saving=false;redraw()}
   return false;
 }
@@ -1335,10 +1386,16 @@ async function sparaFarskt(){
   if(await save()!==true)throw new Error('Placeringen kunde inte sparas, så ingenting skrevs. Titta på ritningen och försök igen.');
 }
 async function poll(){
-  if(dirty||drag||draft||gdrag||gdraft||rdrag||rdraft)return;
+  const upp=()=>dirty||saving||upptagen();
+  if(upp())return;
   try{const r=await api('/api/mtime');
     if(INFO&&r.projekt&&r.projekt!==INFO.aktivt){await ladda();toast('Projektet byttes: '+INFO.namn);return}
-    if(r.mtime!==mtime){const p=await api('/api/placering');pushUndo();if(REGEL)regelLage(false);PL=p.data;mtime=p.mtime;sel=-1;rumVal=-1;uiAll();hamtaRutter();redraw();syncMetaUI();toast('Placeringen uppdaterades ur filen')}}catch(e){}
+    if(r.mtime!==mtime){const p=await api('/api/placering');
+      if(upp()||r.klient===KLIENT&&JSON.stringify(p.data)===BAS){mtime=upp()?mtime:p.mtime;return}
+      const annan=!!r.klient&&r.klient!==KLIENT;
+      taEmot(p.data,p.mtime,!r.klient);
+      toast(annan?'En annan användare ändrade ritningen.':'Placeringen ändrades i filen (ett skript eller en AI). Ctrl+Z ångrar.')}
+  }catch(e){}
 }
 
 /* ---------- snap, träff ---------- */
@@ -2212,10 +2269,10 @@ $('#ggrp').onclick=async()=>{
   const n=$('#ggnot');
   try{
     commitTextInput();
-    const forst=JSON.stringify({o:PL.objekt,g:PL.grupper});
+    const forst=snap();
     const r=await api('/api/gruppera',{data:PL});
     if(!r.info.nya_grupper.length){n.textContent='Inga uttag utan grupp att dela in.';return}
-    undo.push(forst);if(undo.length>150)undo.shift();
+    lagraUndo(forst);
     PL.objekt=r.objekt;PL.grupper=r.grupper;sel=-1;changed();uiAll();
     const k=r.info.utan_grupp_kvar.uttag3;
     n.textContent=`${r.info.uttag} uttag delades in i ${r.info.nya_grupper.length} grupper (${r.info.nya_grupper.join(', ')}), högst ${r.per_kabel} per kabel`
@@ -2230,10 +2287,10 @@ $('#gbel').onclick=async()=>{
   const n=$('#gbnot');
   try{
     commitTextInput();
-    const forst=JSON.stringify({o:PL.objekt,g:PL.grupper});
+    const forst=snap();
     const r=await api('/api/gruppera_belysning',{data:PL});
     if(!r.info.nya_grupper.length){n.textContent='Inga armaturer utan grupp att dela in.';return}
-    undo.push(forst);if(undo.length>150)undo.shift();
+    lagraUndo(forst);
     PL.objekt=r.objekt;PL.grupper=r.grupper;sel=-1;changed();uiAll();
     const NAMN={tak:'tak',ute:'utomhus',nod:'nöd'};
     n.textContent=`${r.info.armaturer} armaturer delades in i ${r.info.nya_grupper.length} grupper: `+Object.entries(r.info.per_klass).map(([k,a])=>`${NAMN[k]} ${a.join(' + ')}`).join(', ')
@@ -2246,10 +2303,10 @@ $('#gstyr').onclick=async()=>{
   const n=$('#gsnot');
   try{
     commitTextInput();
-    const forst=JSON.stringify({o:PL.objekt,g:PL.grupper});
+    const forst=snap();
     const r=await api('/api/gruppera_styrning',{data:PL});
     if(!r.info.nya_grupper.length){n.textContent='Inga brytare utan grupp att dela in.';return}
-    undo.push(forst);if(undo.length>150)undo.shift();
+    lagraUndo(forst);
     PL.objekt=r.objekt;PL.grupper=r.grupper;sel=-1;changed();uiAll();
     n.textContent=`${r.info.brytare} brytare delades in i ${r.info.nya_grupper.length} styrgrupper: `+r.info.per_rum.map(p=>`${p.grupp} ${p.rum||'utanför ritade rum'} ${p.antal}`).join(', ')
       +(r.info.central?'':'. Ingen central placerad: ordningen utgår från brytaren längst upp till vänster')
@@ -2536,8 +2593,7 @@ function uiAll(){uiGroups();uiSel();uiHojder()}
 async function paket(sort){
   if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
-  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort});
-    if(j.mtime!==mtime){const p=await api('/api/placering');PL=p.data;mtime=p.mtime;uiAll();syncMetaUI()}
+  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort,projekt:INFO.aktivt});      // stämpeln i filen hämtas av poll()
     ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
   catch(e){ut.textContent='Gick inte: '+e.message}}
 $('#tillgransk').onclick=()=>paket('granskning');
@@ -2546,7 +2602,7 @@ $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
     commitTextInput();await sparaFarskt();
-    const j=await api('/api/export',{data:PL,mtime});mtime=j.mtime;
+    const j=await api('/api/export',{projekt:INFO.aktivt});      // servern exporterar filen, med andras ändringar
     let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
     if(j.bara_e||j.passmarken.length||j.ram==='underlag'){
       h+='<div style="margin-top:6px;font-size:12px">DXF: '+(j.bara_e?'bara el-lager (ingen bakgrund). ':'')+(j.ram==='underlag'?'Koordinater i underlagets system. ':'Koordinater i projektets system. ')
@@ -2615,7 +2671,7 @@ async function ladda(){
   const [b,bib,info,mob]=await Promise.all([api('/api/bakgrund'),api('/api/symboler'),api('/api/projekt'),api('/api/mobler').catch(()=>null)]);
   MOBLER=mob;if(mob&&mob.fel)toast(mob.fel);
   BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;for(const [i_,har] of [['#kartabtn',info.har_karta],['#treddbtn',info.har_3d]]){const k_=$(i_);if(k_)k_.hidden=!har}$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
-  const p=await api('/api/placering');PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
+  const p=await api('/api/placering');BAS=JSON.stringify(p.data);PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
   if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};$('#gtab tbody').dataset.sig='';
   buildPalette();resize();fit();uiProject();uiAll();setTool('select');
   for(const [namn,u] of Object.entries(UTE))u.win.document.title=eget_titel(namn);      // projektet kan ha bytts
