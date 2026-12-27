@@ -480,6 +480,16 @@ def _storsta_klungan(punkter, max_spann=2_000_000.0, lucka=500_000.0):
     return punkter
 
 
+def refererade(dxf):
+    """Filer ritningen hänvisar till (xref): block med flagga 4."""
+    ut = []
+    for typ, par in _las_poster(dxf)[1]:
+        d = _d(par)
+        if typ == "BLOCK" and int(_f(d, 70)) & 4:
+            ut.append(d.get(1) or d.get(2, ""))
+    return ut
+
+
 def fonster(m, ej, faktor):
     """(x0, y0, x1, y1) i mm som förhandsbilden och planytan väljs i. Avvikande enstaka objekt långt bort
     (rubrikfält, förlorade punkter) får inte krympa planen: percentilfönster om det är mycket mindre än

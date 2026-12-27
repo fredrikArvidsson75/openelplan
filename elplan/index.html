@@ -2536,7 +2536,7 @@ $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
     commitTextInput();await save();
-    const j=await api('/api/export',{data:PL});
+    const j=await api('/api/export',{data:PL,mtime});
     let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
     if(j.bara_e||j.passmarken.length||j.ram==='underlag'){
       h+='<div style="margin-top:6px;font-size:12px">DXF: '+(j.bara_e?'bara el-lager (ingen bakgrund). ':'')+(j.ram==='underlag'?'Koordinater i underlagets system. ':'Koordinater i projektets system. ')
@@ -2604,7 +2604,7 @@ async function ladda(){
   dirty=false;clearTimeout(saveT);
   const [b,bib,info,mob]=await Promise.all([api('/api/bakgrund'),api('/api/symboler'),api('/api/projekt'),api('/api/mobler').catch(()=>null)]);
   MOBLER=mob;if(mob&&mob.fel)toast(mob.fel);
-  BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
+  BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;for(const [i_,har] of [['#kartabtn',info.har_karta],['#treddbtn',info.har_3d]]){const k_=$(i_);if(k_)k_.hidden=!har}$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
   const p=await api('/api/placering');PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
   if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};$('#gtab tbody').dataset.sig='';
   buildPalette();resize();fit();uiProject();uiAll();setTool('select');

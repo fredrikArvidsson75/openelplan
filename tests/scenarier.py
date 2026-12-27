@@ -1,0 +1,859 @@
+"""Scenarier: hela OpenElplan så som en ny användare och dennes AI kör det.
+
+    python tests/scenarier.py                 alla
+    python tests/scenarier.py --lista         namnen
+    python tests/scenarier.py --bara paket    de vars namn innehåller «paket»
+
+Varje scenario får en egen tom mapp, som också är hemmapp: inget skrivs utanför den. Påhittade ritningar och mått.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+import pymupdf as fitz
+
+ROT = Path(os.environ.get("ELPLAN_TEST_ROT") or Path(__file__).resolve().parent.parent)
+PROGRAM = ROT / "elplan" / "elplan.py"
+TESTRIT = ROT / "exempel" / "testritningar"
+SCENARIER = []
+
+
+class Hoppad(Exception):
+    pass
+
+
+def scenario(f):
+    SCENARIER.append(f)
+    return f
+
+
+def ledig_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Ctx:
+    def __init__(self, tmp):
+        self.tmp = Path(tmp)
+        self.projekt = self.tmp / "mina_projekt"
+        self.projekt.mkdir()
+        self.uppdrag = self.tmp / "projekt"      # motsvarar repots projekt/, med exempelprojektet
+        shutil.copytree(ROT / "projekt" / "exempel", self.uppdrag / "exempel")
+        self.miljo = {**os.environ, "ELPLAN_PROJEKT": str(self.uppdrag), "ELPLAN_MINA_PROJEKT": str(self.projekt),
+                      "ELPLAN_EGNA_SYMBOLER": str(self.tmp / "egna_symboler.json"), "PYTHONUTF8": "1",
+                      "USERPROFILE": str(self.tmp), "HOME": str(self.tmp)}
+
+    # ---- kommandon
+    def cli(self, *a, ok=True, tid=240):
+        k = subprocess.run([sys.executable, str(PROGRAM), *map(str, a)], env=self.miljo, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=tid, cwd=self.tmp)
+        ut = k.stdout + k.stderr
+        assert "Traceback" not in ut, f"{a[:3]} kraschade:\n{ut[-900:]}"
+        if ok:
+            assert k.returncode == 0, f"{a[:3]} gav kod {k.returncode}:\n{ut[-600:]}"
+        else:
+            assert k.returncode != 0, f"{a[:3]} skulle ha vägrats men gick igenom:\n{ut[-600:]}"
+        return k.stdout if ok else ut
+
+    def nytt(self, ritning=None, namn="Prov", *extra):
+        self.cli("--nytt", ritning or TESTRIT / "block.dxf", "--namn", namn, *extra)
+        filer = sorted(self.projekt.glob("*/elplan_projekt.json"), key=lambda p: p.stat().st_mtime)
+        assert filer, "inget projekt skapades"
+        return filer[-1].parent
+
+    def pa(self, p, *a, **kw):
+        return self.cli("--projekt", p, *a, **kw)
+
+    def lagg_in(self, p, **data):
+        f = self.tmp / "in.json"
+        f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return self.pa(p, "--lagg-in", f)
+
+    def lagenhet(self, namn="Lgh"):
+        p = self.nytt(namn=namn)
+        self.lagg_in(p, rum=[{"namn": "Sovrum", "kontur": [0, 0, 4000, 3000]}, {"namn": "Kök", "kontur": [4000, 0, 8000, 3000]},
+                             {"namn": "Badrum", "kontur": [8000, 0, 10000, 3000]}],
+                     objekt=[{"typ": "central", "x": 300, "y": 100}, {"typ": "uttag_dubbel", "x": 1500, "y": 100, "grupp": "G1"},
+                             {"typ": "uttag_dubbel", "x": 5000, "y": 100, "grupp": "G2"}, {"typ": "brytare", "x": 2500, "y": 100, "grupp": "G3"},
+                             {"typ": "lamputtag", "x": 2000, "y": 1500, "grupp": "G3"}, {"typ": "datauttag", "x": 3500, "y": 100}],
+                     grupper={"G1": {"sakring": "10"}, "G2": {"sakring": "16"}, "G3": {"sakring": "10"}})
+        return p
+
+    # ---- filer
+    @staticmethod
+    def arbete(p, namn):
+        traffar = list(Path(p).rglob(namn))
+        assert traffar, f"{namn} finns inte i {Path(p).name}"
+        return traffar[0]
+
+    def placering(self, p):
+        return json.loads(self.arbete(p, "placering.json").read_text(encoding="utf-8"))
+
+    # ---- server
+    def server(self, p):
+        return Server(self, p)
+
+
+class Server:
+    def __init__(self, ctx, p):
+        self.ctx, self.p, self.port = ctx, p, ledig_port()
+
+    def __enter__(self):
+        self.logg = open(self.ctx.tmp / f"server{self.port}.log", "w", encoding="utf-8")
+        self.proc = subprocess.Popen([sys.executable, str(PROGRAM), "--projekt", str(self.p), "--port", str(self.port), "--ingen-webblasare"],
+                                     env=self.ctx.miljo, stdout=self.logg, stderr=subprocess.STDOUT, cwd=self.ctx.tmp)
+        for _ in range(120):
+            try:
+                self.anrop("/")
+                return self
+            except OSError:
+                assert self.proc.poll() is None, "servern avslutades: " + self.text()[-600:]
+                time.sleep(0.25)
+        raise AssertionError("servern svarade inte på 30 s")
+
+    def __exit__(self, *a):
+        self.proc.terminate()
+        self.proc.wait(timeout=20)
+        self.logg.close()
+
+    def text(self):
+        self.logg.flush()
+        return Path(self.logg.name).read_text(encoding="utf-8", errors="replace")
+
+    def anrop(self, vag, data=None, rå=None, huvud=None):
+        """(status, kropp). Ett svar med felkod är ett svar; en bruten anslutning är ett undantag."""
+        kropp = rå if rå is not None else None if data is None else json.dumps(data).encode()
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}{vag}", kropp, {"Content-Type": "application/json", **(huvud or {})})
+        try:
+            with urllib.request.urlopen(r, timeout=120) as s:
+                return s.status, s.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def js(self, vag, data=None, kod=200, **kw):
+        status, kropp = self.anrop(vag, data, **kw)
+        assert status == kod, f"{vag}: {status} i stället för {kod}: {kropp[:300]!r}"
+        return json.loads(kropp)
+
+
+def pdf_text(f):
+    with fitz.open(f) as d:
+        return "\n".join(s.get_text() for s in d)
+
+
+def ritning_pdf(mal, mm_bred=10000, mm_hog=6000, skala=50):
+    """En rektangel med kända verkliga mått, ritad i given skala, plus några väggar så att den inte ser skannad ut."""
+    pt = 72 / 25.4 / skala
+    d = fitz.open()
+    s = d.new_page(width=842, height=595)
+    x0, y0 = 100, 100
+    s.draw_rect(fitz.Rect(x0, y0, x0 + mm_bred * pt, y0 + mm_hog * pt))
+    for i in range(1, 60):
+        s.draw_line((x0 + i * 5, y0), (x0 + i * 5, y0 + 10))
+    d.save(mal)
+    return x0, y0, x0 + mm_bred * pt, y0 + mm_hog * pt
+
+
+HELA = "50,50,800,560"
+
+
+def vaggar_bredd(p):
+    """Bredd och höjd i mm på det längsta i underlaget."""
+    bak = json.loads(Ctx.arbete(p, "bakgrund.json").read_text(encoding="utf-8"))
+    xs, ys = [], []
+
+    def samla(v):
+        if isinstance(v, list) and len(v) >= 2 and all(isinstance(t, (int, float)) for t in v[:2]) and len(v) == 2:
+            xs.append(v[0])
+            ys.append(v[1])
+        elif isinstance(v, (list, dict)):
+            for t in (v.values() if isinstance(v, dict) else v):
+                samla(t)
+
+    samla(bak["figurer"])
+    return (max(xs) - min(xs), max(ys) - min(ys), min(xs), min(ys)) if xs else (0, 0, 0, 0)
+
+
+# ================================================================ start
+@scenario
+def start_exempelprojektet(c):
+    """README: exempelprojektet öppnas, sidan och alla läsanrop svarar utan serverfel."""
+    p = c.tmp / "exempel"
+    shutil.copytree(ROT / "projekt" / "exempel", p)
+    with c.server(p) as s:
+        fel = []
+        assert s.js("/api/projekt")["har_karta"] == (ROT / "elplan" / "systemkarta.html").exists()
+        for v in ("/", "/api/placering", "/api/bakgrund", "/api/symboler", "/api/projekt", "/api/mobler", "/api/tb", "/api/krav",
+                  "/api/regelvy", "/api/egenkontroll", "/api/mtime", "/oversikt", "/egenkontroll", "/krav", "/karta", "/3d",
+                  "/api/3d/status", "/api/modell/lista", "/api/stallverk/katalog", "/api/uppdrag/info", "/blad/enlinje.pdf",
+                  "/blad/kabellista.pdf", "/blad/stallverk.pdf", "/blad/huvudledning.pdf", "/blad/ljusberakning.pdf", "/finns/inte"):
+            status, kropp = s.anrop(v)
+            if status >= 500:
+                fel.append(f"{v}: {status} {kropp[:150]!r}")
+        assert not fel, "\n".join(fel)
+        assert "Traceback" not in s.text(), s.text()[-600:]
+
+
+@scenario
+def start_alla_skarmanrop(c):
+    """De beräkningar sidan gör medan man ritar svarar för en lägenhet."""
+    p = c.lagenhet()
+    with c.server(p) as s:
+        data = s.js("/api/placering")["data"]
+        fel = []
+        for v, extra in [("/api/rutter", {}), ("/api/tjockisar", {}), ("/api/etiketter", {}), ("/api/material", {}),
+                         ("/api/kabellista", {}), ("/api/losa_trad", {}), ("/api/littera", {}), ("/api/handlingar", {}),
+                         ("/api/ljus", {}), ("/api/gruppera", {}), ("/api/gruppera_belysning", {}), ("/api/gruppera_styrning", {}),
+                         ("/api/metadata", {"i": 1})]:
+            status, kropp = s.anrop(v, {"data": data, **extra})
+            if status >= 500:
+                fel.append(f"{v}: {status} {kropp[:200]!r}")
+        assert not fel, "\n".join(fel)
+
+
+@scenario
+def start_tomt_projekt_alla_kommandon(c):
+    """Ett nytt projekt utan något inlagt: varje kommando ger ett svar eller ett begripligt fel, ingen krasch."""
+    p = c.nytt()
+    fel = []
+    for a in (["--kontroll"], ["--export"], ["--material"], ["--symboler"], ["--regler"], ["--fragor"], ["--innehall"], ["--dorrar", "--torr"],
+              ["--kopplingar"], ["--effekt"], ["--ljusrum"], ["--nodljus"], ["--gruppkabel"], ["--maxa"], ["--fokus"], ["--underlag"],
+              ["--underlag"], ["--placera-torr"], ["--skap-torr"], ["--klasskoder-torr"], ["--rikta", "alla"], ["--varfor", "XD102-01"],
+              ["--granskning"]):
+        k = subprocess.run([sys.executable, str(PROGRAM), "--projekt", str(p), *a], env=c.miljo, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=240)
+        ut = k.stdout + k.stderr
+        if "Traceback" in ut:
+            fel.append(f"{' '.join(a)}: {ut.strip().splitlines()[-1][:200]}")
+    assert not fel, "\n".join(fel)
+
+
+@scenario
+def start_utan_exempelprojektet(c):
+    """Den som tagit bort projekt/exempel kan fortfarande lägga upp ett projekt, och sidan kommer upp utan något projekt."""
+    shutil.rmtree(c.uppdrag / "exempel")
+    c.cli("--help")
+    p = c.nytt()
+    c.pa(p, "--kontroll")
+    shutil.rmtree(c.projekt)
+    port = ledig_port()
+    proc = subprocess.Popen([sys.executable, str(PROGRAM), "--port", str(port), "--ingen-webblasare"], env=c.miljo, cwd=c.tmp,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for v in ("/", "/api/projekt", "/api/bakgrund", "/api/placering", "/api/symboler"):
+            for _ in range(120):
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}{v}", timeout=30) as r:
+                        assert r.status == 200
+                    break
+                except urllib.error.HTTPError as e:
+                    raise AssertionError(f"tom start: {v} gav {e.code}: {e.read()[:200]!r}")
+                except OSError:
+                    assert proc.poll() is None, "servern utan projekt avslutades"
+                    time.sleep(0.25)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
+@scenario
+def start_fel_projektsokvag(c):
+    """Fel sökväg och trasig projektfil ger ett begripligt fel."""
+    c.cli("--projekt", c.tmp / "finns_inte", "--kontroll", ok=False)
+    t = c.tmp / "trasig"
+    t.mkdir()
+    (t / "elplan_projekt.json").write_text("{inte json", encoding="utf-8")
+    c.cli("--projekt", t, "--kontroll", ok=False)
+
+
+# ================================================================ underlag
+@scenario
+def underlag_dxf_matt_i_mm(c):
+    p = c.nytt(TESTRIT / "block.dxf", "Block")
+    b, h, _, _ = vaggar_bredd(p)
+    assert 11000 < b < 13000 and 7000 < h < 9000, (b, h)
+
+
+@scenario
+def underlag_dxf_meter(c):
+    p = c.nytt(TESTRIT / "meter.dxf", "Meter")
+    b, h, _, _ = vaggar_bredd(p)
+    assert 2000 < b < 200000, f"meterritningen blev {b:.0f} x {h:.0f} mm"
+
+
+@scenario
+def underlag_dxf_kartkoordinater(c):
+    """Stora koordinater behålls, och exporten ligger kvar i dem."""
+    p = c.nytt(TESTRIT / "kartkoordinater.dxf", "Karta")
+    b, h, x0, y0 = vaggar_bredd(p)
+    assert abs(x0) > 10000 or abs(y0) > 10000, (x0, y0)
+    c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": x0 + b / 2, "y": y0 + h / 2}])
+    c.pa(p, "--export")
+    dxf = c.arbete(p, "*_El_plan_prelim.dxf").read_text(encoding="utf-8", errors="replace").split()
+    assert any(t.replace(".", "", 1).lstrip("-").isdigit() and abs(float(t) - (x0 + b / 2)) < 2000 for t in dxf), "objektet ligger inte i filens koordinater"
+
+
+@scenario
+def underlag_dxf_saknad_referens(c):
+    ut = c.cli("--nytt", TESTRIT / "referens-saknas.dxf", "--namn", "Ref", ok=False)
+    assert "modell.dwg" in ut, "användaren får inte veta vilken fil som saknas:\n" + ut[-600:]
+
+
+@scenario
+def underlag_pdf_skala(c):
+    f = c.tmp / "plan.pdf"
+    ritning_pdf(f)
+    p = c.nytt(f, "Pdf", "--skala", "50", "--visa-pt", HELA)
+    b, h, _, _ = vaggar_bredd(p)
+    assert abs(b - 10000) < 50 and abs(h - 6000) < 50, f"10 x 6 m blev {b:.0f} x {h:.0f} mm"
+
+
+@scenario
+def underlag_pdf_kalibrering(c):
+    f = c.tmp / "plan.pdf"
+    x0, y0, x1, _ = ritning_pdf(f)
+    p = c.nytt(f, "Kal", "--kal", f"{x0},{y0},{x1},{y0},10000", "--visa-pt", HELA)
+    b, h, _, _ = vaggar_bredd(p)
+    assert abs(b - 10000) < 60, f"10 m blev {b:.0f} mm"
+
+
+@scenario
+def underlag_pdf_utan_skala_vagras(c):
+    f = c.tmp / "plan.pdf"
+    ritning_pdf(f)
+    ut = c.cli("--nytt", f, "--namn", "X", ok=False)
+    assert "skala" in ut.lower() and not any(c.projekt.glob("*/elplan_projekt.json")), ut
+
+
+@scenario
+def underlag_orimliga_varden_vagras(c):
+    f = c.tmp / "plan.pdf"
+    ritning_pdf(f)
+    for extra in (["--skala", "0"], ["--skala", "-50"], ["--skala", "50", "--visa-pt", "1,2"], ["--skala", "50", "--visa-pt", "a,b,c,d"],
+                  ["--kal", "1,1,1,1,0", "--visa-pt", HELA], ["--skala", "50", "--ritningsskala", "0.1", "--visa-pt", HELA]):
+        c.cli("--nytt", f, "--namn", "X", *extra, ok=False)
+    assert not any(c.projekt.glob("*/elplan_projekt.json")), "ett projekt blev kvar efter ett vägrat försök"
+
+
+@scenario
+def underlag_trasiga_filer(c):
+    for namn, data in (("tom.dxf", b""), ("skrap.dxf", b"hej\nhopp\n" * 50), ("tom.pdf", b""), ("halv.pdf", b"%PDF-1.7\n%skrap"),
+                       ("text.txt", b"inte en ritning"), ("bild.dwg", b"AC1032" + b"\0" * 100)):
+        f = c.tmp / namn
+        f.write_bytes(data)
+        c.cli("--nytt", f, "--namn", "X", "--skala", "50", "--visa-pt", HELA, ok=False)
+    c.cli("--nytt", c.tmp / "finns_inte.dxf", "--namn", "X", ok=False)
+    kvar = list(c.projekt.glob("*/elplan_projekt.json"))
+    assert not kvar, f"projekt blev kvar: {kvar}"
+
+
+@scenario
+def underlag_via_webben(c):
+    """Uppladdning och bygge genom serverns anrop, som knappen Nytt projekt."""
+    p = c.nytt(namn="Forsta")
+    f = c.tmp / "plan.pdf"
+    x0, y0, x1, y1 = ritning_pdf(f)
+    with c.server(p) as s:
+        up = json.loads(s.anrop("/api/underlag/ladda", rå=f.read_bytes(), huvud={"X-Filnamn": "plan.pdf"})[1])
+        assert up.get("id"), up
+        svar = s.js("/api/underlag/bygg", {"id": up["id"], "namn": "Webbprojekt", "skala": 50, "visa_pt": [x0 - 10, y0 - 10, x1 + 10, y1 + 10]})
+        assert "Webbprojekt" in json.dumps(svar, ensure_ascii=False), svar
+        assert (c.projekt / "Webbprojekt" / "elplan_projekt.json").exists()
+        s.js("/api/underlag/bygg", {"id": up["id"], "namn": "Webbprojekt", "skala": 50, "visa_pt": [x0, y0, x1, y1]}, kod=400)
+        for data, namn in ((b"skrap", "x.pdf"), (b"", "tom.dxf")):
+            assert s.anrop("/api/underlag/ladda", rå=data, huvud={"X-Filnamn": namn})[0] == 400
+
+
+# ================================================================ namn och mappar
+@scenario
+def namn_svenska_tecken_och_mellanslag(c):
+    p = c.lagenhet("Östra Ängen, hus Å")
+    c.pa(p, "--export")
+    c.pa(p, "--leverans", "--skede", "BH")
+    assert "ÖSTRA ÄNGEN" in pdf_text(c.arbete(p, "Kraft*.pdf")).upper()
+
+
+@scenario
+def namn_otillatna_tecken(c):
+    """Snedstreck, kolon, punkter och mycket långa namn hamnar aldrig utanför projektmappen."""
+    for namn in ("Hus A/B: etapp 2?", "..\\..\\utanfor", "CON", "A" * 120):
+        k = subprocess.run([sys.executable, str(PROGRAM), "--nytt", str(TESTRIT / "block.dxf"), "--namn", namn], env=c.miljo,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=200)
+        assert "Traceback" not in k.stdout + k.stderr, f"{namn[:30]}: {(k.stdout + k.stderr)[-500:]}"
+    ute = [f for f in c.tmp.rglob("elplan_projekt.json") if c.projekt not in f.parents and c.uppdrag not in f.parents]
+    assert not ute, ute
+
+
+@scenario
+def namn_samma_tva_ganger(c):
+    p = c.lagenhet("Samma")
+    fore = c.arbete(p, "placering.json").read_bytes()
+    c.cli("--nytt", TESTRIT / "block.dxf", "--namn", "Samma", ok=False)
+    assert c.arbete(p, "placering.json").read_bytes() == fore
+
+
+@scenario
+def mapp_struktur_och_lasmig(c):
+    p = c.nytt()
+    text = (p / "LÄS MIG.md").read_text(encoding="utf-8")
+    mall = json.loads((ROT / "elplan" / "projektmall.json").read_text(encoding="utf-8"))
+    for roll, mapp in mall["roller"].items():
+        assert (p / mapp).is_dir() and mapp in text, f"{roll}: {mapp}"
+    assert c.arbete(p, "block.dxf").parent == p / mall["roller"]["underlag"]
+
+
+@scenario
+def mapp_flyttad(c):
+    """Hela projektmappen kan flyttas och döpas om."""
+    p = c.lagenhet()
+    ny = c.tmp / "flyttad hit" / "Annat namn"
+    ny.parent.mkdir()
+    shutil.move(str(p), str(ny))
+    c.pa(ny, "--export")
+    assert list(ny.rglob("*_El_plan_prelim.pdf")) and not p.exists()
+
+
+@scenario
+def mapp_gammalt_platt_projekt(c):
+    """Ett projekt från före mappstrukturen fungerar oförändrat, också granskning."""
+    p = c.tmp / "platt"
+    shutil.copytree(ROT / "projekt" / "exempel", p)
+    fore = {f.name for f in p.iterdir()}
+    c.lagg_in(p, objekt=[{"typ": "uttag1", "x": 3000, "y": 3000}])
+    c.pa(p, "--export")
+    assert (p / "placering.json").exists() and "bakgrund.json" in fore
+    assert not (p / "4 Genomförande").exists()
+
+
+# ================================================================ projektering
+@scenario
+def projektering_lagenhet(c):
+    p = c.lagenhet()
+    ut = json.loads(c.pa(p, "--kontroll"))
+    assert {"losa_tradar", "varningar", "inte_kontrollerat"} <= set(ut)
+    c.pa(p, "--rikta", "alla")
+    pl = c.placering(p)
+    assert len(pl["objekt"]) == 6 and len({o["id"] for o in pl["objekt"]}) == 6, "id saknas eller är dubbla"
+    assert all(abs(o["x"]) < 20000 and abs(o["y"]) < 20000 for o in pl["objekt"])
+
+
+@scenario
+def projektering_lagg_in_fel(c):
+    """Fel indata stoppar allt: inget halvt sparat."""
+    p = c.lagenhet()
+    fore = c.arbete(p, "placering.json").read_bytes()
+    for data in ({"objekt": [{"typ": "uttag_dubbel", "x": 1, "y": 2}, {"typ": "finns_inte", "x": 1, "y": 2}]},
+                 {"objekt": [{"typ": "uttag_dubbel"}]}, {"objekt": [{"typ": "uttag_dubbel", "x": "1000", "y": 0}]},
+                 {"rum": [{"namn": "R", "kontur": [1, 2]}]}, {"rum": [{"namn": "R", "kontur": ["a", "b", "c", "d"]}]},
+                 {"objekt": "fel"}, ["lista"], {"grupper": []}, {"grupper": {"G1": "10"}}):
+        f = c.tmp / "fel.json"
+        f.write_text(json.dumps(data), encoding="utf-8")
+        k = subprocess.run([sys.executable, str(PROGRAM), "--projekt", str(p), "--lagg-in", str(f)], env=c.miljo, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=120)
+        assert "Traceback" not in k.stdout + k.stderr, f"{data}: {(k.stdout + k.stderr).strip().splitlines()[-1][:200]}"
+        assert k.returncode != 0, f"{data} togs emot"
+    assert c.arbete(p, "placering.json").read_bytes() == fore, "placeringen ändrades"
+
+
+@scenario
+def projektering_handredigerad_placering(c):
+    """En AI eller människa skriver i placering.json: saknade fält och null får inte fälla exporten."""
+    p = c.nytt()
+    f = c.arbete(p, "bakgrund.json").with_name("placering.json")
+    fel = []
+    for data in ({"objekt": None, "grupper": None, "meta": None}, {}, {"objekt": [{"typ": "okand_sak", "x": 1, "y": 2}]},
+                 {"objekt": [{"typ": "uttag_dubbel", "x": 100, "y": 100}], "meta": {"rum": None, "hojder": None}},
+                 {"objekt": [{"typ": "uttag_dubbel", "x": 100, "y": 100, "grupp": "saknas", "rot": None}], "grupper": {}},
+                 {"objekt": [{"typ": "uttag_dubbel"}]}, {"objekt": [{"typ": "uttag_dubbel", "x": 100, "y": 100}]}, {"meta": {}}):
+        f.write_text(json.dumps(data), encoding="utf-8")
+        for flagga in ("--kontroll", "--export"):
+            k = subprocess.run([sys.executable, str(PROGRAM), "--projekt", str(p), flagga], env=c.miljo, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=200)
+            if "Traceback" in k.stdout + k.stderr:
+                fel.append(f"{flagga} {json.dumps(data)[:90]}: {(k.stdout + k.stderr).strip().splitlines()[-1][:150]}")
+    f.write_text("{halv", encoding="utf-8")
+    k = subprocess.run([sys.executable, str(PROGRAM), "--projekt", str(p), "--export"], env=c.miljo, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=200)
+    assert k.returncode != 0 and f.read_text(encoding="utf-8") == "{halv", "trasig placering skrevs över eller togs emot"
+    assert not fel, "\n".join(fel)
+
+
+@scenario
+def projektering_alla_symboler(c):
+    """Varje symbol i biblioteket går att placera, rita och exportera."""
+    p = c.nytt()
+    syms = json.loads((ROT / "elplan" / "symboler.json").read_text(encoding="utf-8"))
+    syms = syms.get("symboler", syms) if isinstance(syms, dict) else syms
+    obj = [{"typ": s["id"], "x": 500 + 1000 * (i % 11), "y": 500 + 900 * (i // 11)} for i, s in enumerate(syms)]
+    c.lagg_in(p, objekt=obj)
+    c.pa(p, "--export")
+    c.pa(p, "--material")
+    c.pa(p, "--kontroll")
+    assert len(c.placering(p)["objekt"]) == len(syms)
+
+
+@scenario
+def projektering_egna_regler(c):
+    """mina_regler ändrar svaret; en trasig regelfil varnar men stoppar inte."""
+    regler = ROT / "mina_regler"
+    if regler.exists() and any(regler.glob("*.json")):
+        raise Hoppad("mina_regler har redan egna filer")
+    p = c.lagenhet()
+    fore = c.pa(p, "--kontroll")
+    fanns = regler.exists()
+    regler.mkdir(exist_ok=True)
+    try:
+        (regler / "prov.json").write_text(json.dumps({"punkter": [{"id": "ALLA-UTT-1", "antal": {"fast": 9}}]}), encoding="utf-8")
+        efter = c.pa(p, "--kontroll")
+        assert efter != fore and "9" in efter, "egen regel syns inte i kontrollen"
+        for skrap in ("{halv", '{"punkter": [{"id": "ALLA-UTT-1", "antal": {"formel": "__import__(1)"}}]}', '{"punkter": "fel"}',
+                      '{"regler": [{"id": "finns.inte", "vad": "matt", "varde": "x"}]}', "[]"):
+            (regler / "prov.json").write_text(skrap, encoding="utf-8")
+            c.pa(p, "--kontroll")
+    finally:
+        (regler / "prov.json").unlink(missing_ok=True)
+        if not fanns:
+            regler.rmdir()
+
+
+@scenario
+def projektering_inga_pahittade_kabelvarden(c):
+    """Med tomma kabeltabeller får --gruppkabel inte föreslå en area."""
+    p = c.lagenhet()
+    c.pa(p, "--gruppkabel", "--skriv")
+    kablar = {g: v.get("kabel") for g, v in c.placering(p)["grupper"].items() if v.get("kabel")}
+    assert not kablar, f"kabel sattes utan tabell: {kablar}"
+
+
+@scenario
+def projektering_stort(c):
+    """40 rum och 600 objekt: exporten blir klar inom rimlig tid."""
+    p = c.nytt()
+    rum = [{"namn": f"Kontor {i + 1}", "kontur": [3000 * (i % 8), 3000 * (i // 8), 3000 * (i % 8) + 2900, 3000 * (i // 8) + 2900]} for i in range(40)]
+    obj = [{"typ": ("uttag_dubbel", "datauttag", "lamputtag")[i % 3], "x": rum[i % 40]["kontur"][0] + 200 + (i // 40) * 170,
+            "y": rum[i % 40]["kontur"][1] + 100, "grupp": f"G{i % 24 + 1}"} for i in range(600)]
+    c.lagg_in(p, rum=rum, objekt=obj, grupper={f"G{i + 1}": {"sakring": "10"} for i in range(24)})
+    t = time.time()
+    c.pa(p, "--export", tid=900)
+    c.tider = f"export {time.time() - t:.0f} s"
+    t = time.time()
+    c.pa(p, "--kontroll", tid=900)
+    c.tider += f", kontroll {time.time() - t:.0f} s"
+    assert time.time() - t < 300
+
+
+# ================================================================ utdata
+@scenario
+def utdata_pdf_dxf_metadata(c):
+    p = c.lagenhet()
+    c.pa(p, "--export", "--sb11")
+    text = pdf_text(c.arbete(p, "*_El_plan_prelim.pdf")).upper()
+    assert "LGH" in text and "FÖRKLARINGAR" in text, text[:300]
+    assert "DIN BYRÅ" in text or "DITT NAMN" in text, "namnrutan saknar platshållarna"
+    for fel in ("SBKB", "SÖDRA BOHUS", "FREDRIK"):
+        assert fel not in text, f"«{fel}» står i en ny användares ritning"
+    dxf = c.arbete(p, "*_El_plan_prelim.dxf").read_text(encoding="utf-8", errors="replace")
+    assert "ENTITIES" in dxf and dxf.rstrip().endswith("EOF")
+    md = json.loads(c.arbete(p, "*_metadata.json").read_text(encoding="utf-8"))
+    assert "elplan-metadata" in json.dumps(md)[:400], list(md)[:6]
+
+
+@scenario
+def utdata_dxf_tillbaka_in(c):
+    """Den exporterade DXF:en går att läsa in igen som underlag."""
+    p = c.lagenhet()
+    c.pa(p, "--export")
+    q = c.nytt(c.arbete(p, "*_El_plan_prelim.dxf"), "Igen")
+    assert vaggar_bredd(q)[0] > 0
+
+
+@scenario
+def utdata_ifc(c):
+    try:
+        import ifcopenshell  # noqa: F401
+    except ImportError:
+        raise Hoppad("ifcopenshell är inte installerat (valfritt tillägg)")
+    p = c.lagenhet()
+    with c.server(p) as s:
+        status, kropp = s.anrop("/api/ifc_export", {})
+        assert status == 200, kropp[:400]
+    f = c.arbete(p, "*.ifc")
+    import ifcopenshell as i
+    assert len(i.open(str(f)).by_type("IfcElement")) >= 5
+
+
+@scenario
+def utdata_egen_symbol(c):
+    (c.tmp / "egna_symboler.json").write_text(json.dumps({"symboler": [{"id": "kamera", "namn": "Kamera", "kategori": "tele", "lager": "E-TELE",
+                                                                        "geom": [["c", 0, 0, 1.5]]}]}), encoding="utf-8")
+    p = c.nytt()
+    c.lagg_in(p, objekt=[{"typ": "kamera", "x": 3000, "y": 3000}])
+    c.pa(p, "--export")
+    assert "Kamera" in pdf_text(c.arbete(p, "*_El_plan_prelim.pdf"))
+    (c.tmp / "egna_symboler.json").write_text("{halv", encoding="utf-8")
+    c.pa(p, "--export")
+
+
+@scenario
+def utdata_firma_json(c):
+    """firma.exempel.json går att läsa (mallen användaren kopierar)."""
+    json.loads((ROT / "elplan" / "firma.exempel.json").read_text(encoding="utf-8-sig"))
+
+
+# ================================================================ paket
+def leveransmappar(p):
+    return sorted(x for x in (p / "6 Leverans").iterdir() if x.is_dir())
+
+
+def avtryck(mapp):
+    return {f.relative_to(mapp).as_posix(): hashlib.md5(f.read_bytes()).hexdigest() for f in mapp.rglob("*") if f.is_file()}
+
+
+@scenario
+def paket_granskning_tva_ganger(c):
+    p = c.lagenhet()
+    c.pa(p, "--granskning")
+    g = p / "5 Granskning" / "Intern Granskning"
+    forsta = {f.name for f in g.glob("*.pdf")}
+    time.sleep(1.1)
+    c.pa(p, "--granskning")
+    assert {f.name for f in g.glob("*.pdf")} == forsta
+    assert {f.name for f in (g / "old").rglob("*.pdf")} == forsta, "förra omgången finns inte i old"
+    assert not (c.placering(p)["meta"].get("stampeldatum")), "granskning stämplade ritningen"
+
+
+@scenario
+def paket_leverans_tva_ganger(c):
+    p = c.lagenhet()
+    c.pa(p, "--leverans", "--skede", "BH")
+    forsta = leveransmappar(p)[0]
+    fore = avtryck(forsta)
+    stampel = c.placering(p)["meta"]["stampeldatum"]
+    c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": 7000, "y": 100}])
+    c.pa(p, "--leverans", "--skede", "BH")
+    assert len(leveransmappar(p)) == 2 and avtryck(forsta) == fore, "första leveransen ändrades"
+    assert c.placering(p)["meta"]["stampeldatum"] == stampel
+    for z in (p / "6 Leverans").glob("*.zip"):
+        with zipfile.ZipFile(z) as zf:
+            assert zf.testzip() is None and any(n.startswith("Handlingsförteckning") for n in zf.namelist()), zf.namelist()
+    assert (p / "LEVERANSLOGG.md").read_text(encoding="utf-8").count("skapat, inte skickat") == 2
+
+
+@scenario
+def paket_stampeldatum_ligger_kvar(c):
+    p = c.lagenhet()
+    f = c.arbete(p, "placering.json")
+    pl = c.placering(p)
+    pl["meta"]["stampeldatum"] = "2020-01-02"
+    f.write_text(json.dumps(pl), encoding="utf-8")
+    c.pa(p, "--leverans", "--skede", "BH")
+    assert c.placering(p)["meta"]["stampeldatum"] == "2020-01-02"
+    assert "2020-01-02" in pdf_text(c.arbete(leveransmappar(p)[0], "Kraft*.pdf"))
+
+
+@scenario
+def paket_godkand_tar_bort_strecket(c):
+    p = c.lagenhet()
+    ut = c.pa(p, "--leverans", "--skede", "BH")
+    assert "överstruken" in ut, ut
+    ut = c.pa(p, "--leverans", "--skede", "BH", "--status", "Godkänd")
+    assert "överstruken" not in ut, ut
+
+
+@scenario
+def paket_egen_mall(c):
+    """min_projektmall.json ersätter strukturen; en felaktig mall vägras utan att något skapas utanför."""
+    egen = ROT / "min_projektmall.json"
+    if egen.exists():
+        raise Hoppad("det finns redan en min_projektmall.json")
+    try:
+        egen.write_text(json.dumps({"roller": {"underlag": "in", "arbetsfiler": "jobb", "utskrifter": "ut", "granskning": "koll", "leverans": "skickat"}}), encoding="utf-8")
+        p = c.lagenhet("Egen")
+        c.pa(p, "--leverans", "--skede", "BH")
+        assert list((p / "skickat").glob("*.zip")) and not (p / "6 Leverans").exists()
+        bra = {r: r for r in ("underlag", "arbetsfiler", "utskrifter", "granskning", "leverans")}
+        for skrap in ("{halv", "[]", '{"roller": {}}', json.dumps({"roller": {**bra, "underlag": "../ute"}}),
+                      json.dumps({"roller": {**bra, "underlag": "C:/ute" if os.name == "nt" else "//ute"}}), json.dumps({"roller": {**bra, "underlag": "/ute"}}),
+                      json.dumps({"roller": {**bra, "underlag": 5}})):
+            egen.write_text(skrap, encoding="utf-8")
+            c.cli("--nytt", TESTRIT / "block.dxf", "--namn", "Fel", ok=False)
+            assert not (c.projekt / "Fel" / "elplan_projekt.json").exists() and not (c.projekt / "ute").exists(), skrap
+    finally:
+        egen.unlink(missing_ok=True)
+
+
+@scenario
+def paket_fel_mitt_i(c):
+    """Går paketet inte att skriva blir inget halvt kvar och placeringen är orörd."""
+    p = c.lagenhet()
+    lev = p / "6 Leverans"
+    lev.rmdir()
+    lev.write_text("en fil där mappen ska ligga", encoding="utf-8")
+    fore = c.arbete(p, "placering.json").read_bytes()
+    c.pa(p, "--leverans", "--skede", "BH", ok=False)
+    assert c.arbete(p, "placering.json").read_bytes() == fore, "stämpeldatum sattes fast inget paket skrevs"
+
+
+# ================================================================ server
+@scenario
+def server_spara_och_las(c):
+    p = c.lagenhet()
+    with c.server(p) as s:
+        nu = s.js("/api/placering")
+        nu["data"]["objekt"].append({"typ": "uttag1", "x": 6000, "y": 100, "rot": 0, "grupp": "G2"})
+        svar = s.js("/api/placering", {"data": nu["data"], "mtime": nu["mtime"]})
+        assert len(s.js("/api/placering")["data"]["objekt"]) == 7
+        s.js("/api/placering", {"data": nu["data"], "mtime": nu["mtime"]}, kod=409)
+        s.js("/api/placering", {"data": nu["data"]}, kod=409)
+        assert svar["mtime"] != nu["mtime"]
+
+
+@scenario
+def server_gammal_flik_exporterar(c):
+    """AI:n lägger in saker medan sidan är öppen. Export från den gamla sidan får inte skriva över dem."""
+    p = c.lagenhet()
+    with c.server(p) as s:
+        gammal = s.js("/api/placering")
+        time.sleep(0.05)
+        c.lagg_in(p, objekt=[{"typ": "uttag_dubbel", "x": 7000, "y": 100}])
+        s.anrop("/api/export", {"data": gammal["data"], "mtime": gammal["mtime"]})
+        assert len(c.placering(p)["objekt"]) == 7, "exporten skrev över det AI:n lade in"
+        s.anrop("/api/paket", {"data": gammal["data"], "mtime": gammal["mtime"], "sort": "granskning"})
+        assert len(c.placering(p)["objekt"]) == 7, "paketet skrev över det AI:n lade in"
+
+
+@scenario
+def server_skrap_in(c):
+    """Fel indata till varje skrivande anrop ger ett svar (inte en bruten anslutning) och sparar ingenting."""
+    p = c.lagenhet()
+    with c.server(p) as s:
+        fore = c.arbete(p, "placering.json").read_bytes()
+        mt = s.js("/api/mtime")
+        mt = mt.get("mtime", mt) if isinstance(mt, dict) else mt
+        for v in ("/api/placering", "/api/export", "/api/paket", "/api/projekt/byt", "/api/underlag/bygg", "/api/material", "/api/kabelberakning",
+                  "/api/egenkontroll/satt", "/api/tb/bygg", "/api/finns_inte"):
+            for rå in (b"{halv", b"[]", b"{}", b'{"data": "x", "mtime": %d}' % mt, b'{"data": [], "mtime": %d}' % mt):
+                if v in ("/api/export", "/api/tb/bygg") and rå == b"{}":
+                    continue
+                status, kropp = s.anrop(v, rå=rå)
+                assert status in (200, 400, 404, 409, 500), (v, rå, status)
+        assert c.arbete(p, "placering.json").read_bytes() == fore, "skräp sparades i placeringen"
+        assert s.js("/api/placering")["data"]["objekt"], "servern svarar inte längre"
+
+
+@scenario
+def server_andra_sajter_stangs_ute(c):
+    p = c.lagenhet()
+    with c.server(p) as s:
+        for huvud in ({"Origin": "http://elak.example"}, {"Host": "elak.example"}, {"Origin": "null"}):
+            assert s.anrop("/api/placering", huvud=huvud)[0] == 403, huvud
+            assert s.anrop("/api/export", {}, huvud=huvud)[0] == 403, huvud
+        for v in ("/../../elplan.py", "/api/underlag/bild?id=../../../secret", "/api/modell/data?fil=C:/Windows/win.ini",
+                  "/api/underlag/byt/ny?id=..%2F..%2Fx"):
+            status, kropp = s.anrop(v)
+            assert status != 200 or b"[fonts]" not in kropp, v
+
+
+@scenario
+def server_byta_projekt(c):
+    c.lagenhet("Ett")
+    p = c.lagenhet("Tva")
+    with c.server(p) as s:
+        lista = s.js("/api/projekt")["lista"]
+        andra = next(x for x in lista if x.get("id") == "Ett")
+        s.js("/api/projekt/byt", {"id": andra["id"]})
+        assert s.js("/api/placering")["data"]["objekt"]
+        s.js("/api/projekt/byt", {"id": "../../x"}, kod=400)
+
+
+@scenario
+def server_tva_samtidiga_sparningar(c):
+    from concurrent.futures import ThreadPoolExecutor
+    p = c.lagenhet()
+    with c.server(p) as s:
+        nu = s.js("/api/placering")
+        with ThreadPoolExecutor(8) as pool:
+            svar = list(pool.map(lambda i: s.anrop("/api/placering", {"data": nu["data"], "mtime": nu["mtime"]})[0], range(8)))
+        assert svar.count(200) == 1 and svar.count(409) == 7, svar
+        assert s.js("/api/placering")["data"]["objekt"]
+
+
+# ================================================================ dokumentation
+@scenario
+def dok_lankar(c):
+    """Länkar i md-filerna pekar på filer som finns."""
+    import re
+    fel = []
+    for md in [*ROT.glob("*.md"), *(ROT / "trad_mall").rglob("*.md")]:
+        for m in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", md.read_text(encoding="utf-8")):
+            if "://" not in m and not m.startswith("mailto:") and not (md.parent / m.replace("%20", " ")).exists():
+                fel.append(f"{md.name}: {m}")
+    assert not fel, "\n".join(fel)
+
+
+@scenario
+def dok_flaggor_finns(c):
+    """Varje --flagga som AGENTS.md och README.md nämner för elplan.py finns."""
+    import re
+    hjalp = c.cli("--help")
+    fel = []
+    for md in ("AGENTS.md", "README.md"):
+        for rad in (ROT / md).read_text(encoding="utf-8").splitlines():
+            for flagga in re.findall(r"`(--[a-z0-9-]+)", rad):
+                if flagga not in hjalp and flagga not in ("--system-site-packages", "--export-ifc", "--koll"):
+                    fel.append(f"{md}: {flagga}")
+    assert not fel, "\n".join(sorted(set(fel)))
+
+
+@scenario
+def dok_sidans_element_finns(c):
+    """Sidan sätter aldrig något på ett element som inte finns (då stannar hela inläsningen)."""
+    import re
+    html = (ROT / "elplan" / "index.html").read_text(encoding="utf-8")
+    finns = set(re.findall(r"""id=["']([\w-]+)["']""", html)) | set(re.findall(r"""\.id\s*=\s*["']([\w-]+)["']""", html))
+    satta = set(re.findall(r"""\$\('#([\w-]+)'\)\.(?:hidden|disabled|title|textContent|value|checked|innerHTML|onclick|onchange|oninput)\b\s*=(?!=)""", html))
+    assert not satta - finns, sorted(satta - finns)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lista", action="store_true")
+    ap.add_argument("--bara", action="append", default=[])
+    a = ap.parse_args()
+    val = [f for f in SCENARIER if not a.bara or any(b in f.__name__ for b in a.bara)]
+    if a.lista:
+        print("\n".join(f"{f.__name__}: {(f.__doc__ or '').strip()}" for f in val))
+        return
+    fel = hoppade = 0
+    for f in val:
+        t = time.time()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            c = Ctx(tmp)
+            c.tider = ""
+            try:
+                f(c)
+                print(f"OK     {f.__name__} ({time.time() - t:.0f} s) {c.tider}", flush=True)
+            except Hoppad as e:
+                hoppade += 1
+                print(f"HOPPAD {f.__name__}: {e}", flush=True)
+            except Exception as e:      # noqa: BLE001 - ett fallet scenario stoppar inte resten
+                fel += 1
+                print(f"FEL    {f.__name__}: {type(e).__name__}: {str(e)[:1200]}", flush=True)
+    print(f"\n{len(val)} scenarier: {len(val) - fel - hoppade} OK, {fel} FEL, {hoppade} hoppade")
+    sys.exit(1 if fel else 0)
+
+
+if __name__ == "__main__":
+    main()

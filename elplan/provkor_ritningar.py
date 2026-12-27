@@ -22,16 +22,6 @@ KOLUMNER = ["fil", "status", "fel", "enhet", "bredd_m", "hojd_m", "linjer", "tex
             "overhoppat", "bild"]
 
 
-def refererade(dxf):
-    """Filer ritningen hänvisar till (xref): block med flagga 4."""
-    ut = []
-    for typ, par in cad._las_poster(dxf)[1]:
-        d = cad._d(par)
-        if typ == "BLOCK" and int(cad._f(d, 70)) & 4:
-            ut.append(d.get(1) or d.get(2, ""))
-    return ut
-
-
 def en(fil, bild):
     """Läser en ritning. Returnerar en rad till tabellen; fel redovisas i raden."""
     fil = Path(fil)
@@ -49,7 +39,7 @@ def en(fil, bild):
                 raise ValueError("Filen är varken DWG eller DXF")
             m = cad.tolka(dxf)
             r.update(linjer=len(m["pl"]), texter=len(m["tx"]), lager=len(m["lager"]),
-                     refererar=", ".join(refererade(dxf)),
+                     refererar=", ".join(cad.refererade(dxf)),
                      overhoppat=", ".join(f"{k} {v}" for k, v in sorted(m["hoppade"].items())))
             ej = {n for n, i in m["lager"].items() if i["av"]}
             faktor, r["enhet"] = cad.enhetsfaktor(m, "auto", ej)

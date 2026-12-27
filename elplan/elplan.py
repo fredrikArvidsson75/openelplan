@@ -105,6 +105,13 @@ def _standardprojekt():
     return cfg
 
 
+def _tomt_projekt():
+    """Inget projekt finns ännu (exempelprojektet borttaget): en tom plats i PROJEKT_ROT, så att programmet startar och ett nytt
+    projekt kan läggas upp. Ingenting skrivs förrän något sparas."""
+    mapp = str(PROJEKT_ROT / "_tomt")
+    return {"_id": "_tomt", "namn": "Inget projekt", "projektnr": "", "arbetsmapp": mapp, "utmapp": mapp}
+
+
 def ifc_export_nu():
     """Skriver placeringen som IFC 2x3 i utskriftsmappen. Körs i egen process så att ifcopenshell aldrig laddas i OpenElplan."""
     import subprocess
@@ -234,7 +241,16 @@ def senaste_fil():
     return PROJEKT_ROT / "senaste.txt"
 
 
-satt_projekt()
+def satt_standardprojekt():
+    """Standardprojektet, eller en tom plats när inget projekt finns alls (exempelprojektet borttaget): programmet ska starta så att
+    ett nytt kan läggas upp."""
+    try:
+        satt_projekt()
+    except FileNotFoundError:
+        satt_projekt(_tomt_projekt())
+
+
+satt_standardprojekt()
 
 # Lager och färger (ACI-index för DXF, RGB 0-1 för PDF)
 LAGER = {
@@ -1250,6 +1266,8 @@ def nodljuskedja_varningar(pl):
 
 
 def las_bakgrund():
+    if CFG.get("_id") == "_tomt":
+        return {"figurer": [], "texter": [], "visa": [0, 0, 10000, 7000], "kontroll": {}}
     if not BAKGRUND_FIL.exists():
         bygg_bakgrund()
     data = json.loads(BAKGRUND_FIL.read_text(encoding="utf-8"))
@@ -1304,13 +1322,32 @@ def ny_placering():
     return pl
 
 
+def stada_placering(pl, namn="placering.json"):
+    """En handredigerad fil: saknade fält och null blir tomma. Det som inte går att rita stoppas med ett begripligt fel, så att
+    ingen export eller sparning går vidare på halva innehållet."""
+    if not isinstance(pl, dict):
+        raise ValueError(f"{namn} ska börja med {{ och sluta med }}")
+    for nyckel, typ in (("objekt", list), ("grupper", dict), ("meta", dict)):
+        if nyckel not in pl and nyckel != "objekt":
+            continue
+        if pl.get(nyckel) is None:
+            pl[nyckel] = typ()
+        elif not isinstance(pl[nyckel], typ):
+            raise ValueError(f"{namn}: «{nyckel}» har fel form")
+    for nyckel in [k for k, v in pl.get("meta", {}).items() if v is None]:
+        del pl["meta"][nyckel]
+    for i, o in enumerate(pl["objekt"], 1):
+        if not isinstance(o, dict) or not (o.get("pts") or all(isinstance(o.get(k), (int, float)) for k in ("x", "y"))):
+            raise ValueError(f"{namn}: objekt {i} ({o.get('typ') if isinstance(o, dict) else o}) saknar x och y i mm")
+        if "rot" in o and o["rot"] is None:
+            del o["rot"]
+    return pl
+
+
 def las_placering():
     if PLACERING_FIL.exists():
         pl = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
-        for nyckel, tom in (("objekt", []), ("grupper", {}), ("meta", {})):      # null i en handredigerad fil: samma som tom, inte en krasch i varje export
-            if nyckel in pl and pl[nyckel] is None:
-                pl[nyckel] = tom
-        return pl
+        return stada_placering(pl, PLACERING_FIL.name)
     return ny_placering()
 
 
@@ -1423,8 +1460,14 @@ def lagg_in(pl, ny):
     if not isinstance(ny, dict):
         raise ValueError("filen ska vara {\"rum\": [...], \"objekt\": [...], \"grupper\": {...}}")
     kanda = {s["id"] for s in symboler()} | OBJEKT_UTAN_SYMBOL
+    for nyckel, typ in (("rum", list), ("objekt", list), ("grupper", dict)):
+        if ny.get(nyckel) is not None and not isinstance(ny[nyckel], typ):
+            raise ValueError(f"«{nyckel}» har fel form: filen ska vara {{\"rum\": [...], \"objekt\": [...], \"grupper\": {{...}}}}")
+    if not all(isinstance(x, dict) for x in [*(ny.get("rum") or []), *(ny.get("objekt") or []), *(ny.get("grupper") or {}).values()]):
+        raise ValueError("varje rum, objekt och grupp ska skrivas inom {}")
     for r in ny.get("rum") or []:
-        if not r.get("namn") or len(r.get("kontur") or []) != 4:
+        k = r.get("kontur")
+        if not r.get("namn") or not (isinstance(k, list) and len(k) == 4 and all(isinstance(v, (int, float)) for v in k)):
             raise ValueError(f"rum ska ha namn och kontur [x0, y0, x1, y1]: {r}")
     for o in ny.get("objekt") or []:
         if o.get("typ") not in kanda:
@@ -14753,7 +14796,14 @@ def underlag_ladda_cad(filnamn, data, typ):
         for f in rot.glob(f"{uid}.*"):
             f.unlink(missing_ok=True)
         raise
-    return underlag_cad_info(uid)
+    try:
+        return underlag_cad_info(uid)
+    except ValueError as e:
+        refs = cad.refererade(dxf)
+        if not refs:
+            raise
+        raise ValueError(f"Ritningen visar andra filer som inte följde med: {', '.join(refs)}. Be om dem, eller om en ritning "
+                         "där de är inbundna") from e
 
 
 def _cad_bild(uid, bredd_px):
@@ -14779,8 +14829,13 @@ def underlag_ladda(filnamn, data):
     sok = rot / f"{uid}.pdf"
     sok.write_bytes(data)
     (rot / f"{uid}.namn").write_text(filnamn, encoding="utf-8")
-    doc = fitz.open(str(sok))
-    sida = doc[0]
+    try:
+        doc = fitz.open(str(sok))
+        sida = doc[0]
+    except Exception as e:      # noqa: BLE001 - pymupdf har egna feltyper
+        for f in rot.glob(f"{uid}.*"):
+            f.unlink(missing_ok=True)
+        raise ValueError("PDF-filen går inte att läsa: den är trasig eller tom") from e
     if sida.rotation:
         raise ValueError(f"Sidan är roterad {sida.rotation}°. Rotera PDF:en rakt i ett PDF-program och ladda igen")
     n = len(sida.get_drawings())
@@ -14850,6 +14905,8 @@ def _cad_box(k, fw, K):
     """Planytan i filens verkliga mm: visa_mm, eller visa_pt (ruta i förhandsbildens sida, pt, y nedåt), annars hela ritningen."""
     if k.get("visa_mm"):
         box = [float(v) for v in k["visa_mm"]]
+        if len(box) != 4:
+            raise ValueError("Planytan i mm anges som fyra tal: x0,y0,x1,y1")
     elif k.get("visa_pt"):
         vp = [float(v) for v in k["visa_pt"]]
         box = [fw[0] + vp[0] / K, fw[3] - vp[3] / K, fw[0] + vp[2] / K, fw[3] - vp[1] / K]
@@ -15080,7 +15137,7 @@ def underlag_bygg(k):
     if ut_skala < 1:      # samma kontroll som i underlag_bygg_cad: dialogen släpper igenom ett minustecken
         raise ValueError("Ritningsskalan måste vara minst 1")
     vp = [float(v) for v in k["visa_pt"]]
-    if not (vp[2] - vp[0] > 20 and vp[3] - vp[1] > 20):
+    if not (len(vp) == 4 and vp[2] - vp[0] > 20 and vp[3] - vp[1] > 20):
         raise ValueError("Markera planytan: ett rektangelområde i underlaget")
     kal = None
     skala = nom
@@ -15281,7 +15338,7 @@ def _ny_cad_bakgrund(uid, k):
 def _ny_pdf_bakgrund(uid, k):
     uppl = _uppl_sok(uid)
     vp = [float(v) for v in k["visa_pt"]]
-    if not (vp[2] - vp[0] > 20 and vp[3] - vp[1] > 20):
+    if not (len(vp) == 4 and vp[2] - vp[0] > 20 and vp[3] - vp[1] > 20):
         raise ValueError("Markera planytan: ett rektangelområde i underlaget")
     nom = float(k.get("skala") or CFG["skala_ark"])
     kal, skala = None, nom
@@ -15397,13 +15454,14 @@ def projekt_info():
             "montage_ranna": list(CFG.get("montage_ranna") or []), "ranna_tol_mm": ARM_PA_RANNA_TOLERANS_MM,
             "underlag": CFG.get("_underlag"), "har_fore": (MODELL / FORE_NAMN).exists(),
             "ritningsblock": bool(CFG.get("ritningsblock")), "egenkontroll": egenkontroll_fil() is not None,
+            "har_karta": (HERE / "systemkarta.html").exists(), "har_3d": (HERE / "elrum_3d.py").exists(),
             "krav": krav_fil() is not None, "krav_per_regel": krav_per_regel(), "guide": bool(CFG.get("guide"))}
 
 
 def oppna_projekt(sokvag, spara_senaste=True):
     """"""
     if not sokvag:
-        satt_projekt()
+        satt_standardprojekt()
         tecken = ""
     else:
         cfg = las_projektfil(sokvag)
@@ -15486,6 +15544,14 @@ class Hanterare(BaseHTTPRequestHandler):
         ursprung = self.headers.get("Origin")
         return ursprung is None or ursprung.lower() in {f"http://{h}" for h in egna}
 
+    def _spara_fran_sidan(self, kropp):
+        """Export och paket med sidans placering sparar den bara om filen är oförändrad sedan sidan läste den."""
+        if (kropp.get("mtime") is None and PLACERING_FIL.exists()) or not spara_om_oforandrad(kropp["data"], kropp.get("mtime")):
+            self._skicka(409, {"fel": "Placeringen ändrades av något annat sedan sidan läste den. Ladda om sidan och försök igen: "
+                                      "ingenting skrevs", "mtime": mtime()})
+            return False
+        return True
+
     def do_GET(self):
         if not self._tillaten():
             self._skicka(403, {"fel": "Förfrågan avvisad: Host eller Origin är inte Elplans egen adress"})
@@ -15521,7 +15587,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, tb_status())
             elif url.path == "/krav":
                 self._skicka(200, (HERE / "krav.html").read_bytes(), "text/html; charset=utf-8")
-            elif url.path == "/karta":          # hur Elplans delar hänger ihop: statisk, handskriven sida (test_elplan.py larmar när den halkar efter)
+            elif url.path == "/karta" and (HERE / "systemkarta.html").exists():          # hur Elplans delar hänger ihop: statisk, handskriven sida (test_elplan.py larmar när den halkar efter)
                 self._skicka(200, (HERE / "systemkarta.html").read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/api/krav":
                 self._skicka(200, krav_data())
@@ -15546,7 +15612,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 except ValueError as e:
                     self._skicka(400, ("<!doctype html><meta charset=utf-8><body style=\"font:14px system-ui;padding:24px\"><p>3D-vyn kan inte byggas: "
                                        + str(e).replace("&", "&amp;").replace("<", "&lt;") + ".</p>").encode("utf-8"), "text/html; charset=utf-8")
-            elif url.path == "/api/3d/status":
+            elif url.path == "/api/3d/status" and (HERE / "elrum_3d.py").exists():
                 self._skicka(200, elrum3d_status(bool(fraga.get("scen"))))
             elif url.path == "/modell":          # IFC-visare: öppnar valfri IFC-fil med snittlåda, våningar, klasser och sök
                 self._skicka(200, (HERE / "ifc_vy.html").read_bytes(), "text/html; charset=utf-8")
@@ -15643,13 +15709,18 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {})
             elif self.path == "/api/paket":
                 import projektmapp
-                if kropp.get("data"):
-                    spara_placering(kropp["data"])
+                if kropp.get("data") and not self._spara_fran_sidan(kropp):
+                    return
                 r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
                 self._skicka(200, {**r, "mtime": mtime()})
             elif self.path == "/api/export":
-                pl = kropp.get("data") or las_placering()
-                spara_placering(pl)
+                if kropp.get("data"):
+                    if not self._spara_fran_sidan(kropp):
+                        return
+                    pl = kropp["data"]
+                else:
+                    pl = las_placering()
+                    spara_placering(pl)
                 bak = las_bakgrund()
                 dxf = exportera_dxf(pl, bak)
                 pdf = exportera_pdf(pl, bak)
@@ -15789,7 +15860,7 @@ def main():
     ap.add_argument("--granskning", action="store_true", help="en PDF per handling till projektets granskningsmapp (förra omgången flyttas till old)")
     ap.add_argument("--leverans", action="store_true", help="en daterad leveransmapp och zip; sätter stämpeldatum om det saknas")
     ap.add_argument("--skede", default="", help="rutan HANDLING i namnrutan, till exempel BH (med --leverans eller --granskning)")
-    ap.add_argument("--status", default="", help="statusrutan, till exempel Granskningshandling (med --leverans eller --granskning)")
+    ap.add_argument("--status", default="", help="statusrutan, till exempel För granskning eller Godkänd (med --leverans eller --granskning)")
     ap.add_argument("--export", action="store_true", help="exportera DXF och PDF ur nuvarande placering och avsluta")
     ap.add_argument("--ingen-webblasare", action="store_true")
     ap.add_argument("--gruppkabel", action="store_true", help="visa kabelarean per grupp (säkring, längd, felbortkoppling) och avsluta; med --skriv sätts kabeln för grupper utan angiven kabel")
@@ -16174,4 +16245,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, OSError) as e:      # väntade fel (fil saknas eller är trasig, fel indata): en rad, ingen spårutskrift
+        sys.exit(f"Fel: {e}")

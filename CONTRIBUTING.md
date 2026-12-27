@@ -25,7 +25,7 @@ dig och vad som hände. Bifoga aldrig riktiga kundritningar eller personuppgifte
 **Vill du ändra i koden?** Ändringar i `elplan/` förs av upphovspersonen in i källan före nästa export.
 
 1. Gör en egen kopia (**Fork**).
-2. Ändra, och kör `python tests/test_start.py`.
+2. Ändra, och kör `python tests/test_start.py` och `python tests/scenarier.py`.
 3. Skicka ett förslag (**Pull request**) och beskriv vad det löser.
 
 Ditt bidrag lämnas under samma licens som projektet (AGPL-3.0).

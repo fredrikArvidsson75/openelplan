@@ -21,11 +21,14 @@ LASMIG = "LÄS MIG.md"
 def mall():
     fil = EGEN if EGEN.exists() else HERE / "projektmall.json"
     m = json.loads(fil.read_text(encoding="utf-8-sig"))
-    saknas = [r for r in ("underlag", "arbetsfiler", "utskrifter", "granskning", "leverans") if not m.get("roller", {}).get(r)]
+    if not (isinstance(m, dict) and isinstance(m.get("roller"), dict) and isinstance(m.get("mappar", {}), dict)):
+        raise ValueError(f"{fil.name} ska ha «roller» (och gärna «mappar») som {{namn: värde}}")
+    saknas = [r for r in ("underlag", "arbetsfiler", "utskrifter", "granskning", "leverans")
+              if not (isinstance(m["roller"].get(r), str) and m["roller"][r].strip())]
     if saknas:
         raise ValueError(f"{fil.name} saknar rollerna: {', '.join(saknas)}")
     for p in [*m.get("mappar", {}), *m["roller"].values()]:
-        if Path(p).is_absolute() or ".." in Path(p).parts:
+        if Path(p).is_absolute() or Path(p).anchor or ".." in Path(p).parts:
             raise ValueError(f"{fil.name}: «{p}» måste ligga i projektmappen")
     return m
 

@@ -36,6 +36,12 @@ def filer():
         except (OSError, ValueError) as e:
             _varna(f"{f.name} läses inte: {e}")
             continue
+        for k in ("punkter", "regler"):      # fel form (en text i stället för en lista med poster) varnas och hoppas över
+            v = d.get(k) or []
+            bra = [p for p in v if isinstance(p, dict)] if isinstance(v, list) else []
+            if not isinstance(v, list) or len(bra) != len(v):
+                _varna(f"{f.name}: «{k}» ska vara en lista med poster i {{}}. Resten hoppas över.")
+            d[k] = bra
         ut.append((f.name, d))
     return ut
 
