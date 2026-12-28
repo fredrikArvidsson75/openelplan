@@ -323,7 +323,7 @@ def exempel(typ_id="", post=""):
     """Exempelprodukter för symbolen ur produktexempel.json. De väljs av den som ritar och fylls aldrig i av sig själva."""
     fil = HERE / "produktexempel.json"
     rader = json.loads(fil.read_text(encoding="utf-8"))["produkter"] if fil.exists() else []
-    return [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and post.startswith(r["rad"]))]
+    return [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and (post == r["rad"] or (r["rad"].endswith(",") and post.startswith(r["rad"]))))]
 
 
 def radprodukter(pl, rader):

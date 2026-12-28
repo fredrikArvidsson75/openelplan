@@ -9646,7 +9646,7 @@ def infallt_material(kabelrader, apparatdosor, takdosor):
             rader.append(rad(f"Rör med {n} ledare {area} mm²", round(ror, 1), "m",
                              f"ingen färdigdragen variant; {vad}; {ledare}; rördimension inte bestämd"))
     if apparatdosor:
-        rader.append(rad("Apparatdosa 70 mm", apparatdosor, "st", "en per infällt uttag, strömbrytare, tryckknapp eller dimmer i bostadsutrymme; termostater ingår inte"))
+        rader.append(rad("Apparatdosa 70 mm", apparatdosor, "st", "en per infällt uttag, datauttag, lamputtag på vägg, strömbrytare, tryckknapp eller dimmer i bostadsutrymme; termostater ingår inte"))
     if takdosor:
         rader.append(rad("Takdosa 80 mm", takdosor, "st", "en per lamputtag i tak i bostadsutrymme"))
     if utan:
@@ -9710,8 +9710,8 @@ def utanpa_material(pl, kablar=None):
            and (o.get("typ") in BRYTARE_I_DOSA or (karta.get(o.get("typ")) or {}).get("kategori") == "uttag")]
     if not app and not any(r.get("utanpa") and not r.get("infalld") for r in kablar or []):
         return []
-    ut = [{"kategori": "Utanpåliggande installation", "post": "Uttag och strömbrytare för utanpåliggande montage", "antal": len(app),
-           "enhet": "st", "anm": "apparat med kapsling i stället för apparatdosa"}] if app else []
+    ut = [{"kategori": "Utanpåliggande installation", "post": "Kapslingar för utanpåliggande montage", "antal": len(app),
+           "enhet": "st", "anm": "en kapsling per utanpåliggande uttag och strömbrytare, i stället för apparatdosa; apparaterna står under Uttag"}] if app else []
     if not kablar:
         pid = copy.deepcopy(pl)
         tilldela_id(pid)
@@ -9828,7 +9828,8 @@ def material(pl):
         bost, karta = _ks_undantag_rutor(pl), _symbolkarta()
         inne = [o for o in _n if "x" in o and not o.get("dold") and any(x0 <= o["x"] <= x1 and y0 <= o["y"] <= y1 for x0, y0, x1, y1, _ in bost)]
         apparater = [o for o in inne if not monteras_utanpa(o, pl) and (o["typ"] in BRYTARE_I_DOSA or all(
-            (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag")]
+            (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag"
+            or o["typ"] in ("datauttag", "lamputtag_vagg"))]
         rader += infallt_material(kablar or _kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
     rader += utanpa_material(pl, kablar)
     for r in rader:
