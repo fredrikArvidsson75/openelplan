@@ -399,12 +399,34 @@ def exempel(typ_id="", post=""):
     return ut
 
 
+DOSRADER = {"Apparatdosa 70 mm": ("apparatdosa", "vagg"), "Takdosa 80 mm": ("takdosa", "tak")}
+GIPS_STANDARD = {"vagg": 2, "tak": 1}
+GIPSNAMN = {1: "enkelgips", 2: "dubbelgips", 3: "trippelgips", "betong": "betong"}
+
+
+def dosval(pl, r):
+    """Dosraden får den valda dosseriens del för projektets gips (meta.gips: {vagg, tak} = 1, 2, 3 eller "betong").
+    Saknar serien en dosa för gipset står det på raden, och inget nummer gissas."""
+    s = vald_serie(pl, "dosserie")
+    if not s or r["post"] not in DOSRADER:
+        return
+    roll, yta = DOSRADER[r["post"]]
+    gips = ((pl.get("meta") or {}).get("gips") or {}).get(yta, GIPS_STANDARD[yta])
+    namn = GIPSNAMN.get(gips, str(gips))
+    x = next((d for d in s["roller"].get(roll, []) if gips in d["gips"]), None)
+    if x:
+        r.update(tillverkare=s["tillverkare"], artikelnr=x.get("artikelnr", ""), e_nr=x.get("e_nr", ""))
+    r["anm"] = "; ".join(t for t in (r.get("anm"), namn if x else f"ingen dosa i serien {s['namn']} för {namn} (!)") if t)
+
+
 def radprodukter(pl, rader):
     """Exempel och valda produkter för materialrader utan objekt (dosor, kabel): meta.radprodukt[<radens post>]."""
     valda = (pl.get("meta") or {}).get("radprodukt") or {}
     for r in rader:
         if "tillverkare" in r:      # symbol-, stege- och skenrader får produkten från objekten
             continue
+        if not any((valda.get(r["post"]) or {}).values()):      # eget nummer på raden går före dosserien
+            dosval(pl, r)
         ex = exempel(post=r["post"])
         if ex:
             r["exempel"] = ex

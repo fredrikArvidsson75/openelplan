@@ -81,6 +81,16 @@
    "symboler": [
     "central"
    ]
+  },
+  "apparatdosa": {
+   "namn": "Apparatdosa",
+   "slag": "dosserie",
+   "symboler": []
+  },
+  "takdosa": {
+   "namn": "Takdosa",
+   "slag": "dosserie",
+   "symboler": []
   }
  },
  "serier": [
@@ -694,6 +704,94 @@
       "e_nr": "22 025 18",
       "lank": "https://hager.com/se/katalog/produkt/vh60nw-mediakap-inf-hal-5r-dorr-i-pla",
       "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "elko-flexi",
+   "slag": "dosserie",
+   "tillverkare": "ELKO",
+   "namn": "Flexi+, infällda dosor",
+   "lank": "https://www.elko.se",
+   "roller": {
+    "apparatdosa": [
+     {
+      "namn": "Apparatdosa Flexi+ låg 4x16/20 regelfäste",
+      "artikelnr": "",
+      "e_nr": "14 207 75",
+      "gips": [
+       1,
+       2
+      ],
+      "lank": "",
+      "kontrollerad": "ELKO huvudkatalog 2024, s. 54"
+     }
+    ],
+    "takdosa": [
+     {
+      "namn": "Takdosa 40/8",
+      "artikelnr": "",
+      "e_nr": "14 202 72",
+      "gips": [
+       1
+      ],
+      "lank": "",
+      "kontrollerad": "ELKO huvudkatalog 2024, s. 55"
+     }
+    ]
+   }
+  },
+  {
+   "id": "schneider-multifix",
+   "slag": "dosserie",
+   "tillverkare": "Schneider Electric",
+   "namn": "Multifix, infällda dosor",
+   "lank": "https://www.se.com/se/sv/product-range/1171-multifix",
+   "roller": {
+    "apparatdosa": [
+     {
+      "namn": "Apparatdosa Multifix 4 stutsar regelfäste, enkelgips",
+      "artikelnr": "IMT80254",
+      "e_nr": "14 201 87",
+      "gips": [
+       1
+      ],
+      "lank": "",
+      "kontrollerad": "Schneider Multifix-katalog 2024 (Rexel), s. 10"
+     },
+     {
+      "namn": "Apparatdosa Multifix 4 stutsar regelfäste, dubbel-/trippelgips",
+      "artikelnr": "IMT80255",
+      "e_nr": "14 201 88",
+      "gips": [
+       2,
+       3
+      ],
+      "lank": "",
+      "kontrollerad": "Schneider Multifix-katalog 2024 (Rexel), s. 10"
+     }
+    ],
+    "takdosa": [
+     {
+      "namn": "Takdosa Multifix 32 mm, stutsar 13 mm",
+      "artikelnr": "IMT36338",
+      "e_nr": "14 206 20",
+      "gips": [
+       1
+      ],
+      "lank": "",
+      "kontrollerad": "Schneider Multifix-katalog 2024 (Rexel), s. 19"
+     },
+     {
+      "namn": "Takdosa Multifix 52 mm, stutsar 26 mm",
+      "artikelnr": "IMT36340",
+      "e_nr": "14 206 30",
+      "gips": [
+       2
+      ],
+      "lank": "",
+      "kontrollerad": "Schneider Multifix-katalog 2024 (Rexel), s. 19"
      }
     ]
    }

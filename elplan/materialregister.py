@@ -65,6 +65,14 @@ def index():
         symbol = next((s for m, s in JUNG_RUBRIK if re.search(m, x["rubrik"], re.I)), None)
         post("jung_ls_katalog.json", [symbol] if symbol else [], tillverkare="Jung", artikelnr=x["ref"], sida=x["sida"],
              namn=" ".join(filter(None, (x["rubrik"], x["variant"], x["rad"]))))
+    for x in _las("multifix_katalog.json").get("artiklar", []):      # Schneiders infällda dosor
+        g = "/".join({1: "enkelgips", 2: "dubbelgips", 3: "trippelgips"}[n] for n in x["gips"])
+        post("multifix_katalog.json", tillverkare="Schneider Electric", artikelnr=x["ref"], e_nr=x["e_nr"], sida=x["sida"],
+             namn=" ".join(filter(None, (x["rubrik"], x["variant"], g))), text=x["text"])
+    for x in _las("multifix_katalog.json").get("sidor", []):
+        post("multifix_katalog.json", tillverkare="Schneider Electric", sida=x["sida"], namn=f"sida {x['sida']} i Multifix-katalogen", text=x["text"])
+    for x in _las("elko_katalog.json").get("sidor", []):
+        post("elko_katalog.json", tillverkare="ELKO", sida=x["sida"], namn=f"sida {x['sida']} i ELKO:s katalog", text=x["text"])
     el = _las("eldon_katalog.json")      # Eldon Installation: elcentraler och mediacentraler
     for x in el.get("artiklar", []):
         post("eldon_katalog.json", tillverkare="Eldon Installation", artikelnr=x["ref"], e_nr=x["e_nr"], sida=x["sida"], namn=" ".join(x["data"]))

@@ -9473,6 +9473,24 @@ def trangsel(pl, s):
     return valda
 
 
+VAGG_MANGA = 6
+
+
+def installationstat_varningar(pl):
+    """Räknas per rum och väggriktning; befintligt räknas inte."""
+    antal = {}
+    for o in pl.get("objekt", []):
+        if o.get("bef") or o.get("pts") or o.get("x") is None:
+            continue
+        v = vagg_bakom(o)
+        if v and v["massiv"]:
+            nyckel = (rum_for(pl, o["x"], o["y"]) or "rum ej namngivet", float(o.get("rot") or 0) % 360)
+            antal[nyckel] = antal.get(nyckel, 0) + 1
+    return [f"Installationstät massiv vägg i {rum}: {n} apparater mot samma vägg. Fråga om väggen ska få ett installationsutrymme "
+            "(t.ex. regel 45 mm, skiva och gips) och förberedas för alla installationer, innan uttagen ritas utanpåliggande."
+            for (rum, _), n in sorted(antal.items()) if n >= VAGG_MANGA]
+
+
 def trangsel_varningar(pl):
     """En varning per trång plats (trangsel)."""
     s = float(pl.get("ritningsskala", CFG["ritningsskala"]))
@@ -9604,7 +9622,7 @@ def varningar(pl):
     if _ROUTER_FEL["fel"]:
         v.append("Ledningarna ritades utan väggstråk, eftersom dragningsrutnätet inte gick att bygga ("
                  + _ROUTER_FEL["fel"] + "). Kontrollera bakgrunden.")
-    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
+    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + installationstat_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
 
 
 # Nexans N-LINE FQ Easy, färdigdragen FQ i rör (datablad 2026-12-10, el-bibliotek/yrkeskunskap.md): (ledare, area) -> (rör mm, E-nummer)

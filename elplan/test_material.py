@@ -34,6 +34,27 @@ assert K.produkt(b, {"typ": "central"}, "")["e_nr"] == "51 722 66" and K.produkt
 assert K.produkt(pl("exxact-vit"), {"typ": "central"}, "")["e_nr"] == "" and K.produkt(b, {"typ": "central", "e_nr": "1"}, "")["e_nr"] == "1"
 assert koder(E.material(b)) == forsta, "centralvalet ändrade antal eller koder"
 
+# dosorna följer gipset; saknas dosa för gipset sätts inget nummer
+def dosrad(serie, gips=None, post="Apparatdosa 70 mm"):
+    p = {"meta": {"serier": {"dosserie": serie}, **({"gips": gips} if gips else {})}}
+    return K.radprodukter(p, [{"post": post, "anm": ""}])[0]
+assert dosrad("schneider-multifix")["e_nr"] == "14 201 88" and dosrad("schneider-multifix", {"vagg": 1})["e_nr"] == "14 201 87"
+assert dosrad("elko-flexi")["e_nr"] == "14 207 75" and dosrad("elko-flexi", post="Takdosa 80 mm")["e_nr"] == "14 202 72"
+b = dosrad("elko-flexi", {"tak": "betong"}, "Takdosa 80 mm")
+assert not b.get("e_nr") and "ingen dosa" in b["anm"]
+
+p = {"meta": {"serier": {"dosserie": "elko-flexi"}, "radprodukt": {"Apparatdosa 70 mm": {"e_nr": "1"}}}}
+r = K.radprodukter(p, [{"post": "Apparatdosa 70 mm", "anm": ""}])[0]
+assert r["e_nr"] == "1" and r["anm"] == ""
+
+# många apparater mot samma massiva vägg i ett rum ger en fråga om väggen
+_bakom, _rum = E.vagg_bakom, E.rum_for
+E.vagg_bakom, E.rum_for = (lambda o, s=None: {"massiv": True}), (lambda pl, x, y: "Kök")
+rad_ = [{"typ": "uttag1", "x": i, "y": 0, "rot": 0} for i in range(E.VAGG_MANGA)]
+assert "Installationstät" in E.installationstat_varningar({"objekt": rad_})[0]
+assert E.installationstat_varningar({"objekt": rad_[1:]}) == [] == E.installationstat_varningar({"objekt": [dict(o, bef=True) for o in rad_]})
+E.vagg_bakom, E.rum_for = _bakom, _rum
+
 # trasiga filer ska synas
 trasig = copy.deepcopy(prov)
 trasig["roller"]["uttag2"]["symboler"].append("uttag1")

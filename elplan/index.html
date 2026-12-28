@@ -258,6 +258,8 @@ body.eget #bollhuvud{cursor:default}
   <h2>Material</h2>
   <div class="row" title="Gäller uttag, strömbrytare, datauttag och lamputtag utan egen vald produkt. Det serien saknar står som lucka i listan."><label for="bserie" style="font-size:12px">Brytarserie</label><select id="bserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
   <div class="row" title="Gäller elcentralen om den saknar egen vald produkt."><label for="cserie" style="font-size:12px">Central</label><select id="cserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
+  <div class="row" title="Infällda dosor: numren på dosraderna i materiallistan."><label for="dserie" style="font-size:12px">Dosor</label><select id="dserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
+  <div class="row" title="Styr vilken dosa som väljs."><label for="gvagg" style="font-size:12px">Vägg</label><select id="gvagg" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select><label for="gtak" style="font-size:12px">Tak</label><select id="gtak" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select></div>
   <table id="mtab"><thead><tr><th>Post</th><th style="text-align:right">Antal</th><th>Enhet</th></tr></thead><tbody></tbody></table>
   <div class="sub" id="mnot" style="font-size:11px">Räknas ur ritningen. Längder är mått i plan, utan höjd.</div>
 
@@ -1372,11 +1374,14 @@ async function hamtaLjus(){
 let matSeq=0,SERIER=null;
 async function fyllSerier(){
   if(!SERIER){try{SERIER=(await api('/api/serier')).serier}catch(e){return}
-    for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie']])
+    for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie'],['#dserie','dosserie']])
       SERIER.filter(s=>s.slag===slag).forEach(s=>$(id).add(new Option(s.tillverkare+' '+s.namn+(Object.keys(s.roller).length?'':' (inga nummer än)'),s.id)));}
-  for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie']]){const v=$(id);
+  for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie'],['#dserie','dosserie']]){const v=$(id);
     v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const s=PL.meta.serier=PL.meta.serier||{};if(v.value)s[slag]=v.value;else delete s[slag];changed();hamtaMaterial()};
     v.value=(PL.meta&&PL.meta.serier&&PL.meta.serier[slag])||'';}
+  for(const [id,yta,std] of [['#gvagg','vagg',2],['#gtak','tak',1]]){const v=$(id);
+    v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const g=PL.meta.gips=PL.meta.gips||{};g[yta]=v.value==='betong'?'betong':+v.value;changed();hamtaMaterial()};
+    v.value=(PL.meta&&PL.meta.gips&&PL.meta.gips[yta])||std;}
 }
 async function hamtaMaterial(){
   const my=++matSeq;let rader=[];
