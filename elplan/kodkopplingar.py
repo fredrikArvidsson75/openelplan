@@ -34,7 +34,8 @@ BIP_KLASS = {"termostat": "GT1xy"}
 # materialrader som inte är en symbol: början på postens namn -> BIP-kod
 RADER_BIP = [("Kabelstege", "UB201"), ("Armaturskena", "UB801"), ("Markrör", "UC801"), ("Gruppledning", "WD101"),
              ("Kabel till utanpåliggande", "WD101"),
-             ("Kabel Cat", "WG301"), ("Kabel 3G", "WD101"), ("Gruppsäkring", "FC101"), ("Jordfelsbrytare", "FB201"), ("Huvudbrytare", "QB201"),
+             ("Kabel Cat", "WG301"),      # BIP för datakabel och huvudbrytare är förslag, inte bekräftade
+              ("Kabel 3G", "WD101"), ("Gruppsäkring", "FC101"), ("Jordfelsbrytare", "FB201"), ("Huvudbrytare", "QB201"),
              ("Överspänningsskydd", "FA101"), ("PUS-plint", "XE201"), ("Färdigdragen slang", "UB101"), ("Rör ", "UB101"), ("Apparatdosa", "UC101"), ("Takdosa", "UC101")]
 
 _cache = {}
