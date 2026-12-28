@@ -9491,6 +9491,18 @@ def installationstat_varningar(pl):
             for (rum, _), n in sorted(antal.items()) if n >= VAGG_MANGA]
 
 
+JFB_MAX_GRUPPER = 10
+
+
+def jfb_antal_varningar(pl):
+    """En jordfelsbrytare ska inte ha för många grupper under sig."""
+    antal = {}
+    for i in (pl.get("grupper") or {}).values():
+        if i.get("jfb"):
+            antal[i["jfb"]] = antal.get(i["jfb"], 0) + 1
+    return [f"Jordfelsbrytare {n}: {a} grupper under sig, högst {JFB_MAX_GRUPPER}. Dela på fler jordfelsbrytare." for n, a in sorted(antal.items()) if a > JFB_MAX_GRUPPER]
+
+
 def trangsel_varningar(pl):
     """En varning per trång plats (trangsel)."""
     s = float(pl.get("ritningsskala", CFG["ritningsskala"]))
@@ -9622,7 +9634,7 @@ def varningar(pl):
     if _ROUTER_FEL["fel"]:
         v.append("Ledningarna ritades utan väggstråk, eftersom dragningsrutnätet inte gick att bygga ("
                  + _ROUTER_FEL["fel"] + "). Kontrollera bakgrunden.")
-    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + installationstat_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
+    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + installationstat_varningar(pl) + jfb_antal_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
 
 
 # Nexans N-LINE FQ Easy, färdigdragen FQ i rör (datablad 2026-12-10, el-bibliotek/yrkeskunskap.md): (ledare, area) -> (rör mm, E-nummer)
@@ -9631,6 +9643,32 @@ FARDIG_SLANG = {(3, "1,5"): (16, "1415123"), (4, "1,5"): (16, "1415125"), (5, "1
 
 
 BRYTARE_I_DOSA = ("brytare", "vaxelbrytare", "trappbrytare", "tryckknapp", "tryckknapp4", "dimmer")
+
+
+def ram_material(pl):
+    """Ramar till apparater som den valda serien säljer utan ram.  Apparater med eget
+    produktval, befintliga och utanpåliggande räknas inte."""
+    serie = kodkopplingar.vald_serie(pl)
+    if not serie:
+        return []
+
+    def utan_ram(o):
+        roll = kodkopplingar.serieroll(o.get("typ"))
+        return (not o.get("bef") and not any(o.get(f) for f in kodkopplingar.PRODUKTFALT) and not monteras_utanpa(o, pl)
+                and any(x.get("ram") == "separat" for x in serie["roller"].get(roll or "", [])))
+    objekt = [o for o in pl.get("objekt", []) if o.get("typ") and not o.get("pts")]
+    s = float(pl.get("ritningsskala", CFG["ritningsskala"]))
+    fack = [sum(map(utan_ram, ram)) for ram in brytarramar(objekt, s)]
+    fack += [(serie.get("dosor") or {}).get(kodkopplingar.serieroll(o["typ"]), 1) for o in objekt if o["typ"] not in RAM_BRYTARE_TYPER and utan_ram(o)]
+    rader = []
+    for n in sorted({f for f in fack if f}):
+        delar = serie["roller"].get(f"ram{n}") or []
+        r = {"kategori": "Infälld installation", "post": f"Ram {n}-fack", "antal": fack.count(n), "enhet": "st",
+             "anm": "till apparater som säljs utan ram" if delar else f"saknas i serien {serie['namn']} (!)", "tillverkare": "", "artikelnr": "", "e_nr": ""}
+        if delar:
+            r.update(tillverkare=serie["tillverkare"], artikelnr=delar[0].get("artikelnr", ""), e_nr=delar[0].get("e_nr", ""))
+        rader.append(r)
+    return rader
 
 
 def infallt_material(kabelrader, apparatdosor, takdosor):
@@ -9660,6 +9698,9 @@ def infallt_material(kabelrader, apparatdosor, takdosor):
         if fardig:
             rader.append(rad(f"Färdigdragen slang FQ {n}G{area}, rör {fardig[0]}", round(ror, 1), "m",
                              f"E {fardig[1]}; {vad}; alternativt rör och {ledare}"))
+        elif n >= 6:
+            rader.append(rad(f"Rör 20 med {n} ledare {area} mm²", round(ror, 1), "m",
+                             f"{vad}; {ledare}; dosorna ska ha stutsar för 20-rör"))
         else:
             rader.append(rad(f"Rör med {n} ledare {area} mm²", round(ror, 1), "m",
                              f"ingen färdigdragen variant; {vad}; {ledare}; rördimension inte bestämd"))
@@ -9712,8 +9753,8 @@ def sakring_material(pl):
                 post = f"{vad} {sak}{pol}" if r.get("sakring") else f"{vad}{sak}{pol}"
             elif typ == "jfb":
                 post = f"Jordfelsbrytare {r.get('sakring') or ', märkström ej angiven'}{pol}".replace(" ,", ",")
-            elif typ == "kedja" and kod in ("OSP", "PUS"):
-                post = {"OSP": "Överspänningsskydd", "PUS": "PUS-plint"}[kod]
+            elif typ == "kedja" and kod in ("LB", "OSP", "PUS"):
+                post = {"LB": "Huvudbrytare", "OSP": "Överspänningsskydd", "PUS": "PUS-plint"}[kod]
             else:
                 continue
             antal[post] = antal.get(post, 0) + 1
@@ -9850,6 +9891,7 @@ def material(pl):
             or o["typ"] in ("datauttag", "lamputtag_vagg"))]
         rader += infallt_material(kablar or _kabellista_egen(pid), sum(kodkopplingar.dosor(pl, o) for o in apparater), sum(o["typ"] == "lamputtag" for o in inne))
     rader += utanpa_material(pl, kablar)
+    rader += ram_material(pl)
     for r in rader:
         if r.get("typ"):      # valda brytarserien: luckor och avvikelser syns i listan och i CSV:n
             nt = kodkopplingar.serienot(pl, r["typ"], r.get("montage", "infälld"), {f: r.get(f, "") for f in kodkopplingar.PRODUKTFALT})
@@ -11055,7 +11097,7 @@ DATAKABEL_PER_UTTAG = 2
 
 def datakabel_typ():
     """Datakabelns typ ur projektfilens `datakabel_typ`."""
-    return str(CFG.get("datakabel_typ") or "").strip() or "Cat 6, typ ej angiven"
+    return str(CFG.get("datakabel_typ") or "").strip() or "Cat 6 U/UTP"
 
 
 def nodsignalkabel_typ():
@@ -13442,7 +13484,7 @@ def _enlinje_kedja(kedja, grupprader):
 PUS_BETJANAR = "Huvudjordningsskena (potentialutjämning)"
 
 
-def _med_pus(kedja, e, c, centraler):
+def _med_pus(kedja, e, c, centraler, pl=None):
     """Gäller när meta.enlinje.pus_standard är satt, vilket en ny placering får (ny_placering, som las_placering ger när projektet saknar placeringsfil);
     en befintlig placering utan flaggan är oförändrad.
     Överst i matningen är en central som inte matas av en annan central med eget schema (en befintlig central utan eget schema räknas inte).
@@ -13452,6 +13494,8 @@ def _med_pus(kedja, e, c, centraler):
         return kedja
     id_ = str((c or {}).get("id") or "").strip()
     if id_ in {str(x).strip() for x in (e.get("pus_utan") or [])}:
+        return kedja
+    if c and c.get("x") is not None and any(x0 <= c["x"] <= x1 and y0 <= c["y"] <= y1 for x0, y0, x1, y1, *_ in _ks_undantag_rutor(pl or _rum_ur_filen())):
         return kedja
     med_schema = {str(x.get("id") or "").strip() for x in centraler if x is not None and x.get("id")}
     if str((c or {}).get("matas_fran") or "").strip() in med_schema:
@@ -13664,7 +13708,7 @@ def enlinje_data(pl, central=None):
     if flera:                                          # per central som övriga uppgifter under meta.enlinje
         jfb_def = jfb_def.get((c or {}).get("id")) or {}
     grupprader = _jfb_sektioner(_lank_styrrelaer(grupprader), jfb_def)
-    rader = _enlinje_kedja(_med_pus(_med_oss(_per_central(e.get("kedja"), c, flera), e, c), e, c, centraler), grupprader)
+    rader = _enlinje_kedja(_med_pus(_med_oss(_per_central(e.get("kedja"), c, flera), e, c), e, c, centraler, pl), grupprader)
     for r in rader:
         if r.get("kabel"):
             r["kabel"] = kabel_utan_typ(r["kabel"])

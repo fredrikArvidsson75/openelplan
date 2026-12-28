@@ -33,7 +33,9 @@ FORSLAG_BIP = {"uttag_perilex", "armatur_pir", "armatur_spegel", "armatur_spegel
 BIP_KLASS = {"termostat": "GT1xy"}
 # materialrader som inte är en symbol: början på postens namn -> BIP-kod
 RADER_BIP = [("Kabelstege", "UB201"), ("Armaturskena", "UB801"), ("Markrör", "UC801"), ("Gruppledning", "WD101"),
-             ("Kabel till utanpåliggande", "WD101"), ("Apparatdosa", "UC101"), ("Takdosa", "UC101")]
+             ("Kabel till utanpåliggande", "WD101"),
+             ("Kabel Cat", "WG301"), ("Kabel 3G", "WD101"), ("Gruppsäkring", "FC101"), ("Jordfelsbrytare", "FB201"), ("Huvudbrytare", "QB201"),
+             ("Överspänningsskydd", "FA101"), ("PUS-plint", "XE201"), ("Färdigdragen slang", "UB101"), ("Rör ", "UB101"), ("Apparatdosa", "UC101"), ("Takdosa", "UC101")]
 
 _cache = {}
 
@@ -133,11 +135,22 @@ def koder(symbol="", bip="", montage="infälld"):
     return json.loads(json.dumps(minne[nyckel]))      # egen kopia: anroparen får ändra utan att minnet påverkas
 
 
+_ROR = [("6.508.100", "rör i regelvägg"), ("6.515.100", "tillägg flexibel slang med kabel")]
+RADER_ATL = [("Kabel Cat", [("7.537.100", "datakabel")]), ("Kabel 3G", [("7.510.100", "installationskabel")]),
+             ("Kabel till utanpåliggande", [("7.510.100", "installationskabel")]), ("PUS-plint", [("7.531.150", "jordningsskena")]),
+             ("Färdigdragen slang", _ROR), ("Rör ", _ROR), ("Apparatdosa", [("6.538.100", "dosa i regelvägg")]),
+             ("Takdosa", [("6.538.120", "dosa i tak")]), ("Gruppsäkring", []), ("Jordfelsbrytare", []), ("Huvudbrytare", [])]
+
+
 def for_rad(post, symbol="", montage="infälld"):
     """Koder för en rad i materialförteckningen."""
     if symbol:
         return koder(symbol, montage=montage)
-    return koder(bip=next((b for start, b in RADER_BIP if post.startswith(start)), ""))
+    ut = koder(bip=next((b for start, b in RADER_BIP if post.startswith(start)), ""))
+    valda = next((v for start, v in RADER_ATL if post.startswith(start)), None)
+    if valda is not None:
+        ut.update(atl=[{"kod": k, "antal": 1, "delmoment": d} for k, d in valda], atl_kandidater=[], atl_status="förslag" if valda else "")
+    return ut
 
 
 def csv_varden(r):
@@ -222,7 +235,7 @@ def serienot(pl, typ_id, montage, produktfalt):
         return f"eget val, inte ur serien {s['namn']}"
     if not art:
         return f"saknas i serien {s['namn']} (!)"
-    return "ram säljs separat och är inte räknad" if any(x.get("ram") == "separat" for x in art) else ""
+    return "ramen räknas på egen rad" if any(x.get("ram") == "separat" for x in art) else ""
 
 
 def dosor(pl, o):

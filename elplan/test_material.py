@@ -14,7 +14,7 @@ assert M.sok("exxact kron", poster=alla) and not M.sok("finnsinte12345", poster=
 
 objekt = [{"typ": t, "x": i * 2000, "y": 0} for i, t in enumerate(("uttag_dubbel", "trappbrytare", "vaxelbrytare", "datauttag", "lamputtag", "central"))]
 pl = lambda serie: {"objekt": copy.deepcopy(objekt), "grupper": {}, "meta": {"serier": {"brytarserie": serie}}}
-koder = lambda rader: sorted((r["post"], r["antal"], r["bip"], str(r.get("atl"))) for r in rader)
+koder = lambda rader: sorted((r["post"], r["antal"], r["bip"], str(r.get("atl"))) for r in rader if not r["post"].startswith("Ram "))      # ramarna beror på serien
 rader = {s["id"]: E.material(pl(s["id"])) for s in K.serier()["serier"]}
 forsta = koder(rader["exxact-vit"])
 for serie, r in rader.items():
@@ -54,6 +54,16 @@ rad_ = [{"typ": "uttag1", "x": i, "y": 0, "rot": 0} for i in range(E.VAGG_MANGA)
 assert "Installationstät" in E.installationstat_varningar({"objekt": rad_})[0]
 assert E.installationstat_varningar({"objekt": rad_[1:]}) == [] == E.installationstat_varningar({"objekt": [dict(o, bef=True) for o in rad_]})
 E.vagg_bakom, E.rum_for = _bakom, _rum
+
+# ramar räknas för det som säljs utan ram: trappbrytare och datauttag var sin, två brytare tätt delar en 2-facksram
+def ramar(objekt_):
+    p = {"objekt": [dict(o, montage="infällt") for o in objekt_], "grupper": {}, "meta": {"serier": {"brytarserie": "exxact-vit"}}, "ritningsskala": 50}
+    return {r["post"]: r["antal"] for r in E.ram_material(p)}
+assert ramar([{"typ": "trappbrytare", "x": 0, "y": 0}, {"typ": "datauttag", "x": 5000, "y": 0}]) == {"Ram 1-fack": 2}
+assert ramar([{"typ": "trappbrytare", "x": 0, "y": 0}, {"typ": "vaxelbrytare", "x": 80, "y": 0}]) == {"Ram 2-fack": 1}
+assert ramar([{"typ": "trappbrytare", "x": 0, "y": 0, "bef": True}]) == {}
+assert E.jfb_antal_varningar({"grupper": {f"G{i}": {"jfb": "J1"} for i in range(E.JFB_MAX_GRUPPER + 1)}})
+assert not E.jfb_antal_varningar({"grupper": {f"G{i}": {"jfb": "J1"} for i in range(E.JFB_MAX_GRUPPER)}})
 
 # trasiga filer ska synas
 trasig = copy.deepcopy(prov)

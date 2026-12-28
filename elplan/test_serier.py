@@ -24,7 +24,7 @@ assert K.produkt(pl("exxact-vit"), dict(o, tillverkare="ABB"), "XD101")["e_nr"] 
 assert "eget val" in K.serienot(pl("exxact-vit"), "uttag_dubbel", "infälld", {"tillverkare": "ABB", "artikelnr": "", "e_nr": "11 111 11"})
 tom = {f: "" for f in K.PRODUKTFALT}
 assert "saknas i serien" in K.serienot(pl("berker-1930"), "uttag_dubbel", "infälld", tom)
-assert K.serienot(pl("exxact-vit"), "trappbrytare", "infälld", K.produkt(pl("exxact-vit"), {"typ": "trappbrytare"}, "")).startswith("ram säljs separat")
+assert K.serienot(pl("exxact-vit"), "trappbrytare", "infälld", K.produkt(pl("exxact-vit"), {"typ": "trappbrytare"}, "")).startswith("ramen räknas")
 assert K.serienot({"meta": {}}, "uttag_dubbel", "infälld", tom) == ""
 
 # en serie där insats och vippa säljs var för sig
