@@ -184,6 +184,7 @@ def las_projektfil(sokvag):
             if cfg.get(nyckel) and not Path(cfg[nyckel]).is_absolute():
                 cfg[nyckel] = str(rot / cfg[nyckel])
         return cfg
+    p = p.resolve()      # en relativ sökväg lades annars till två gånger, och arbetet sparades i en undermapp
     cfg.setdefault("arbetsmapp", str(p.parent))      # mappen kan flyttas: allt utgår från projektfilens plats
     cfg.setdefault("utmapp", str(p.parent))
     for nyckel in ("pdf", "kalla_fil", "arbetsmapp", "utmapp", "handlingsmapp"):
@@ -15950,6 +15951,7 @@ _SENAST = {"post": (None, None)}      # (mtime, sidans id) för den senaste spar
 
 
 class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"      # Windows låter annars två servrar binda samma port utan fel
     request_queue_size = 128
 
 
