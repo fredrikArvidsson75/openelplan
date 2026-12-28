@@ -45,7 +45,7 @@ jobs:
           - os: macos-latest
             far_hoppas: underlag_dwg
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
