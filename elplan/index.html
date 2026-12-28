@@ -1373,8 +1373,8 @@ async function fyllSerier(){
   const v=$('#bserie');
   if(!SERIER){try{SERIER=(await api('/api/serier')).serier.filter(s=>s.slag==='brytarserie')}catch(e){return}
     SERIER.forEach(s=>v.add(new Option(s.tillverkare+' '+s.namn+(Object.keys(s.roller).length?'':' (inga nummer än)'),s.id)));
-    v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};if(v.value)PL.meta.brytarserie=v.value;else delete PL.meta.brytarserie;changed();hamtaMaterial()}}
-  v.value=(PL.meta&&PL.meta.brytarserie)||'';
+    v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const s=PL.meta.serier=PL.meta.serier||{};if(v.value)s.brytarserie=v.value;else delete s.brytarserie;changed();hamtaMaterial()}}
+  v.value=(PL.meta&&PL.meta.serier&&PL.meta.serier.brytarserie)||'';
 }
 async function hamtaMaterial(){
   const my=++matSeq;let rader=[];

@@ -1,5 +1,5 @@
 {
- "om": "Serier och sortiment att välja mellan. Ramverk med länkar och några få kontrollerade nummer, ingen katalog: det som saknas hämtas från tillverkaren när någon väljer serien. En serie fylls per roll; en roll får flera artiklar när insats, vippa och ram säljs var för sig. Egna eller större kataloger läggs i serier_egna.json i samma form (går före). E-numren tillhör E-nummerbanken (SEG); hämta aldrig listor i mängd därifrån.",
+ "om": "Serier och sortiment att välja mellan. Ramverk med länkar och några få kontrollerade nummer, ingen katalog: det som saknas hämtas från tillverkaren när någon väljer serien. En serie fylls per roll; en roll får flera artiklar när insats, vippa och ram säljs var för sig. Egna eller större kataloger läggs i serier_egna.json i samma form (går före). E-numren tillhör E-nummerbanken (SEG); hämta aldrig listor i mängd därifrån. Uppbyggnaden och kommandona står i materialregister.py.",
  "roller": {
   "uttag1": {
    "namn": "Uttag 1-vägs",
@@ -30,7 +30,12 @@
    "namn": "Datauttag",
    "symboler": [
     "datauttag"
-   ]
+   ],
+   "krav": {
+    "portar": 2,
+    "kategori": 6,
+    "skarm": "UTP"
+   }
   },
   "lamputtag_vagg": {
    "namn": "Lamputtag vägg",
@@ -126,7 +131,12 @@
       "e_nr": "51 026 92",
       "ram": "separat",
       "lank": "https://www.e-nummersok.se/sok?Query=5102692",
-      "kontrollerad": "2026-12-28, e-nummersok.se"
+      "kontrollerad": "2026-12-28, e-nummersok.se",
+      "egenskaper": {
+       "portar": 2,
+       "kategori": 6,
+       "skarm": "UTP"
+      }
      }
     ],
     "lamputtag_vagg": [
@@ -245,7 +255,11 @@
       "e_nr": "51 053 42",
       "ram": "okänd",
       "lank": "",
-      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare",
+      "egenskaper": {
+       "portar": 2,
+       "kategori": 6
+      }
      }
     ],
     "lamputtag_vagg": [
@@ -384,7 +398,12 @@
       "e_nr": "51 004 42",
       "ram": "okänd",
       "lank": "",
-      "kontrollerad": "2026-12-28, ahlsell.se"
+      "kontrollerad": "2026-12-28, ahlsell.se",
+      "egenskaper": {
+       "portar": 2,
+       "kategori": 6,
+       "skarm": "UTP"
+      }
      }
     ]
    }

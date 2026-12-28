@@ -123,9 +123,15 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
 - `rum.kontur` är `[x0, y0, x1, y1]`, rummets insida. Namnet styr kraven: skriv till exempel «Sovrum», «Kök», «Badrum»,
   «Korridor», «Kontor». Valfritt: `"indata": {"arbetsplatser": 2}` eller `{"banklangd_m": 4}`.
 
-## Brytarserie och sortiment
+## Material, brytarserie och sortiment
 
-`python elplan.py --serier` visar serierna i `serier.json` och sortiment för kabel och kabelstege. `--brytarserie ID` väljer serie för projektet (i sidan: rullistan vid materiallistan) och skriver ut vad serien saknar. Fråga vilken serie användaren vill ha; har de inget önskemål, föreslå några ur listan. Saknas nummer: hämta bara de artiklar projektet behöver från tillverkarens produktsida, en i taget, och lägg dem i `serier_egna.json` (samma form, går före), med länk och datum i `kontrollerad`. Skriv aldrig ett nummer du inte har läst på en sida.
+Allt om produkter finns i ett register. Börja med `python elplan.py --material-sök ORD` (artikelnummer, E-nummer, serie, BIP eller ATL) och läs uppbyggnaden överst i `materialregister.py`.
+
+- **Koderna hör till symbolen** (`symboler.json`, ATL i kodkopplingen). Skriv aldrig BIP, BSAB eller ATL på en roll, serie eller artikel.
+- **Lägg till en artikel eller serie:** i `serier_egna.json`, samma form som `serier.json`: serie, roll, en eller flera delar med `namn`, `artikelnr`/`e_nr` och `kontrollerad` (källa och datum). Ett E-nummer skrivs `00 000 00`. Byggs apparaten av flera dosor anges `"dosor": {"roll": antal}`. Skriv aldrig ett nummer du inte har läst.
+- **Byt serie:** `--brytarserie ID`, eller rullistan vid materiallistan. Egen produkt på ett objekt går före serien.
+- **Kontrollera:** `--materialkoll` (fel och luckor i klartext) och `python test_material.py`. Rätta felen; luckorna får stå öppna men ska sägas till användaren.
+- **Vilken serie:** fråga användaren. Har de inget önskemål, föreslå några ur `--serier`. Saknas nummer, hämta bara det projektet behöver från tillverkarens produktsida, en artikel i taget.
 
 ## Arbetsgång
 

@@ -9830,7 +9830,7 @@ def material(pl):
         apparater = [o for o in inne if not monteras_utanpa(o, pl) and (o["typ"] in BRYTARE_I_DOSA or all(
             (karta.get(o["typ"]) or {}).get(k) for k in ("fylld_infalld", "mot_vagg")) and karta[o["typ"]].get("kategori") == "uttag"
             or o["typ"] in ("datauttag", "lamputtag_vagg"))]
-        rader += infallt_material(kablar or _kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
+        rader += infallt_material(kablar or _kabellista_egen(pid), sum(kodkopplingar.dosor(pl, o) for o in apparater), sum(o["typ"] == "lamputtag" for o in inne))
     rader += utanpa_material(pl, kablar)
     for r in rader:
         if r.get("typ"):      # valda brytarserien: luckor och avvikelser syns i listan och i CSV:n
@@ -16393,6 +16393,8 @@ def main():
     ap.add_argument("--adress", default="", metavar="NAMN", help="webbnamn som en andra användare når programmet på, genom en "
                     "tunnel framför (till exempel Cloudflare Tunnel med Access, eller Tailscale). Programmet lyssnar fortfarande bara "
                     "på den här datorn och har ingen egen inloggning: tunneln måste kräva den")
+    ap.add_argument("--material-sok", "--material-sök", dest="material_sok", metavar="ORD", help="sök i materialregistret: artikel, serie, E-nummer, BIP eller ATL")
+    ap.add_argument("--materialkoll", action="store_true", help="kontrollera materialregistret och projektets val, och avsluta")
     ap.add_argument("--serier", action="store_true", help="visa brytarserier och sortiment att välja mellan och avsluta")
     ap.add_argument("--brytarserie", metavar="ID", help="välj projektets brytarserie (id ur --serier, eller ingen), visa luckorna och avsluta")
     ap.add_argument("--maxa", action="store_true", help="visa vilken skala och vilket papper som får planen att fylla bladet (aktivt projekt) och avsluta")
@@ -16470,7 +16472,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar or a.serier or a.brytarserie):
+    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar or a.serier or a.brytarserie or a.material_sok or a.materialkoll):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -16558,6 +16560,19 @@ def main():
                 spara_placering(pl)
         print(json.dumps(rapport, ensure_ascii=False, indent=1))
         return
+    if a.material_sok or a.materialkoll:
+        import materialregister
+        if a.material_sok:
+            for p in materialregister.sok(a.material_sok):
+                koder_ = " ".join(x for x in (p["bip"] and "BIP " + "/".join(p["bip"]), p["atl"] and "ATL " + "/".join(p["atl"])) if x)
+                print(" | ".join(x for x in (p["tillverkare"], p["artikelnr"], p["e_nr"] and "E " + p["e_nr"], p["namn"][:90], p["serie"] or p["kalla"], koder_) if x))
+            return
+        r = materialregister.kontroll(sys.modules[__name__], las_placering())
+        for namn in ("fel", "luckor"):
+            print(f"{namn.upper()}: {len(r[namn])}")
+            for x in r[namn]:
+                print("  " + x)
+        return
     if a.serier or a.brytarserie:
         alla, roller = kodkopplingar.serier(), kodkopplingar.serier()["roller"]
         if a.brytarserie:
@@ -16565,7 +16580,8 @@ def main():
                 raise SystemExit(f"Okänd serie: {a.brytarserie}. Se --serier.")
             pl = las_placering()
             meta = pl.setdefault("meta", {})
-            meta.pop("brytarserie", None) if a.brytarserie == "ingen" else meta.update(brytarserie=a.brytarserie)
+            val = meta.setdefault("serier", {})
+            val.pop("brytarserie", None) if a.brytarserie == "ingen" else val.update(brytarserie=a.brytarserie)
             spara_placering(pl)
             print(f"Brytarserie: {a.brytarserie}")
             for r in material(pl):

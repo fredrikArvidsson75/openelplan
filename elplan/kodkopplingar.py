@@ -184,8 +184,8 @@ def serier():
 
 
 def vald_serie(pl):
-    """Projektets brytarserie (meta.brytarserie) eller None."""
-    vald = (pl.get("meta") or {}).get("brytarserie")
+    """Projektets brytarserie (meta.serier.brytarserie) eller None."""
+    vald = ((pl.get("meta") or {}).get("serier") or {}).get("brytarserie")
     return next((s for s in serier()["serier"] if s["id"] == vald and s["slag"] == "brytarserie"), None) if vald else None
 
 
@@ -210,12 +210,20 @@ def serienot(pl, typ_id, montage, produktfalt):
         return ""
     art = s["roller"].get(roll)
     egen = any(produktfalt.values())
-    ur_serien = bool(art) and produktfalt.get("e_nr") == " + ".join(x["e_nr"] for x in art if x.get("e_nr"))
+    ur_serien = bool(art) and all(produktfalt.get(f) == " + ".join(x[f] for x in art if x.get(f)) for f in ("artikelnr", "e_nr"))
     if egen and not ur_serien:
         return f"eget val, inte ur serien {s['namn']}"
     if not art:
         return f"saknas i serien {s['namn']} (!)"
     return "ram säljs separat och är inte räknad" if any(x.get("ram") == "separat" for x in art) else ""
+
+
+def dosor(pl, o):
+    """Antal apparatdosor för en apparat: serien kan bygga en apparat av flera (två enkeluttag i 2-ram). Egen produkt: en."""
+    s = vald_serie(pl)
+    if not s or any(o.get(f) for f in PRODUKTFALT) or not serieprodukt(pl, o):
+        return 1
+    return (s.get("dosor") or {}).get(serieroll(o.get("typ")), 1)
 
 
 def produkt(pl, o, prefix, utanpa=False):
@@ -376,9 +384,11 @@ def exempel(typ_id="", post=""):
     ut = [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and (post == r["rad"] or (r["rad"].endswith(",") and post.startswith(r["rad"]))))]
     roll = serieroll(typ_id) if typ_id else None
     for s in serier()["serier"] if roll else []:
-        for x in s["roller"].get(roll, []):
-            ut.append({"symbol": [typ_id], "tillverkare": s["tillverkare"], "namn": x["namn"], "artikelnr": x.get("artikelnr", ""),
-                       "e_nr": x.get("e_nr", ""), "ip_klass": "", "lank": x.get("lank") or s["lank"], "kontrollerad": x.get("kontrollerad", "")})
+        art = s["roller"].get(roll)
+        if art:      # en rad per serie: delarna (insats, vippa) hör ihop och väljs tillsammans
+            ut.append({"symbol": [typ_id], "tillverkare": s["tillverkare"], "namn": art[0]["namn"] if len(art) == 1 else s["namn"],
+                       **{f: " + ".join(x[f] for x in art if x.get(f)) for f in ("artikelnr", "e_nr")}, "ip_klass": "",
+                       "lank": art[0].get("lank") or s["lank"], "kontrollerad": art[0].get("kontrollerad", "")})
     return ut
 
 

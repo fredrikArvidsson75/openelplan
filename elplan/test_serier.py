@@ -9,7 +9,7 @@ for s in d["serier"]:
         assert art and all(x.get("namn") and x.get("e_nr") is not None and x.get("kontrollerad") for x in art), s["id"]
 
 o = {"typ": "uttag_dubbel", "x": 0, "y": 0}
-pl = lambda serie: {"meta": {"brytarserie": serie}}
+pl = lambda serie: {"meta": {"serier": {"brytarserie": serie}}}
 ex, one = K.produkt(pl("exxact-vit"), o, "XD101"), K.produkt(pl("elko-one-renvit"), o, "XD101")
 assert ex["e_nr"] == "18 202 96" and ex["tillverkare"] == "Schneider Electric" and one["e_nr"] == "18 400 89"
 assert K.produkt(pl("exxact-vit"), o, "XD101") == ex, "tillbaka igen ska ge samma produkt"
@@ -23,7 +23,7 @@ assert K.produkt(pl("exxact-vit"), egen, "XD101")["e_nr"] == "11 111 11"
 assert K.produkt(pl("exxact-vit"), dict(o, tillverkare="ABB"), "XD101")["e_nr"] == "", "eget märke får inte seriens nummer"
 assert "eget val" in K.serienot(pl("exxact-vit"), "uttag_dubbel", "infälld", {"tillverkare": "ABB", "artikelnr": "", "e_nr": "11 111 11"})
 tom = {f: "" for f in K.PRODUKTFALT}
-assert "saknas i serien" in K.serienot(pl("jung-ls990"), "uttag_dubbel", "infälld", tom)
+assert "saknas i serien" in K.serienot(pl("berker-1930"), "uttag_dubbel", "infälld", tom)
 assert K.serienot(pl("exxact-vit"), "trappbrytare", "infälld", K.produkt(pl("exxact-vit"), {"typ": "trappbrytare"}, "")).startswith("ram säljs separat")
 assert K.serienot({"meta": {}}, "uttag_dubbel", "infälld", tom) == ""
 

@@ -1,0 +1,62 @@
+"""Materialregistret: inga fel i filerna, koderna följer symbolen, byten tappar inget, och trasiga filer upptäcks."""
+import copy
+import elplan as E
+import kodkopplingar as K
+import materialregister as M
+import sammanslagning
+
+assert M.kontroll()["fel"] == [], M.kontroll()["fel"]
+alla = M.index()
+assert alla and all(set(p) >= {"kalla", "roll", "bip", "atl", "e_nr", "artikelnr"} for p in alla)
+t = M.sok("18 202 96", poster=alla)
+assert t and t[0]["bip"] == ["XD101"] and M.sok("1820296", poster=alla), "sök på E-nummer, med och utan mellanslag"
+assert M.sok("exxact kron", poster=alla) and not M.sok("finnsinte12345", poster=alla)
+
+objekt = [{"typ": t, "x": i * 2000, "y": 0} for i, t in enumerate(("uttag_dubbel", "trappbrytare", "vaxelbrytare", "datauttag", "lamputtag"))]
+pl = lambda serie: {"objekt": copy.deepcopy(objekt), "grupper": {}, "meta": {"serier": {"brytarserie": serie}}}
+koder = lambda rader: sorted((r["post"], r["antal"], r["bip"], str(r.get("atl"))) for r in rader)
+rader = {s["id"]: E.material(pl(s["id"])) for s in K.serier()["serier"]}
+forsta = koder(rader["exxact-vit"])
+for serie, r in rader.items():
+    assert koder(r) == forsta, f"{serie}: antal eller koder ändrades av serievalet"
+
+# en apparat av två: dosorna följer serien, egen produkt ger en dosa
+prov = copy.deepcopy(K.serier())
+prov["serier"].append(dict(prov["serier"][0], id="prov-dosor", dosor={"uttag2": 2}))
+K._cache["_serier"] = prov
+o = {"typ": "uttag_dubbel"}
+assert K.dosor(pl("prov-dosor"), o) == 2 and K.dosor(pl("exxact-vit"), o) == 1 and K.dosor(pl("prov-dosor"), dict(o, e_nr="1")) == 1
+
+# trasiga filer ska synas
+trasig = copy.deepcopy(prov)
+trasig["roller"]["uttag2"]["symboler"].append("uttag1")
+s = trasig["serier"][0]["roller"]
+s["kron"][0].update(e_nr="123", kontrollerad="")
+s["data"][0]["egenskaper"] = {"portar": 2, "kategori": 5, "skarm": "UTP"}
+K._cache["_serier"] = trasig
+f = " ".join(M.kontroll()["fel"])
+for ord_ in ("två roller", "fel form", "saknar namn, nummer eller källa", "kategori 6, delen har 5"):
+    assert ord_ in f, (ord_, f)
+K._cache.pop("_serier")
+assert "som inte finns" in M.kontroll(pl=pl("okänd"))["fel"][0]
+
+# två användare: en byter serie, en flyttar ett objekt; båda ändringarna finns kvar
+bas = pl("exxact-vit")
+E.tilldela_id(bas)
+mitt, deras = copy.deepcopy(bas), copy.deepcopy(bas)
+mitt["meta"]["serier"]["brytarserie"] = "elko-rs-renvit"
+deras["objekt"][0]["x"] = 500
+ut = sammanslagning.slaihop(bas, mitt, deras)
+ut = ut[0] if isinstance(ut, tuple) else ut
+assert ut["meta"]["serier"]["brytarserie"] == "elko-rs-renvit" and ut["objekt"][0]["x"] == 500
+
+if (K.HERE / "serier_egna.json").exists() and (K.HERE / "jung_ls_katalog.json").exists():      # privat
+    j = K.produkt(pl("jung-ls990"), {"typ": "trappbrytare"}, "")
+    assert j["artikelnr"] == "506 U + LS 990 WW" and j["e_nr"] == "" and j["tillverkare"] == "Jung"
+    assert "eget val" not in K.serienot(pl("jung-ls990"), "trappbrytare", "infälld", j)
+    assert "eget val" in K.serienot(pl("jung-ls990"), "trappbrytare", "infälld", dict(j, artikelnr="X"))
+    refs = {a["ref"] for a in M._las("jung_ls_katalog.json")["artiklar"]}
+    for insats, platta in (("506 U", "LS 990 WW"), ("505 U", "LS 995 WW")):
+        assert insats in next(a for a in M._las("jung_ls_katalog.json")["artiklar"] if a["ref"] == platta)["passar"]
+    assert "UAE 8-8 UPO K6 US" in refs
+print("Alla tester klarade.")
