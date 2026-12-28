@@ -34,3 +34,4 @@ nav_*.log
 *.db-wal
 *.db-shm
 nav_*.id
+elplan/serier_egna.json

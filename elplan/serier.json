@@ -1,0 +1,444 @@
+{
+ "om": "Serier och sortiment att välja mellan. Ramverk med länkar och några få kontrollerade nummer, ingen katalog: det som saknas hämtas från tillverkaren när någon väljer serien. En serie fylls per roll; en roll får flera artiklar när insats, vippa och ram säljs var för sig. Egna eller större kataloger läggs i serier_egna.json i samma form (går före). E-numren tillhör E-nummerbanken (SEG); hämta aldrig listor i mängd därifrån.",
+ "roller": {
+  "uttag1": {
+   "namn": "Uttag 1-vägs",
+   "symboler": [
+    "uttag1"
+   ]
+  },
+  "uttag2": {
+   "namn": "Uttag 2-vägs",
+   "symboler": [
+    "uttag_dubbel"
+   ]
+  },
+  "trapp": {
+   "namn": "Strömställare 1-pol/trapp",
+   "symboler": [
+    "trappbrytare",
+    "brytare"
+   ]
+  },
+  "kron": {
+   "namn": "Strömställare kron",
+   "symboler": [
+    "vaxelbrytare"
+   ]
+  },
+  "data": {
+   "namn": "Datauttag",
+   "symboler": [
+    "datauttag"
+   ]
+  },
+  "lamputtag_vagg": {
+   "namn": "Lamputtag vägg",
+   "symboler": [
+    "lamputtag_vagg"
+   ]
+  },
+  "lamputtag_tak": {
+   "namn": "Lamputtag tak",
+   "symboler": [
+    "lamputtag"
+   ]
+  },
+  "hornbox": {
+   "namn": "Hörnbox med uttag",
+   "symboler": [
+    "uttag_horn"
+   ]
+  },
+  "ram1": {
+   "namn": "Ram 1-fack",
+   "symboler": []
+  },
+  "ram2": {
+   "namn": "Ram 2-fack",
+   "symboler": []
+  },
+  "ram3": {
+   "namn": "Ram 3-fack",
+   "symboler": []
+  },
+  "ram4": {
+   "namn": "Ram 4-fack",
+   "symboler": []
+  },
+  "ram5": {
+   "namn": "Ram 5-fack",
+   "symboler": []
+  }
+ },
+ "serier": [
+  {
+   "id": "exxact-vit",
+   "slag": "brytarserie",
+   "tillverkare": "Schneider Electric",
+   "namn": "Exxact, vit",
+   "lank": "https://www.se.com/se/sv/",
+   "roller": {
+    "uttag1": [
+     {
+      "namn": "Exxact Primo 1-vägsuttag jordat med ram, vit",
+      "artikelnr": "WDE002076",
+      "e_nr": "18 221 76",
+      "ram": "ingår",
+      "lank": "https://www.e-nummersok.se/sok?Query=1822176",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "uttag2": [
+     {
+      "namn": "Exxact Primo 2-vägsuttag jordat, vit",
+      "artikelnr": "WDE002196",
+      "e_nr": "18 202 96",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1820296",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "trapp": [
+     {
+      "namn": "Exxact strömställare trapp/1-pol, vit, utan ram",
+      "artikelnr": "WDE002121",
+      "e_nr": "18 201 21",
+      "ram": "separat",
+      "lank": "https://www.e-nummersok.se/sok?Query=1820121",
+      "kontrollerad": "2026-12-28, elbutik.se och se.com"
+     }
+    ],
+    "kron": [
+     {
+      "namn": "Exxact strömställare kron, vit",
+      "artikelnr": "WDE002116",
+      "e_nr": "18 201 16",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1820116",
+      "kontrollerad": "2026-12-28, elbutik.se"
+     }
+    ],
+    "data": [
+     {
+      "namn": "Exxact datauttag 2xRJ45 Cat 6 UTP, plant, vit, utan ram",
+      "artikelnr": "WDE002428",
+      "e_nr": "51 026 92",
+      "ram": "separat",
+      "lank": "https://www.e-nummersok.se/sok?Query=5102692",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "lamputtag_vagg": [
+     {
+      "namn": "Exxact lamputtag DCL vägg, vit",
+      "artikelnr": "WDE005013",
+      "e_nr": "18 202 02",
+      "ram": "ingår",
+      "lank": "https://www.e-nummersok.se/sok?Query=1820202",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "lamputtag_tak": [
+     {
+      "namn": "Exxact lamputtag DCL tak infällt, vit",
+      "artikelnr": "",
+      "e_nr": "18 201 93",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1820193",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "hornbox": [
+     {
+      "namn": "Exxact hörnbox med 3-vägsuttag, vit (butiksförpackning)",
+      "artikelnr": "",
+      "e_nr": "18 214 77",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1821477",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "ram1": [
+     {
+      "namn": "Exxact Primo ram 1-fack, vit",
+      "artikelnr": "WDE002101",
+      "e_nr": "18 221 41",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1822141",
+      "kontrollerad": "2026-12-28, elbutik.se och ahlsell.se"
+     }
+    ],
+    "ram2": [
+     {
+      "namn": "Exxact Primo ram 2-fack, vit",
+      "artikelnr": "WDE002302",
+      "e_nr": "18 223 42",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1822342",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ],
+    "ram3": [
+     {
+      "namn": "Exxact Primo ram 3-fack, vit",
+      "artikelnr": "WDE002303",
+      "e_nr": "18 223 43",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1822343",
+      "kontrollerad": "2026-12-28, e-nummersok.se"
+     }
+    ]
+   }
+  },
+  {
+   "id": "elko-rs-renvit",
+   "slag": "brytarserie",
+   "tillverkare": "ELKO",
+   "namn": "RS, renvit",
+   "lank": "https://www.elko.se/",
+   "roller": {
+    "uttag1": [
+     {
+      "namn": "RS uttag 1-vägs jord, skruv",
+      "artikelnr": "",
+      "e_nr": "18 486 76",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "uttag2": [
+     {
+      "namn": "RS uttag 2-vägs jord, skruv, med fästklor",
+      "artikelnr": "",
+      "e_nr": "18 486 86",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "trapp": [
+     {
+      "namn": "RS strömställare trapp/1-pol, skruv",
+      "artikelnr": "",
+      "e_nr": "18 486 21",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "kron": [
+     {
+      "namn": "RS strömställare kron, skruv",
+      "artikelnr": "",
+      "e_nr": "18 486 16",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "data": [
+     {
+      "namn": "Modularuttag 2xRJ45 C6 LSA infällt, renvit (centrumplatta inte utredd)",
+      "artikelnr": "",
+      "e_nr": "51 053 42",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "lamputtag_vagg": [
+     {
+      "namn": "DCL vägg infällt RS 84x84, snabb",
+      "artikelnr": "",
+      "e_nr": "18 851 43",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "lamputtag_tak": [
+     {
+      "namn": "DCL tak infällt, snabb",
+      "artikelnr": "",
+      "e_nr": "18 851 50",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "hornbox": [
+     {
+      "namn": "Hörnbox med uttag 3-vägs, skruv",
+      "artikelnr": "",
+      "e_nr": "18 492 50",
+      "ram": "ingår",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "ram1": [
+     {
+      "namn": "Kombinationsram 1-fack",
+      "artikelnr": "",
+      "e_nr": "18 492 01",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "ram2": [
+     {
+      "namn": "Kombinationsram 2-fack",
+      "artikelnr": "",
+      "e_nr": "18 492 02",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "ram3": [
+     {
+      "namn": "Kombinationsram 3-fack",
+      "artikelnr": "",
+      "e_nr": "18 492 03",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "ram4": [
+     {
+      "namn": "Kombinationsram 4-fack",
+      "artikelnr": "",
+      "e_nr": "18 492 04",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ],
+    "ram5": [
+     {
+      "namn": "Kombinationsram 5-fack",
+      "artikelnr": "",
+      "e_nr": "18 492 05",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ELKO:s huvudkatalog 2024, inte avstämd hos säljare"
+     }
+    ]
+   }
+  },
+  {
+   "id": "elko-one-renvit",
+   "slag": "brytarserie",
+   "tillverkare": "ELKO",
+   "namn": "One, renvit",
+   "lank": "https://www.elko.se/",
+   "roller": {
+    "uttag1": [
+     {
+      "namn": "One vägguttag 1-vägs jordat, renvit",
+      "artikelnr": "EKO50129",
+      "e_nr": "18 401 13",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, elgrossisten.se (artikelnummer, inte sett märkt som E-nummer)"
+     }
+    ],
+    "uttag2": [
+     {
+      "namn": "One vägguttag 2-vägs, renvit",
+      "artikelnr": "EKO50073",
+      "e_nr": "18 400 89",
+      "ram": "okänd",
+      "lank": "https://www.e-nummersok.se/sok?Query=1840089",
+      "kontrollerad": "2026-12-27, e-nummersok.se"
+     }
+    ],
+    "trapp": [
+     {
+      "namn": "One strömställare trapp, renvit, utan ram",
+      "artikelnr": "EKO50048",
+      "e_nr": "18 400 59",
+      "ram": "separat",
+      "lank": "https://www.e-nummersok.se/sok?Query=1840059",
+      "kontrollerad": "2026-12-27, e-nummersok.se"
+     }
+    ],
+    "kron": [
+     {
+      "namn": "One strömställare kron, renvit",
+      "artikelnr": "EKO50042",
+      "e_nr": "18 400 51",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, elgrossisten.se"
+     }
+    ],
+    "data": [
+     {
+      "namn": "One datauttag 2xRJ45 Cat 6 UTP, renvit",
+      "artikelnr": "EKO50115",
+      "e_nr": "51 004 42",
+      "ram": "okänd",
+      "lank": "",
+      "kontrollerad": "2026-12-28, ahlsell.se"
+     }
+    ]
+   }
+  },
+  {
+   "id": "elko-plus",
+   "slag": "brytarserie",
+   "tillverkare": "ELKO",
+   "namn": "Plus",
+   "lank": "https://www.elko.se/",
+   "roller": {}
+  },
+  {
+   "id": "jung-ls990",
+   "slag": "brytarserie",
+   "tillverkare": "Jung",
+   "namn": "LS 990 (ange kulör)",
+   "lank": "https://www.jung-group.com/en-DE/Products/Switch-Ranges/LS-990-in-plastic/",
+   "roller": {}
+  },
+  {
+   "id": "berker-1930",
+   "slag": "brytarserie",
+   "tillverkare": "Hager",
+   "namn": "Berker Serie 1930",
+   "lank": "https://hager.com/se/losningar/stromstallarsystem/1930",
+   "roller": {}
+  }
+ ],
+ "sortiment": [
+  {
+   "slag": "kabel",
+   "tillverkare": "Nexans",
+   "lank": "https://www.nexans.se/sv/"
+  },
+  {
+   "slag": "kabel",
+   "tillverkare": "NKT",
+   "lank": "https://www.nkt.se/"
+  },
+  {
+   "slag": "kabel",
+   "tillverkare": "Prysmian",
+   "lank": "https://se.prysmian.com/"
+  },
+  {
+   "slag": "kabelstege",
+   "tillverkare": "Wibe",
+   "lank": "https://wibe-group.com/"
+  },
+  {
+   "slag": "kabelstege",
+   "tillverkare": "MP bolagen",
+   "lank": "https://mpbolagen.com/sv"
+  }
+ ]
+}

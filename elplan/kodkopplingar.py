@@ -170,10 +170,60 @@ PRODUKTFALT = ("tillverkare", "artikelnr", "e_nr")
 PRODUKT_RUBRIK = ["Tillverkare", "Artikelnummer"]
 
 
-def produkt(pl, o, prefix):
-    """{tillverkare, artikelnr, e_nr} för ett objekt: objektets eget värde går före typens (meta.typer[prefix])."""
+def serier():
+    """serier.json: brytarserier och sortiment. Egna kataloger i serier_egna.json går före (samma id ersätter)."""
+    if "_serier" not in _cache:
+        d = json.loads((HERE / "serier.json").read_text(encoding="utf-8"))
+        egna = HERE / "serier_egna.json"
+        if egna.exists():
+            e = json.loads(egna.read_text(encoding="utf-8"))
+            nya = {s["id"]: s for s in e.get("serier") or []}
+            d["serier"] = [nya.pop(s["id"], s) for s in d["serier"]] + list(nya.values())
+        _cache["_serier"] = d
+    return _cache["_serier"]
+
+
+def vald_serie(pl):
+    """Projektets brytarserie (meta.brytarserie) eller None."""
+    vald = (pl.get("meta") or {}).get("brytarserie")
+    return next((s for s in serier()["serier"] if s["id"] == vald and s["slag"] == "brytarserie"), None) if vald else None
+
+
+def serieroll(typ_id):
+    return next((r for r, d in serier()["roller"].items() if typ_id in d["symboler"]), None)
+
+
+def serieprodukt(pl, o, utanpa=False):
+    """{tillverkare, artikelnr, e_nr} ur den valda serien, eller {} när serien saknar rollen. Befintligt får ingen produkt,
+    och det som monteras utanpå får ingen infälld apparat (hörnboxen är själv utanpåliggande)."""
+    s, roll = vald_serie(pl), serieroll(o.get("typ"))
+    art = s and roll and not o.get("bef") and not (utanpa and roll != "hornbox") and s["roller"].get(roll)
+    if not art:
+        return {}
+    return {"tillverkare": s["tillverkare"], **{f: " + ".join(x[f] for x in art if x.get(f)) for f in ("artikelnr", "e_nr")}}
+
+
+def serienot(pl, typ_id, montage, produktfalt):
+    """Anmärkningen på en materialrad: lucka i serien, eget val som avviker, eller ram som köps separat."""
+    s, roll = vald_serie(pl), serieroll(typ_id)
+    if not s or not roll or (montage == "utanpåliggande" and roll != "hornbox"):
+        return ""
+    art = s["roller"].get(roll)
+    egen = any(produktfalt.values())
+    ur_serien = bool(art) and produktfalt.get("e_nr") == " + ".join(x["e_nr"] for x in art if x.get("e_nr"))
+    if egen and not ur_serien:
+        return f"eget val, inte ur serien {s['namn']}"
+    if not art:
+        return f"saknas i serien {s['namn']} (!)"
+    return "ram säljs separat och är inte räknad" if any(x.get("ram") == "separat" for x in art) else ""
+
+
+def produkt(pl, o, prefix, utanpa=False):
+    """{tillverkare, artikelnr, e_nr} för ett objekt: objektets eget värde går före typens (meta.typer[prefix]), som går före
+    den valda serien. Har objektet eller typen något eget blandas seriens nummer inte in."""
     typ = ((pl.get("meta") or {}).get("typer") or {}).get(prefix) or {}
-    return {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT}
+    eget = {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT}
+    return eget if any(eget.values()) else {**eget, **serieprodukt(pl, o, utanpa)}
 
 
 OVRIGA_FALT = ("systemkod", "systemnamn", "ip_klass", "bpd")      # matas in som produktfälten, per objekt eller typ
@@ -186,9 +236,9 @@ def falt():
     return _cache["_falt"]
 
 
-def inmatade(pl, o, prefix):
+def inmatade(pl, o, prefix, utanpa=False):
     typ = ((pl.get("meta") or {}).get("typer") or {}).get(prefix) or {}
-    return {f: str(o.get(f) or typ.get(f) or "").strip() for f in PRODUKTFALT + OVRIGA_FALT}
+    return {**{f: str(o.get(f) or typ.get(f) or "").strip() for f in OVRIGA_FALT}, **produkt(pl, o, prefix, utanpa)}
 
 
 def plannamn(E):
@@ -294,7 +344,7 @@ def poster(E, pl, pid="", plan=None, bsabe=None):
         post = {"nyckel": f"{pid}/{oid}" if pid and oid else None, "id": oid, "typ_nyckel": tn, "status": "befintlig" if o.get("bef") else "ny",
                 "grupp": g or None, "rum": _tom(E.rum_for(pl, x, y)), "x_mm": round(x), "y_mm": round(y), "rot_grader": o.get("rot", 0),
                 "hojd_mm": h, "hojd_kalla": kalla or None,
-                **{f: _tom(v) for f, v in inmatade(pl, o, prefix).items()},
+                **{f: _tom(v) for f, v in inmatade(pl, o, prefix, E.monteras_utanpa(o, pl)).items()},
                 "omrade": omrade(sym, t), "rumsnummer": None, "central": None,
                 "styr": styr, "egenskaper": egna}
         if linje:
@@ -323,7 +373,13 @@ def exempel(typ_id="", post=""):
     """Exempelprodukter för symbolen ur produktexempel.json. De väljs av den som ritar och fylls aldrig i av sig själva."""
     fil = HERE / "produktexempel.json"
     rader = json.loads(fil.read_text(encoding="utf-8"))["produkter"] if fil.exists() else []
-    return [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and (post == r["rad"] or (r["rad"].endswith(",") and post.startswith(r["rad"]))))]
+    ut = [r for r in rader if typ_id in r["symbol"] or (post and r.get("rad") and (post == r["rad"] or (r["rad"].endswith(",") and post.startswith(r["rad"]))))]
+    roll = serieroll(typ_id) if typ_id else None
+    for s in serier()["serier"] if roll else []:
+        for x in s["roller"].get(roll, []):
+            ut.append({"symbol": [typ_id], "tillverkare": s["tillverkare"], "namn": x["namn"], "artikelnr": x.get("artikelnr", ""),
+                       "e_nr": x.get("e_nr", ""), "ip_klass": "", "lank": x.get("lank") or s["lank"], "kontrollerad": x.get("kontrollerad", "")})
+    return ut
 
 
 def radprodukter(pl, rader):

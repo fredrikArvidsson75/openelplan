@@ -123,6 +123,10 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
 - `rum.kontur` är `[x0, y0, x1, y1]`, rummets insida. Namnet styr kraven: skriv till exempel «Sovrum», «Kök», «Badrum»,
   «Korridor», «Kontor». Valfritt: `"indata": {"arbetsplatser": 2}` eller `{"banklangd_m": 4}`.
 
+## Brytarserie och sortiment
+
+`python elplan.py --serier` visar serierna i `serier.json` och sortiment för kabel och kabelstege. `--brytarserie ID` väljer serie för projektet (i sidan: rullistan vid materiallistan) och skriver ut vad serien saknar. Fråga vilken serie användaren vill ha; har de inget önskemål, föreslå några ur listan. Saknas nummer: hämta bara de artiklar projektet behöver från tillverkarens produktsida, en i taget, och lägg dem i `serier_egna.json` (samma form, går före), med länk och datum i `kontrollerad`. Skriv aldrig ett nummer du inte har läst på en sida.
+
 ## Arbetsgång
 
 1. Läs rumsnamnen i `bakgrund.json` och väggarnas läge (`figurer` med `"k": "vagg"` när det finns).

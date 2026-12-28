@@ -9740,7 +9740,7 @@ def material(pl):
             # montaget skiljer raderna bara där ATL-raden beror på det
             nyckel = (o["typ"], "utanpåliggande" if kodkopplingar.har_montagevarianter(o["typ"]) and monteras_utanpa(o, pl) else "infälld")
             prefix = id_prefix(o["typ"], {x["id"]: x for x in syms}) or ""
-            nyckel += tuple(kodkopplingar.produkt(pl, o, prefix).values())      # olika produkt ger egen rad: det är den som köps
+            nyckel += tuple(kodkopplingar.produkt(pl, o, prefix, monteras_utanpa(o, pl)).values())      # olika produkt ger egen rad: det är den som köps
             antal[nyckel] = antal.get(nyckel, 0) + 1
     rader = [{"kategori": kat.get(x.get("kategori"), "Övrigt"), "post": x["namn"], "typ": x["id"], "montage": k[1], "antal": antal[k],
               "enhet": "st", "anm": "utanpåliggande" if k[1] == "utanpåliggande" else "",      # symbolens anm är interna noter
@@ -9833,6 +9833,9 @@ def material(pl):
         rader += infallt_material(kablar or _kabellista_egen(pid), len(apparater), sum(o["typ"] == "lamputtag" for o in inne))
     rader += utanpa_material(pl, kablar)
     for r in rader:
+        if r.get("typ"):      # valda brytarserien: luckor och avvikelser syns i listan och i CSV:n
+            nt = kodkopplingar.serienot(pl, r["typ"], r.get("montage", "infälld"), {f: r.get(f, "") for f in kodkopplingar.PRODUKTFALT})
+            r["anm"] = "; ".join(x for x in (r["anm"], nt) if x)
         r.update(kodkopplingar.for_rad(r["post"], r.pop("typ", ""), r.pop("montage", "infälld")))
     return kodkopplingar.radprodukter(pl, rader)
 
@@ -11259,7 +11262,7 @@ def objektlista(pl):
                       "sakring": (_med_enhet(sak) if sak else (STYR_SAKRING if _styrgrupp(info) else "ej angiven")) if g else "",
                       "kabel": (grupp_kabeltext(info) or "ej angiven") if g else "",
                       "matar": str(info.get("matar", "")).strip(),
-                      **kodkopplingar.produkt(pl, o, p),
+                      **kodkopplingar.produkt(pl, o, p, monteras_utanpa(o, pl)),
                       "x": round(x), "y": round(y), "anm": str(o.get("anm", "")).strip(),
                       "_n": (p, int(re.search(r"(\d+)$", o["id"]).group(1)))})
     rader.sort(key=lambda r: r.pop("_n"))
@@ -16040,6 +16043,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {"egenskaper": ifc_vy.egenskaper(ifc_vy.los(fraga.get("fil", ""), modell_mappar()), int(fraga.get("id", "")))})
             elif url.path == "/api/symboler":
                 self._skicka(200, symbolbibliotek())
+            elif url.path == "/api/serier":
+                self._skicka(200, kodkopplingar.serier())
             elif url.path == "/api/regelvy":
                 import regelvy
                 self._skicka(200, regelvy.vy(sys.modules[__name__], las_placering()))
@@ -16388,6 +16393,8 @@ def main():
     ap.add_argument("--adress", default="", metavar="NAMN", help="webbnamn som en andra användare når programmet på, genom en "
                     "tunnel framför (till exempel Cloudflare Tunnel med Access, eller Tailscale). Programmet lyssnar fortfarande bara "
                     "på den här datorn och har ingen egen inloggning: tunneln måste kräva den")
+    ap.add_argument("--serier", action="store_true", help="visa brytarserier och sortiment att välja mellan och avsluta")
+    ap.add_argument("--brytarserie", metavar="ID", help="välj projektets brytarserie (id ur --serier, eller ingen), visa luckorna och avsluta")
     ap.add_argument("--maxa", action="store_true", help="visa vilken skala och vilket papper som får planen att fylla bladet (aktivt projekt) och avsluta")
     ap.add_argument("--nytt", metavar="FIL", help="lägg upp nytt projekt ur en underlags-PDF, -DWG eller -DXF och avsluta")
     ap.add_argument("--visa-mm", help="planytan i verklig mm i filens koordinater: x0,y0,x1,y1 (DWG/DXF; standard hela ritningen)")
@@ -16463,7 +16470,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar):
+    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar or a.serier or a.brytarserie):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -16550,6 +16557,28 @@ def main():
             if rapport and not a.torr:
                 spara_placering(pl)
         print(json.dumps(rapport, ensure_ascii=False, indent=1))
+        return
+    if a.serier or a.brytarserie:
+        alla, roller = kodkopplingar.serier(), kodkopplingar.serier()["roller"]
+        if a.brytarserie:
+            if a.brytarserie != "ingen" and a.brytarserie not in [s["id"] for s in alla["serier"]]:
+                raise SystemExit(f"Okänd serie: {a.brytarserie}. Se --serier.")
+            pl = las_placering()
+            meta = pl.setdefault("meta", {})
+            meta.pop("brytarserie", None) if a.brytarserie == "ingen" else meta.update(brytarserie=a.brytarserie)
+            spara_placering(pl)
+            print(f"Brytarserie: {a.brytarserie}")
+            for r in material(pl):
+                if "serien" in r["anm"]:
+                    print(f"  {r['post']}: {r['anm']}")
+            return
+        for s in alla["serier"]:
+            saknas = [d["namn"] for r, d in roller.items() if r not in s["roller"]]
+            print(f"{s['id']}: {s['tillverkare']} {s['namn']}, {len(s['roller'])} av {len(roller)} roller ifyllda. {s['lank']}")
+            if saknas and s["roller"]:
+                print("    saknas: " + ", ".join(saknas))
+        for s in alla["sortiment"]:
+            print(f"{s['slag']}: {s['tillverkare']} {s['lank']}")
         return
     if a.klasskoder or a.klasskoder_torr:
         pl = las_placering()
