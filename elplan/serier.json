@@ -537,20 +537,166 @@
    }
   },
   {
-   "id": "schneider-central",
+   "id": "schneider-r9h10977",
    "slag": "centralserie",
    "tillverkare": "Schneider Electric",
-   "namn": "Mediacentral (inga nummer än)",
-   "lank": "https://www.se.com/se/sv/",
-   "roller": {}
+   "namn": "Mediakapsling Resi9 KV, infälld, 3 rader, utan kraftdel",
+   "lank": "https://www.se.com/se/sv/product/R9H10977/mediakapsling-resi9-kv-inf%C3%A4lld-3-normmoduler-h%C3%B6g/",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Resi9 KV infälld 3 moduler hög",
+      "artikelnr": "R9H10977",
+      "e_nr": "22 008 92",
+      "lank": "https://www.se.com/se/sv/product/R9H10977/mediakapsling-resi9-kv-inf%C3%A4lld-3-normmoduler-h%C3%B6g/",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
   },
   {
-   "id": "hager-central",
+   "id": "schneider-r9h10978",
+   "slag": "centralserie",
+   "tillverkare": "Schneider Electric",
+   "namn": "Mediakapsling Resi9 KV, infälld, 4 rader, utan kraftdel",
+   "lank": "https://www.se.com/se/sv/product/R9H10978/mediakapsling-resi9-kv-inf%C3%A4lld-4-normmoduler-h%C3%B6g/",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Resi9 KV infälld 4 moduler hög",
+      "artikelnr": "R9H10978",
+      "e_nr": "22 008 93",
+      "lank": "https://www.se.com/se/sv/product/R9H10978/mediakapsling-resi9-kv-inf%C3%A4lld-4-normmoduler-h%C3%B6g/",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "schneider-r9h18403u",
+   "slag": "centralserie",
+   "tillverkare": "Schneider Electric",
+   "namn": "Mediakapsling Resi9 CX 3×18, utanpåliggande, dörr beställs separat",
+   "lank": "https://www.se.com/se/sv/product/R9H18403U/",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Resi9 CX 3×18",
+      "artikelnr": "R9H18403U",
+      "e_nr": "22 011 58",
+      "lank": "https://www.se.com/se/sv/product/R9H18403U/",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-ffw73mf1",
    "slag": "centralserie",
    "tillverkare": "Hager",
-   "namn": "Mediacentral (inga nummer än)",
-   "lank": "https://hager.com/se",
-   "roller": {}
+   "namn": "Kombicentral FFW 3×15, infälld djup 82, kraft och media",
+   "lank": "https://hager.com/se/katalog/produkt/ffw73mf1-kombicentral-infalld-d-82-mm",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral FFW 3×15 FFW73MF1",
+      "artikelnr": "FFW73MF1",
+      "e_nr": "22 000 08",
+      "lank": "https://hager.com/se/katalog/produkt/ffw73mf1-kombicentral-infalld-d-82-mm",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-ffw73mf2",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Kombicentral FFW 3×15, infälld djup 105, kraft och media",
+   "lank": "https://hager.com/se/katalog/produkt/ffw73mf2-kombicentral-infalld-d-105mm",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral FFW 3×15 FFW73MF2",
+      "artikelnr": "FFW73MF2",
+      "e_nr": "22 000 31",
+      "lank": "https://hager.com/se/katalog/produkt/ffw73mf2-kombicentral-infalld-d-105mm",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-ffw83mf2",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Kombicentral FFW 4×15, infälld djup 105, kraft och media",
+   "lank": "https://hager.com/se/katalog/produkt/ffw83mf2-kombimediacent-4x15-d105mm",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral FFW 4×15 FFW83MF2",
+      "artikelnr": "FFW83MF2",
+      "e_nr": "22 004 63",
+      "lank": "https://hager.com/se/katalog/produkt/ffw83mf2-kombimediacent-4x15-d105mm",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-vh36nw",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Mediakapsling Volta, infälld, 3 rader, utan kraftdel",
+   "lank": "https://hager.com/se/katalog/produkt/vh36nw-mediakap-inf-hal-3r-dorr-i-pla",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Volta VH36NW",
+      "artikelnr": "VH36NW",
+      "e_nr": "22 025 09",
+      "lank": "https://hager.com/se/katalog/produkt/vh36nw-mediakap-inf-hal-3r-dorr-i-pla",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-vh48nw",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Mediakapsling Volta, infälld, 4 rader, utan kraftdel",
+   "lank": "https://hager.com/se/katalog/produkt/vh48nw-mediakap-inf-hal-4r-dorr-i-pla",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Volta VH48NW",
+      "artikelnr": "VH48NW",
+      "e_nr": "22 025 13",
+      "lank": "https://hager.com/se/katalog/produkt/vh48nw-mediakap-inf-hal-4r-dorr-i-pla",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-vh60nw",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Mediakapsling Volta, infälld, 5 rader, utan kraftdel",
+   "lank": "https://hager.com/se/katalog/produkt/vh60nw-mediakap-inf-hal-5r-dorr-i-pla",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediakapsling Volta VH60NW",
+      "artikelnr": "VH60NW",
+      "e_nr": "22 025 18",
+      "lank": "https://hager.com/se/katalog/produkt/vh60nw-mediakap-inf-hal-5r-dorr-i-pla",
+      "kontrollerad": "tillverkarens produktsida 2026-12-28"
+     }
+    ]
+   }
   }
  ],
  "sortiment": [
