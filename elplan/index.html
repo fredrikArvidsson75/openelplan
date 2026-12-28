@@ -257,6 +257,7 @@ body.eget #bollhuvud{cursor:default}
 
   <h2>Material</h2>
   <div class="row" title="Gäller uttag, strömbrytare, datauttag och lamputtag utan egen vald produkt. Det serien saknar står som lucka i listan."><label for="bserie" style="font-size:12px">Brytarserie</label><select id="bserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
+  <div class="row" title="Gäller elcentralen om den saknar egen vald produkt."><label for="cserie" style="font-size:12px">Central</label><select id="cserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
   <table id="mtab"><thead><tr><th>Post</th><th style="text-align:right">Antal</th><th>Enhet</th></tr></thead><tbody></tbody></table>
   <div class="sub" id="mnot" style="font-size:11px">Räknas ur ritningen. Längder är mått i plan, utan höjd.</div>
 
@@ -1370,11 +1371,12 @@ async function hamtaLjus(){
 }
 let matSeq=0,SERIER=null;
 async function fyllSerier(){
-  const v=$('#bserie');
-  if(!SERIER){try{SERIER=(await api('/api/serier')).serier.filter(s=>s.slag==='brytarserie')}catch(e){return}
-    SERIER.forEach(s=>v.add(new Option(s.tillverkare+' '+s.namn+(Object.keys(s.roller).length?'':' (inga nummer än)'),s.id)));
-    v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const s=PL.meta.serier=PL.meta.serier||{};if(v.value)s.brytarserie=v.value;else delete s.brytarserie;changed();hamtaMaterial()}}
-  v.value=(PL.meta&&PL.meta.serier&&PL.meta.serier.brytarserie)||'';
+  if(!SERIER){try{SERIER=(await api('/api/serier')).serier}catch(e){return}
+    for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie']])
+      SERIER.filter(s=>s.slag===slag).forEach(s=>$(id).add(new Option(s.tillverkare+' '+s.namn+(Object.keys(s.roller).length?'':' (inga nummer än)'),s.id)));}
+  for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie']]){const v=$(id);
+    v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const s=PL.meta.serier=PL.meta.serier||{};if(v.value)s[slag]=v.value;else delete s[slag];changed();hamtaMaterial()};
+    v.value=(PL.meta&&PL.meta.serier&&PL.meta.serier[slag])||'';}
 }
 async function hamtaMaterial(){
   const my=++matSeq;let rader=[];

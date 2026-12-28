@@ -183,10 +183,15 @@ def serier():
     return _cache["_serier"]
 
 
-def vald_serie(pl):
-    """Projektets brytarserie (meta.serier.brytarserie) eller None."""
-    vald = ((pl.get("meta") or {}).get("serier") or {}).get("brytarserie")
-    return next((s for s in serier()["serier"] if s["id"] == vald and s["slag"] == "brytarserie"), None) if vald else None
+def vald_serie(pl, slag="brytarserie"):
+    """Projektets valda serie av ett slag (meta.serier: brytarserie, centralserie) eller None."""
+    vald = ((pl.get("meta") or {}).get("serier") or {}).get(slag)
+    return next((s for s in serier()["serier"] if s["id"] == vald and s["slag"] == slag), None) if vald else None
+
+
+def serie_for(pl, roll):
+    """Den valda serien som rollen hör till: en roll är en brytarserie om den inte säger annat."""
+    return vald_serie(pl, serier()["roller"][roll].get("slag", "brytarserie")) if roll else None
 
 
 def serieroll(typ_id):
@@ -196,7 +201,8 @@ def serieroll(typ_id):
 def serieprodukt(pl, o, utanpa=False):
     """{tillverkare, artikelnr, e_nr} ur den valda serien, eller {} när serien saknar rollen. Befintligt får ingen produkt,
     och det som monteras utanpå får ingen infälld apparat (hörnboxen är själv utanpåliggande)."""
-    s, roll = vald_serie(pl), serieroll(o.get("typ"))
+    roll = serieroll(o.get("typ"))
+    s = serie_for(pl, roll)
     art = s and roll and not o.get("bef") and not (utanpa and roll != "hornbox") and s["roller"].get(roll)
     if not art:
         return {}
@@ -205,7 +211,8 @@ def serieprodukt(pl, o, utanpa=False):
 
 def serienot(pl, typ_id, montage, produktfalt):
     """Anmärkningen på en materialrad: lucka i serien, eget val som avviker, eller ram som köps separat."""
-    s, roll = vald_serie(pl), serieroll(typ_id)
+    roll = serieroll(typ_id)
+    s = serie_for(pl, roll)
     if not s or not roll or (montage == "utanpåliggande" and roll != "hornbox"):
         return ""
     art = s["roller"].get(roll)
@@ -220,7 +227,7 @@ def serienot(pl, typ_id, montage, produktfalt):
 
 def dosor(pl, o):
     """Antal apparatdosor för en apparat: serien kan bygga en apparat av flera (två enkeluttag i 2-ram). Egen produkt: en."""
-    s = vald_serie(pl)
+    s = serie_for(pl, serieroll(o.get("typ")))
     if not s or any(o.get(f) for f in PRODUKTFALT) or not serieprodukt(pl, o):
         return 1
     return (s.get("dosor") or {}).get(serieroll(o.get("typ")), 1)

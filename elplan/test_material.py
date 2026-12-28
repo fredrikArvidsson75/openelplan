@@ -12,7 +12,7 @@ t = M.sok("18 202 96", poster=alla)
 assert t and t[0]["bip"] == ["XD101"] and M.sok("1820296", poster=alla), "sök på E-nummer, med och utan mellanslag"
 assert M.sok("exxact kron", poster=alla) and not M.sok("finnsinte12345", poster=alla)
 
-objekt = [{"typ": t, "x": i * 2000, "y": 0} for i, t in enumerate(("uttag_dubbel", "trappbrytare", "vaxelbrytare", "datauttag", "lamputtag"))]
+objekt = [{"typ": t, "x": i * 2000, "y": 0} for i, t in enumerate(("uttag_dubbel", "trappbrytare", "vaxelbrytare", "datauttag", "lamputtag", "central"))]
 pl = lambda serie: {"objekt": copy.deepcopy(objekt), "grupper": {}, "meta": {"serier": {"brytarserie": serie}}}
 koder = lambda rader: sorted((r["post"], r["antal"], r["bip"], str(r.get("atl"))) for r in rader)
 rader = {s["id"]: E.material(pl(s["id"])) for s in K.serier()["serier"]}
@@ -26,6 +26,13 @@ prov["serier"].append(dict(prov["serier"][0], id="prov-dosor", dosor={"uttag2": 
 K._cache["_serier"] = prov
 o = {"typ": "uttag_dubbel"}
 assert K.dosor(pl("prov-dosor"), o) == 2 and K.dosor(pl("exxact-vit"), o) == 1 and K.dosor(pl("prov-dosor"), dict(o, e_nr="1")) == 1
+
+# central och brytarserie väljs var för sig
+b = pl("exxact-vit")
+b["meta"]["serier"]["centralserie"] = "eldon-med640"
+assert K.produkt(b, {"typ": "central"}, "")["e_nr"] == "51 722 66" and K.produkt(b, {"typ": "uttag_dubbel"}, "")["e_nr"] == "18 202 96"
+assert K.produkt(pl("exxact-vit"), {"typ": "central"}, "")["e_nr"] == "" and K.produkt(b, {"typ": "central", "e_nr": "1"}, "")["e_nr"] == "1"
+assert koder(E.material(b)) == forsta, "centralvalet ändrade antal eller koder"
 
 # trasiga filer ska synas
 trasig = copy.deepcopy(prov)

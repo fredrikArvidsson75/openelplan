@@ -65,6 +65,18 @@ def index():
         symbol = next((s for m, s in JUNG_RUBRIK if re.search(m, x["rubrik"], re.I)), None)
         post("jung_ls_katalog.json", [symbol] if symbol else [], tillverkare="Jung", artikelnr=x["ref"], sida=x["sida"],
              namn=" ".join(filter(None, (x["rubrik"], x["variant"], x["rad"]))))
+    el = _las("eldon_katalog.json")      # Eldon Installation: elcentraler och mediacentraler
+    for x in el.get("artiklar", []):
+        post("eldon_katalog.json", tillverkare="Eldon Installation", artikelnr=x["ref"], e_nr=x["e_nr"], sida=x["sida"], namn=" ".join(x["data"]))
+    for x in el.get("sidor", []):
+        post("eldon_katalog.json", tillverkare="Eldon Installation", sida=x["sida"], namn=f"sida {x['sida']} i {x['kalla']}", text=x["text"])
+    h = _las("hoffman_katalog.json")      # nVent HOFFMAN (Eldon): kapslingar och skåp
+    for x in h.get("artiklar", []):
+        post("hoffman_katalog.json", tillverkare="nVent HOFFMAN", artikelnr=x["ref"], sida=x["sidor"][0],
+             namn=" ".join([x["rubrik"]] + [f"{n}: {v}" for n, v in x["data"].items()]))
+    for x in h.get("sidor", []):      # beskrivningarna: söks på text, ingen artikel
+        post("hoffman_katalog.json", tillverkare="nVent HOFFMAN", sida=x["sida"], namn=f"sida {x['sida']} i {x['kalla']}: " + " | ".join(x["rubriker"]),
+             text=x["text"])
     for p in _las("plejd_katalog.json").get("produkter", []):
         for a in p.get("artiklar") or [p]:
             post("plejd_katalog.json", tillverkare="Plejd", namn=p.get("namn", ""), artikelnr=a.get("id", ""), e_nr=a.get("enummer", ""), sida=str(p.get("sida", "")))
@@ -73,11 +85,13 @@ def index():
 
 def sok(text, antal=40, poster=None):
     """Poster där alla orden finns, i vilket fält som helst. Mellanslag i E-nummer spelar ingen roll."""
-    ord_ = text.lower().split()
+    ihop = lambda t: re.sub(r"\b(ip|ik) (\d)", r"\1\2", t.lower())
+    ord_ = ihop(text).split()
     hel = re.sub(r"\s", "", text.lower())
 
     def traff(p):
-        alla = " ".join(str(x) if not isinstance(x, list) else " ".join(x) for x in p.values()).lower()
+        alla = " ".join(str(x) if not isinstance(x, list) else " ".join(x) for x in p.values())
+        alla = ihop(alla)
         return all(o in alla for o in ord_) or (hel.isdigit() and len(hel) >= 6 and hel in re.sub(r"\s", "", p["e_nr"]))
     ut = {}
     for p in (poster if poster is not None else index()):      # samma artikel i flera serier (kulörer) blir en rad
@@ -141,7 +155,7 @@ def kontroll(E=None, pl=None):
                     luckor.append(f"{var}: {n} är inte angivet")
                 elif not uppfyller(n, har[n], v):
                     fel.append(f"{var}: kravet är {n} {v}, delen har {har[n]}")
-        saknas = [r["namn"] for n, r in d["roller"].items() if n not in s["roller"]]
+        saknas = [r["namn"] for n, r in d["roller"].items() if r.get("slag", "brytarserie") == s["slag"] and n not in s["roller"]]
         if s["roller"] and saknas:
             luckor.append(f"{s['id']} saknar: {', '.join(saknas)}")
     if pl is not None:

@@ -74,6 +74,13 @@
   "ram5": {
    "namn": "Ram 5-fack",
    "symboler": []
+  },
+  "central": {
+   "namn": "Elcentral och mediacentral",
+   "slag": "centralserie",
+   "symboler": [
+    "central"
+   ]
   }
  },
  "serier": [
@@ -430,6 +437,119 @@
    "tillverkare": "Hager",
    "namn": "Berker Serie 1930",
    "lank": "https://hager.com/se/losningar/stromstallarsystem/1930",
+   "roller": {}
+  },
+  {
+   "id": "eldon-med640",
+   "slag": "centralserie",
+   "tillverkare": "Eldon Installation",
+   "namn": "Mediacentral MED640, infälld 660 mm, utan kraftinsats",
+   "lank": "https://www.eldoninstallation.se/nerladdningar",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediacentral MED640, 660x455x117 mm",
+      "artikelnr": "MED640",
+      "e_nr": "51 722 66",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 7"
+     }
+    ]
+   }
+  },
+  {
+   "id": "eldon-med8540",
+   "slag": "centralserie",
+   "tillverkare": "Eldon Installation",
+   "namn": "Mediacentral MED8540, infälld 910 mm, utan kraftinsats",
+   "lank": "https://www.eldoninstallation.se/nerladdningar",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediacentral MED8540, 910x455x117 mm",
+      "artikelnr": "MED8540",
+      "e_nr": "51 722 67",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 7"
+     }
+    ]
+   }
+  },
+  {
+   "id": "eldon-med1140",
+   "slag": "centralserie",
+   "tillverkare": "Eldon Installation",
+   "namn": "Mediacentral MED1140, infälld 1160 mm, utan kraftinsats",
+   "lank": "https://www.eldoninstallation.se/nerladdningar",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediacentral MED1140, 1160x455x117 mm",
+      "artikelnr": "MED1140",
+      "e_nr": "51 722 68",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 7"
+     }
+    ]
+   }
+  },
+  {
+   "id": "eldon-med13540",
+   "slag": "centralserie",
+   "tillverkare": "Eldon Installation",
+   "namn": "Mediacentral MED13540, infälld 1410 mm, utan kraftinsats",
+   "lank": "https://www.eldoninstallation.se/nerladdningar",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediacentral MED13540, 1410x455x117 mm",
+      "artikelnr": "MED13540",
+      "e_nr": "51 722 60",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 7"
+     }
+    ]
+   }
+  },
+  {
+   "id": "eldon-edbqm339",
+   "slag": "centralserie",
+   "tillverkare": "Eldon Installation",
+   "namn": "Mediacentral EDBQM339, infälld 39 moduler",
+   "lank": "https://www.eldoninstallation.se/nerladdningar",
+   "roller": {
+    "central": [
+     {
+      "namn": "Mediacentral infälld 250x500",
+      "artikelnr": "EDBQM339",
+      "e_nr": "22 437 65",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 11"
+     },
+     {
+      "namn": "Bottenlåda",
+      "artikelnr": "EDBQI339IL",
+      "e_nr": "22 437 09",
+      "lank": "",
+      "kontrollerad": "Eldon Installation, elfördelningar-2021.pdf, s. 11"
+     }
+    ]
+   }
+  },
+  {
+   "id": "schneider-central",
+   "slag": "centralserie",
+   "tillverkare": "Schneider Electric",
+   "namn": "Mediacentral (inga nummer än)",
+   "lank": "https://www.se.com/se/sv/",
+   "roller": {}
+  },
+  {
+   "id": "hager-central",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Mediacentral (inga nummer än)",
+   "lank": "https://hager.com/se",
    "roller": {}
   }
  ],

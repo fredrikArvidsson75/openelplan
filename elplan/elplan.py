@@ -16396,7 +16396,7 @@ def main():
     ap.add_argument("--material-sok", "--material-sök", dest="material_sok", metavar="ORD", help="sök i materialregistret: artikel, serie, E-nummer, BIP eller ATL")
     ap.add_argument("--materialkoll", action="store_true", help="kontrollera materialregistret och projektets val, och avsluta")
     ap.add_argument("--serier", action="store_true", help="visa brytarserier och sortiment att välja mellan och avsluta")
-    ap.add_argument("--brytarserie", metavar="ID", help="välj projektets brytarserie (id ur --serier, eller ingen), visa luckorna och avsluta")
+    ap.add_argument("--serie", "--brytarserie", dest="brytarserie", metavar="ID", help="välj projektets brytarserie eller central (id ur --serier; ingen tar bort valen), visa luckorna och avsluta")
     ap.add_argument("--maxa", action="store_true", help="visa vilken skala och vilket papper som får planen att fylla bladet (aktivt projekt) och avsluta")
     ap.add_argument("--nytt", metavar="FIL", help="lägg upp nytt projekt ur en underlags-PDF, -DWG eller -DXF och avsluta")
     ap.add_argument("--visa-mm", help="planytan i verklig mm i filens koordinater: x0,y0,x1,y1 (DWG/DXF; standard hela ritningen)")
@@ -16565,7 +16565,7 @@ def main():
         if a.material_sok:
             for p in materialregister.sok(a.material_sok):
                 koder_ = " ".join(x for x in (p["bip"] and "BIP " + "/".join(p["bip"]), p["atl"] and "ATL " + "/".join(p["atl"])) if x)
-                print(" | ".join(x for x in (p["tillverkare"], p["artikelnr"], p["e_nr"] and "E " + p["e_nr"], p["namn"][:90], p["serie"] or p["kalla"], koder_) if x))
+                print(" | ".join(x for x in (p["tillverkare"], p["artikelnr"], p["e_nr"] and "E " + p["e_nr"], p["namn"][:90], p["serie"] or p["kalla"], p["sida"] and f"s. {p['sida']}", koder_) if x))
             return
         r = materialregister.kontroll(sys.modules[__name__], las_placering())
         for namn in ("fel", "luckor"):
@@ -16581,9 +16581,12 @@ def main():
             pl = las_placering()
             meta = pl.setdefault("meta", {})
             val = meta.setdefault("serier", {})
-            val.pop("brytarserie", None) if a.brytarserie == "ingen" else val.update(brytarserie=a.brytarserie)
+            if a.brytarserie == "ingen":
+                val.clear()
+            else:
+                val[next(s["slag"] for s in alla["serier"] if s["id"] == a.brytarserie)] = a.brytarserie
             spara_placering(pl)
-            print(f"Brytarserie: {a.brytarserie}")
+            print(f"Vald serie: {a.brytarserie}")
             for r in material(pl):
                 if "serien" in r["anm"]:
                     print(f"  {r['post']}: {r['anm']}")
