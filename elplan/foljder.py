@@ -24,7 +24,7 @@ NIVAER = ["Rummet", "Kabel", "Gruppen", "Jordfelsbrytaren", "Centralen", "Matnin
 TACKS_INTE = ["spänningsfall (gruppens verkliga last är inte angiven)", "selektivitet och kortslutningsström (selektivitet.py körs för sig)",
               "ljus och nödljus (ljus.py, nodljus_varningar syns bara bland varningarna)", "matarkablarnas längd (anges för hand)",
               "fönster i ett nytt A-underlag (ett ändrat fönstermått ger ingen följd förrän något ändras i placeringen)",
-              "en ändrad placeringsregel (det redan ritade flyttas inte; beror.py --matt visar vad den skulle flytta)",
+              "en ändrad placeringsregel (det redan ritade flyttas inte)",
               "plats i schakt, på kabelstege och i rör", "tele- och datanätets kapacitet"]
 
 
@@ -72,6 +72,20 @@ def led_kabel(plan, pl):
                                      not_=f"{utan[g]} kablar utan längd" if utan[g] else "") for g in {*summa, *utan}}
 
 
+def _strom(namn, i_n, area, info):
+    """Tål kabeln säkringens ström? Kabellängden mot felbortkopplingen är en annan fråga: 32 A på 1,5 mm² klarar längden men inte strömmen."""
+    lag, skal = None, "säkring saknas" if not i_n else "kabelarea saknas" if not area else ""
+    if not skal:
+        elplan._kabelmotor()
+        import kabeltabeller
+        if not any(v[0] for v in kabeltabeller.R_CU.values()):
+            skal = "kabeltabellerna är inte ifyllda"
+        else:
+            lag = elplan._kabel_min_area(i_n, int(elplan._grupp_fas(info) or 0) or 1) if i_n <= elplan.KABEL_MAX_I_N else None
+            skal = "" if lag else "säkringen ligger utanför tabellen"
+    return bedom(2, namn + ", minsta area för säkringens ström", lag, area, "mm²", skal)
+
+
 def led_grupp(plan, pl):
     ut = {}
     langd = elplan.grupp_langd_m(pl)
@@ -101,6 +115,7 @@ def led_grupp(plan, pl):
                 skal = "gränsen för säkring och area finns inte i tabellen"
         if not saker and g not in langd:
             continue
+        ut[f"strom/{plan}/{g}"] = _strom(namn, i_n, float(m.group(2).replace(",", ".")) if m else None, info)
         ut[f"grans/{plan}/{g}"] = bedom(2, namn + ", kabellängd mot felbortkopplingen", round(langd[g], 1) if g in langd else None, kap, "m", skal)
     return ut
 
@@ -263,6 +278,8 @@ def lage(projekt, placeringar):
             varn[plan] = sorted(set(map(str, elplan.varningar(copy.deepcopy(pl)))))
             for v in varn[plan]:      # ett objekt utanför en handlagd dragning får ingen kabel: allt efter det saknar den
                 if m := re.match(r"Dragning (\S+): inte inkopplade: (.*)", v):
+                    if (g := noder.get(f"grans/{plan}/{m[1]}")) and g["status"] == RACKER:      # längden gäller bara det inkopplade
+                        g.update(status=VETINTE, **{"not": "alla uttag är inte inkopplade, så längden är för kort"})
                     noder[f"kabel/{plan}/{m[1]}/okopplade"] = nod(1, f"{plan}, grupp {m[1]}, inte inkopplade", m[2], None, VETINTE,
                                                                   not_="får ingen kabel förrän dragningen kopplar in dem")
             material[plan] = {r["post"]: f"{r['antal']} {r['enhet']}" for r in elplan.material(copy.deepcopy(pl))}
@@ -474,9 +491,19 @@ def _en_korning(mapp):
         brister = [_led(n) for i, n in sorted(noder.items()) if n["status"] == INTE and i not in oppna]
         _skriv(fil, {"noder": noder, "oppna": oppna})      # byts först när allt gått igenom
         kvar = [v["text"] for v in oppna.values() if not any(t.startswith(v["text"]) for t in nya)]
-        return {"status": "forsta" if not forra else "nytt" if nya else "inget_nytt", "nya": nya, "kvar": kvar, "stangda": stangda, "brister": brister}
+        okanda = sum(n["status"] == VETINTE and i not in oppna for i, n in noder.items())
+        return {"okanda": okanda, "strom_oprovad": _strom_oprovad(noder), "status": "forsta" if not forra else "nytt" if nya else "inget_nytt", "nya": nya, "kvar": kvar, "stangda": stangda, "brister": brister}
     except Exception as e:      # ett fel ska synas, och jämförelseläget står kvar
         return {"status": "misslyckades", "fel": f"{type(e).__name__}: {e}"}
+
+
+def _strom_oprovad(noder):
+    """{skäl: antal grupper} där kabelns strömtålighet inte gick att pröva. Utan ifyllda tabeller är det alla, och det måste sägas rakt ut."""
+    ut = {}
+    for i, n in noder.items():
+        if i.startswith("strom/") and n["status"] == VETINTE:
+            ut[n["not"]] = ut.get(n["not"], 0) + 1
+    return ut
 
 
 def _ihop(forra, r):
@@ -518,6 +545,9 @@ def status(mapp):
     return d
 
 
+EJ_KORT = "Kontrolleras inte: fönster, spänningsfall vid verklig last, selektivitet, kortslutning, ljus, matarkablarnas längd och plats i schakt och på stegar."
+
+
 def utskrift(d):
     s = d["status"]
     if s == "misslyckades":
@@ -532,6 +562,11 @@ def utskrift(d):
             ut += [f"{namn}:"] + [f"  {t}" for t in lista]
     if d["brister"]:
         ut.append(f"Räckte inte redan innan jämförelsen började: {len(d['brister'])} led.")
+    if d.get("okanda"):
+        ut.append(f"Går inte att bedöma (uppgift saknas): {d['okanda']} led.")
+    for skal, antal in (d.get("strom_oprovad") or {}).items():
+        ut.append(f"OBS: kabelns strömtålighet är INTE prövad för {antal} grupper ({skal}). Kontrollera säkring mot kabelarea själv.")
+    ut.append(EJ_KORT)
     return "\n".join(ut)
 
 
