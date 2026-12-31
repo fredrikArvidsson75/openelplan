@@ -13,6 +13,7 @@ som förut tills de flyttats (se FLYTTAD.txt).
 Koordinater: millimeter, verkligt mått, y uppåt."""
 import firma
 import kodkopplingar
+import dxf_block
 import sammanslagning
 import argparse
 import bisect
@@ -2260,6 +2261,7 @@ class Dxf:
         self.T = None if t_ar_ident(T) else T      # koordinatsystemet filen skrivs i; bara placeringen av punkter ändras
         self.projekt = ""
         self.objekt = None      # id för objektet som ritas just nu: skrivs som XDATA på varje entitet (pekar in i metadata-JSON)
+        self.data = None
 
     def g(self, kod, varde):
         self.rader.append(f"{kod}\r\n{varde}")
@@ -2268,9 +2270,12 @@ class Dxf:
         return f"{v:.3f}"
 
     def x(self):
-        if self.objekt:
+        if self.objekt or self.data:
             self.g("1001", "ELPLAN")
-            self.g("1000", f"id={self.objekt}")
+            if self.objekt:
+                self.g("1000", f"id={self.objekt}")
+            for rad in self.data or ():
+                self.g("1000", rad[:255])      # en XDATA-sträng rymmer högst 255 tecken
             if self.projekt:
                 self.g("1000", f"projekt={self.projekt}")
 
@@ -2333,10 +2338,10 @@ class Dxf:
         self.g("0", "SEQEND")
         self.g("8", lager)
 
-    def tillbaka(self, lager_def):
+    def tillbaka(self, lager_def, blockrader=()):
         h = []
         for k, v in (("0", "SECTION"), ("2", "HEADER"), ("9", "$ACADVER"), ("1", "AC1009"),
-                     ("9", "$DWGCODEPAGE"), ("3", "ANSI_1252"), ("0", "ENDSEC"),
+                     ("9", "$DWGCODEPAGE"), ("3", "ANSI_1252"), ("9", "$INSUNITS"), ("70", "4"), ("0", "ENDSEC"),
                      ("0", "SECTION"), ("2", "TABLES"),
                      ("0", "TABLE"), ("2", "LTYPE"), ("70", "3"), ("0", "LTYPE"), ("2", "CONTINUOUS"), ("70", "0"),
                      ("3", "Solid line"), ("72", "65"), ("73", "0"), ("40", "0.0"),
@@ -2359,9 +2364,11 @@ class Dxf:
         for k, v in (("0", "ENDTAB"),
                      ("0", "TABLE"), ("2", "STYLE"), ("70", "1"), ("0", "STYLE"), ("2", "STANDARD"), ("70", "0"),
                      ("40", "0.0"), ("41", "1.0"), ("50", "0.0"), ("71", "0"), ("42", "2.5"), ("3", "arial.ttf"), ("4", ""),
-                     ("0", "ENDTAB"), ("0", "ENDSEC"),
-                     ("0", "SECTION"), ("2", "ENTITIES")):
+                     ("0", "ENDTAB"), ("0", "ENDSEC")):
             h.append(f"{k}\r\n{v}")
+        if blockrader:
+            h += ["0\r\nSECTION", "2\r\nBLOCKS", *blockrader, "0\r\nENDSEC"]
+        h += ["0\r\nSECTION", "2\r\nENTITIES"]
         s = "\r\n".join(h + self.rader + ["0\r\nENDSEC", "0\r\nEOF"]) + "\r\n"
         return s.encode("cp1252", errors="replace")
 
@@ -3069,6 +3076,11 @@ def underlag_rapport(tillampa=False, spara=False):
              f"väggytor {len(v['borta'])} borta, {len(v['nya'])} nya" + (f"; takhöjd {j['takhojd'][0]} → {j['takhojd'][1]}" if j["takhojd"] else "") + "."]
     rader += [("Gjort:" if tillampa else "Skulle göras:")] + [f"  {x}" for x in gjort or ["inget"]]
     rader += ["Frågor:"] + [f"  {i}. {x}" for i, x in enumerate(fragor, 1)]
+    import antaganden
+    mapp, plan = UPPDRAG_ROT / str(CFG.get("_id") or "").split("/")[0], (CFG.get("arbetsmodell") or {}).get("vaning") or "planen"
+    status = antaganden.las_status(mapp) if CFG.get("_id") else {}
+    oppna = [r for r in antaganden.lista(antaganden.poster({plan: CFG}, {plan: pl}), status) if r[2] != "bekräftat"]
+    rader += ["Inte bekräftat, stäm av mot det nya underlaget:"] + [f"  {n}: {v} ({st})" for n, v, st, _, _ in oppna] if oppna else []
     if tillampa:
         fil = Path(PLACERING_FIL)
         (fil.parent / "_backup").mkdir(exist_ok=True)
@@ -5837,6 +5849,63 @@ def bara_el(pl):
     return bool(CFG.get("export_bara_e")) and cad
 
 
+def dxf_kabeldata(pl):
+    """Kabellistans uppgifter för linjerna i DXF:en: ({(grupp, sträcka i gruppledningar): fält}, {objektets id: fält eller lista av
+    fält}). Den andra gäller ritade kabellinjer och rör. Kabel-id är uppdragets: en kompletterande ritning numrerar efter värdens."""
+    per_stracka, per_objekt = {}, {}
+    for r in _numrera_efter(_kabellista_egen(pl, data=False), _nummerforskjutning()):
+        falt = {"kabel_id": r["id"], "grupp": r["grupp"], "kabel": r["kabel"],
+                "sakring": r["sakring"], "fran": r["fran"], "till": r["till"],
+                "kabel_langd_m": _sv(r["langd_m"]) if r.get("langd_m") is not None else ""}      # hela kabeln, inte strecket
+        falt = {k: v for k, v in falt.items() if v and v != "ej angiven"}
+        if r["grupp"]:
+            for i in r.get("strackor") or []:
+                per_stracka[(r["grupp"], i)] = falt
+        else:
+            per_objekt[r["id"]] = falt
+    per_objekt.update(_dxf_stigare(pl))
+    return per_stracka, per_objekt
+
+
+def _dxf_stigare(pl):
+    """{linjens id: fält} för den ritade kraftkabeln till en våningspil: den är samma kabel som värdritningens, med dess kabel-id.
+    Längden står på värdritningens streck och i kabellistan."""
+    vard = _nummervard()
+    if not vard:
+        return {}
+    p = vard[1]
+    har = {o.get("id"): o for o in pl.get("objekt", []) if o.get("typ") in FORDELNINGSTYPER and not o.get("dold")}
+    antal = _gruppkablar(p)
+    ut = {}
+    for o in pl.get("objekt", []):
+        g = str(o.get("leder") or "").strip()
+        if o.get("typ") != "kraftkabel" or not o.get("koppling") or g not in antal or antal[g][2] not in har:
+            continue
+        info = p.get("grupper", {}).get(g, {})
+        kablar = [{"kabel_id": f"{g}-{nr}", "grupp": g, "kabel": grupp_kabeltext(info), "fran": antal[g][2]} for nr in antal[g][1]]
+        ut[o.get("id")] = [{k: v for k, v in f.items() if v} for f in kablar]
+    return ut
+
+
+def dxf_xdata(kablar):
+    """XDATA-strängarna för ett streck. En kabel: alla dess uppgifter. Flera i samma sträckning (tjockisen): antalet, och varje kabels
+    id och grupp; typ och längd står på kabelns egna streck."""
+    if len(kablar) == 1:
+        return [f"{k}={v}" for k, v in kablar[0].items()]
+    if not kablar:
+        return []
+    return [f"antal={len(kablar)}"] + [f"{k}={f[k]}" for f in kablar for k in ("kabel_id", "grupp") if f.get(k)]
+
+
+def dxf_attribut(pl):
+    """{id(objekt): egenskaperna i IFC-uppsättningen BIP}: samma källa och samma plan och BSABe som IFC-exporten."""
+    import ifc_arbetsmodell
+    ifc, inst = CFG.get("ifc") or {}, CFG.get("arbetsmodell") or {}
+    dok, per_plats = kodkopplingar.poster(sys.modules[__name__], pl, kodkopplingar.projekt_id(sys.modules[__name__], skapa=True),
+                                          str(ifc.get("plan") or inst.get("vaning") or ""), ifc_arbetsmodell.bsab_koder())
+    return {id(o): per_plats[i]["bip_egenskaper"] for i, o in enumerate(pl.get("objekt", [])) if i in per_plats}
+
+
 def exportera_dxf(pl, bak, mal=None):
     """Skriver DXF och returnerar sökvägen.  Prov och skript anger ALLTID mal=
     (se svarta boken 2026-11-20).
@@ -5853,6 +5922,8 @@ def exportera_dxf(pl, bak, mal=None):
     samm_delade, samm_delar = linje_sammantagning(pl, s)
     etik_d, hanv, littera_d, km_d = bladens_texter(pl, bak)      # texterna och hänvisningarna räknade per blad, med littera: samma platser som PDF:en
     d = Dxf(s, T)
+    block = dxf_block.Block() if meta.get("export_block", True) else None      # symbolerna som block med attribut
+    attribut = dxf_attribut(pl) if block else {}
     egen = egen_dragning_ritning(pl, s)
     if not bara_el(pl):
         for fig in bak["figurer"]:
@@ -5889,8 +5960,14 @@ def exportera_dxf(pl, bak, mal=None):
     tilldela_id(numrerad)
     dxf_id = {id(o): n.get("id") for o, n in zip(pl["objekt"], numrerad["objekt"])}
     d.projekt = kodkopplingar.projekt_id(sys.modules[__name__], skapa=True)
+    kab_stracka, kab_obj = dxf_kabeldata(pl)
+
+    def kabeldata(dl):
+        return dxf_xdata([kab_stracka.get(k, {"grupp": k[0]}) for k in dl.get("kablar") or []])
     for o in pl["objekt"]:
         d.objekt = None if o.get("typ") in ("moln", "text") else dxf_id.get(id(o))      # anteckningar är inga objekt i metadata
+        linje = o.get("typ") in KABELLINJER or o.get("typ") == "markror"
+        d.data = dxf_xdata(kab_obj[d.objekt] if isinstance(kab_obj[d.objekt], list) else [kab_obj[d.objekt]]) if linje and d.objekt in kab_obj else None
         bef = bool(o.get("bef"))
         if (bef and meta.get("export_utan_befintligt")) or o.get("dold"):      # dold: räknas men ritas inte (se blad_urval)
             continue
@@ -5946,21 +6023,22 @@ def exportera_dxf(pl, bak, mal=None):
         if not fot and not bef and CFG.get("ritningsblock") and o["typ"] in ENLINJE_TYPER:      # beteckningen mitt i centralsymbolen, som i PDF:en
             bet = central_text_prim(sym, o, s, central_beteckning(o))
             fot = symbol_prim(sym, o["x"], o["y"], o.get("rot", 0), s) + ([bet] if bet else [])
-        for pr in fot or symbol_prim(prick_pa_tjockis(objektsymbol(sym, o, s), o, egen["delar"]), o["x"], o["y"], o.get("rot", 0), planskala(sym, s)):
-            if pr[0] == "l":
-                d.linje(lager, (pr[1], pr[2]), (pr[3], pr[4]), lt=LT)
-            elif pr[0] == "c":
-                d.cirkel(lager, (pr[1], pr[2]), pr[3], lt=LT)
-                if pr[4]:
-                    d.cirkel(lager, (pr[1], pr[2]), pr[3] * 0.5, lt=LT)
-            elif pr[0] == "p":
-                d.poly(lager, pr[1], True, lt=LT)
-                if pr[2]:                                  # fylld: SOLID-fan från mitten av den platta sidan
-                    m = ((pr[1][0][0] + pr[1][-1][0]) / 2, (pr[1][0][1] + pr[1][-1][1]) / 2)
-                    for i in range(len(pr[1]) - 1):
-                        d.solid(lager, m, pr[1][i], pr[1][i + 1])
-            elif pr[0] == "t":
-                d.textm(lager, (pr[1], pr[2]), pr[3], pr[4], rot=pr[5] if len(pr) > 5 else 0)
+        with block.symbol(d, o["typ"], lager, (o["x"], o["y"]), float(o.get("rot") or 0), attribut.get(id(o), {})) if block else contextlib.nullcontext():
+            for pr in fot or symbol_prim(prick_pa_tjockis(objektsymbol(sym, o, s), o, egen["delar"]), o["x"], o["y"], o.get("rot", 0), planskala(sym, s)):
+                if pr[0] == "l":
+                    d.linje(lager, (pr[1], pr[2]), (pr[3], pr[4]), lt=LT)
+                elif pr[0] == "c":
+                    d.cirkel(lager, (pr[1], pr[2]), pr[3], lt=LT)
+                    if pr[4]:
+                        d.cirkel(lager, (pr[1], pr[2]), pr[3] * 0.5, lt=LT)
+                elif pr[0] == "p":
+                    d.poly(lager, pr[1], True, lt=LT)
+                    if pr[2]:                                  # fylld: SOLID-fan från mitten av den platta sidan
+                        m = ((pr[1][0][0] + pr[1][-1][0]) / 2, (pr[1][0][1] + pr[1][-1][1]) / 2)
+                        for i in range(len(pr[1]) - 1):
+                            d.solid(lager, m, pr[1][i], pr[1][i + 1])
+                elif pr[0] == "t":
+                    d.textm(lager, (pr[1], pr[2]), pr[3], pr[4], rot=pr[5] if len(pr) > 5 else 0)
         e_d = etik_d.get(id(o)) if not bef else None
         for n_ in ("over", "litt", "id", "bokstav"):
             if e_d and n_ in e_d:
@@ -5973,7 +6051,7 @@ def exportera_dxf(pl, bak, mal=None):
             d.textm("E-TEXT", (o["x"] + tl_d[0] * planskala(sym_r, s), o["y"] + tl_d[1] * planskala(sym_r, s)), h_d * s, sym_txt)
         if id_pa and o.get("id") and not bef and e_d is None and not id_i_symbolen(sym, o, s):
             d.textm("E-TEXT", fotavtryck_etikettpunkt(o, s, fa_o) if fa_o else (o["x"] + 2.4 * s, o["y"] - 4.6 * s), 1.1 * s, o["id"])
-    d.objekt = None
+    d.objekt = d.data = None
     if id_pa:      # id på linjeobjekten, som på symbolerna
         for o in pl["objekt"]:
             e = ((etik_d.get(id(o)) or {}).get("linje") or linje_id_etikett(o, s)) if o.get("typ") in LINJE_ID_TYPER and not o.get("bef") else None
@@ -5989,12 +6067,21 @@ def exportera_dxf(pl, bak, mal=None):
     for dl in samm_delar:      # sammantagningslinjen, som i PDF:en: tjockisens bredd där flera går
         streckad = dl["typ"] == "markror" or (dl["antal"] == 1 and linje_streckad(dl["obj"]))
         km_dl = km_d.get(id(dl["obj"]) if dl["antal"] == 1 and dl["obj"] is not None else None, []) if dl["typ"] != "markror" else []
+        agare = [dxf_id.get(id(o)) for o in dl.get("agare") or []]
+        dess = [f for i in agare if i in kab_obj for f in (kab_obj[i] if isinstance(kab_obj[i], list) else [kab_obj[i]])]
+        if len(agare) == 1:
+            kablar = dxf_xdata(dess)
+        else:       # flera linjer i samma sträckning: varje kabels id och grupp
+            kablar = [f"{k}={f[k]}" for f in dess for k in ("kabel_id", "grupp") if f.get(k)]
+        d.data = ([f"antal={len(agare)}"] if len(agare) > 1 else []) + [f"id={i}" for i in agare if i] + kablar
         for bit in klipp_lucka(dl["pts"], km_dl):
             d.poly("E-MARK" if dl["typ"] == "markror" else KABELLINJER.get(dl["typ"], "E-KRAFT"), bit, False, lt="DASHED" if streckad else None,
                    bredd=tjockis_bredd_mm(dl["antal"]) * s if dl["antal"] > 1 else None)
     if not pl.get("meta", {}).get("ledningar_i_export"):
         for dl in egen["delar"]:
+            d.data = kabeldata(dl)
             d.poly("E-LEDNING", dl["pts"], False, bredd=tjockis_bredd_mm(dl["antal"]) * s if dl["antal"] > 1 else None)
+    d.data = None
     for m in [m for lista in km_d.values() for m in lista]:      # kabelmärket: siffran i ledningens glapp
         x_, y_, v_ = kabelmarke_text(m, s)
         if m["nr"]:
@@ -6006,7 +6093,9 @@ def exportera_dxf(pl, bak, mal=None):
         d.text("E-LEDNING", (m["tx"] - 0.3 * th * len(str(m["n"])), m["ty"] - th / 2.0), th, str(m["n"]))
     if pl.get("meta", {}).get("ledningar_i_export"):
         for dl in ledningsdelar(pl):
+            d.data = kabeldata(dl)
             d.poly("E-LEDNING", dl["pts"], False, bredd=tjockis_bredd_mm(dl["antal"]) * s if dl["antal"] > 1 else None)
+            d.data = None
             e = tjockis_etikett(dl, s)
             if e:
                 d.textm("E-LEDNING", (e[0], e[1]), 1.6 * s, e[2])
@@ -6015,8 +6104,12 @@ def exportera_dxf(pl, bak, mal=None):
              **({"E-GENOMF-OBEKR": GENOMF_OBEKR_FARG} if any(g.get("obekraftad") for g in genomf) else {})}
     if meta.get("export_sb11", CFG.get("lagerstandard") == "sb11"):
         import sb11
-        d.rader, lager = sb11.oversatt(d.rader, lager)
-    mal.write_bytes(d.tillbaka(lager))
+        antal = len(block.rader) if block else 0
+        rader, lager = sb11.oversatt((block.rader if block else []) + d.rader, lager)
+        d.rader = rader[antal:]
+        if block:
+            block.rader = rader[:antal]
+    mal.write_bytes(d.tillbaka(lager, block.rader if block else []))
     return mal
 
 
@@ -6743,7 +6836,7 @@ def egen_dragning_ritning(pl, s, grupper=None, bladet=None):
             if inne:
                 pts = _klipp_borjan(pts, inne)
             pts = pts[::-1] if vand else pts
-        delar.append({"pts": pts, "grupper": dl["grupper"], "antal": dl["antal"]})
+        delar.append({"pts": pts, "grupper": dl["grupper"], "antal": dl["antal"], "kablar": dl.get("kablar", [])})
     return {"delar": delar, "marken": [m for r in led.values() for m in r.get("ledare") or [] if m.get("andar")]}
 
 
@@ -7017,7 +7110,11 @@ def fast_fas_varningar(pl):
     """Uttag som matas vidare genom en styrd lampa: kabeln in till lampan måste bära minst 4 ledare (N, PE, tänd fas och fast fas),
     annars följer uttaget strömbrytaren."""
     objekt = {o.get("id"): o for o in pl.get("objekt", []) if o.get("id")}
-    styrda = {i.strip() for o in objekt.values() for i in str((o.get("egenskaper") or {}).get("styr") or "").split(",") if i.strip()}
+    styrs = {}                                               # lampa -> brytarna som styr den
+    for o in objekt.values():
+        for i in str((o.get("egenskaper") or {}).get("styr") or "").split(","):
+            if i.strip():
+                styrs.setdefault(i.strip(), set()).add(o["id"])
     v = []
     for g, strackor in ((pl.get("meta") or {}).get("dragning") or {}).items():
         ur = {}
@@ -7038,7 +7135,15 @@ def fast_fas_varningar(pl):
 
         for d in strackor:
             lampa = d.get("till")
-            if lampa not in styrda or str((objekt.get(lampa) or {}).get("typ", "")) in ("", "dosa"):
+            if lampa not in styrs or str((objekt.get(lampa) or {}).get("typ", "")) in ("", "dosa"):
+                continue
+            bortom, ko = set(), [lampa]                      # hänger alla brytare ut från lampans dosa bär matningen ingen tändtråd
+            while ko:
+                for x in ur.get(ko.pop(), []):
+                    if x.get("till") not in bortom:
+                        bortom.add(x.get("till"))
+                        ko.append(x.get("till"))
+            if styrs[lampa] <= bortom:
                 continue
             efter = uttag_efter(lampa, {lampa})
             if efter and int(d.get("ledare") or LEDARE_STANDARD) < 4:
@@ -7107,6 +7212,11 @@ VANING_TYPER = ("vaning_upp", "vaning_ned")
 
 def _syskonplaceringar():
     """[(projektfilens namn, placering)] för uppdragets andra ritningar (samma trädmapp som det aktiva projektet)."""
+    return [(f, p) for f, _, p in _syskonprojekt()]
+
+
+def _syskonprojekt():
+    """[(projektfilens namn, projektinställningar, placering)] för uppdragets andra ritningar."""
     mapp = UPPDRAG_ROT / str(CFG.get("_id") or "").split("/")[0]
     if not CFG.get("_id") or not mapp.is_dir():
         return []
@@ -7116,7 +7226,7 @@ def _syskonplaceringar():
             c = komplettera(las_projektfil(f))
             fil = Path(c["arbetsmapp"]) / c["placering_fil"]
             if fil.resolve() != PLACERING_FIL.resolve():
-                ut.append((f.name, json.loads(fil.read_text(encoding="utf-8"))))
+                ut.append((f.name, c, json.loads(fil.read_text(encoding="utf-8"))))
         except (OSError, ValueError, KeyError):
             continue
     return ut
@@ -7187,7 +7297,9 @@ def vaning_varningar(pl, syskon=None):
     if not pilar:
         return []
     andra = {(o.get("typ"), str(o.get("koppling") or "").strip(), o.get("blad") or "kraft"): (p, o)
-             for _, p in (_syskonplaceringar() if syskon is None else syskon) for o in p.get("objekt", []) if o.get("typ") in VANING_TYPER}
+             for typ, ned_ in (("vaning_upp", True), ("vaning_ned", False))       # motparten söks bara på våningen närmast under resp. över
+             for _, p in (_grannritningar(ned_) if syskon is None else syskon) for o in p.get("objekt", []) if o.get("typ") == typ}
+    har_pilar = {(o.get("typ"), str(o.get("koppling") or "").strip(), o.get("blad") or "kraft") for o in pilar}
     ut = []
     for o in pilar:
         namn, ned = str(o.get("koppling") or "").strip(), o["typ"] == "vaning_ned"
@@ -7201,7 +7313,7 @@ def vaning_varningar(pl, syskon=None):
         else:
             dit, har = vaning_innehall(*andra[("vaning_upp" if ned else "vaning_ned", namn, o.get("blad") or "kraft")]), vaning_innehall(pl, o)
             saknas = {"grupper": dit["grupper"] - har["grupper"], "linjer": {t: n - har["linjer"].get(t, 0) for t, n in dit["linjer"].items()}}
-            if vaning_text(saknas):
+            if vaning_text(saknas) and ("vaning_upp" if ned else "vaning_ned", namn, o.get("blad") or "kraft") not in har_pilar:
                 ut.append(f"{vem} «{namn}»: från andra planet kommer {vaning_text(saknas)} som inte går vidare härifrån.")
         for l in pl.get("objekt", []):
             p = l.get("pts") or []
@@ -7794,9 +7906,13 @@ def _router(pl, s):
         return None
 
 
+def _matarindex(r):
+    return set(r.get("matare") or [0])
+
+
 def _matare(r):
     """(matare, övriga sträckor) för en grupps ledningar."""
-    ix = set(r.get("matare") or [0])
+    ix = _matarindex(r)
     return [sg for i, sg in enumerate(r["seg"]) if i in ix], [sg for i, sg in enumerate(r["seg"]) if i not in ix]
 
 
@@ -7810,30 +7926,34 @@ def tjockisar(pl, led=None):
     rader = {}          # ("h", y) / ("v", x) -> [(lo, hi, grupp)]
     sneda = {}          # sneda bitar (egen dragning in i en dosa) slås bara ihop med exakt samma bit
     for g, r in led.items():
-        for lin in _matare(r)[0]:                 # bara matare (från centralen); övrigt är lösa ledningar (ledningsdelar)
+        for i, lin in ((i, sg) for i, sg in enumerate(r["seg"]) if i in _matarindex(r)):   # bara matare (från centralen); övrigt är lösa (ledningsdelar)
             for a, b in zip(lin, lin[1:]):
                 if round(a[0], 1) == round(b[0], 1) and round(a[1], 1) == round(b[1], 1):
                     continue
                 if round(a[1], 1) == round(b[1], 1):
-                    rader.setdefault(("h", round(a[1], 1)), []).append((min(a[0], b[0]), max(a[0], b[0]), g))
+                    rader.setdefault(("h", round(a[1], 1)), []).append((min(a[0], b[0]), max(a[0], b[0]), g, i))
                 elif round(a[0], 1) == round(b[0], 1):
-                    rader.setdefault(("v", round(a[0], 1)), []).append((min(a[1], b[1]), max(a[1], b[1]), g))
+                    rader.setdefault(("v", round(a[0], 1)), []).append((min(a[1], b[1]), max(a[1], b[1]), g, i))
                 else:
-                    sneda.setdefault(tuple(sorted([(round(a[0], 1), round(a[1], 1)), (round(b[0], 1), round(b[1], 1))])), set()).add(g)
-    ut = [{"pts": [list(a), list(b)], "grupper": sorted(gs, key=_nat), "antal": len(gs)} for (a, b), gs in sorted(sneda.items())]
+                    sneda.setdefault(tuple(sorted([(round(a[0], 1), round(a[1], 1)), (round(b[0], 1), round(b[1], 1))])), set()).add((g, i))
+    ut = []
+    for (a, b), ks in sorted(sneda.items()):
+        gs = sorted({g for g, _ in ks}, key=_nat)
+        ut.append({"pts": [list(a), list(b)], "grupper": gs, "antal": len(gs), "kablar": sorted(ks)})
     for (rikt, k), iv in sorted(rader.items()):
-        brytpunkter = sorted({v for lo, hi, _ in iv for v in (lo, hi)})
+        brytpunkter = sorted({v for lo, hi, _, _ in iv for v in (lo, hi)})
         delar = []      # elementära intervall: (u, v, grupper)
         for u, v in zip(brytpunkter, brytpunkter[1:]):
-            gs = tuple(sorted({g for lo, hi, g in iv if lo <= u + 1e-6 and hi >= v - 1e-6}, key=_nat))
+            har = {(g, i) for lo, hi, g, i in iv if lo <= u + 1e-6 and hi >= v - 1e-6}
+            gs = tuple(sorted({g for g, _ in har}, key=_nat))
             if gs:
                 if delar and delar[-1][2] == gs and abs(delar[-1][1] - u) < 1e-6:
-                    delar[-1] = (delar[-1][0], v, gs)
+                    delar[-1] = (delar[-1][0], v, gs, delar[-1][3] | har)
                 else:
-                    delar.append((u, v, gs))
-        for u, v, gs in delar:
+                    delar.append((u, v, gs, har))
+        for u, v, gs, har in delar:
             pts = [[u, k], [v, k]] if rikt == "h" else [[k, u], [k, v]]
-            ut.append({"pts": pts, "grupper": list(gs), "antal": len(gs)})
+            ut.append({"pts": pts, "grupper": list(gs), "antal": len(gs), "kablar": sorted(har)})
     return ut
 
 
@@ -8506,9 +8626,10 @@ def ledningsdelar(pl, led=None):
     if tjockis_pa(pl):
         delar = _tjockis_45(tjockisar(pl, led), led, _rits(pl))
     else:
-        delar = [{"pts": sg, "grupper": [g], "antal": 1} for g, r in led.items() for sg in r["seg"]]
+        delar = [{"pts": sg, "grupper": [g], "antal": 1, "kablar": [(g, i)]} for g, r in led.items() for i, sg in enumerate(r["seg"])]
     if tjockis_pa(pl):
-        delar += [{"pts": sg, "grupper": [g], "antal": 1} for g, r in led.items() for sg in _matare(r)[1]]      # lösa ledningar
+        delar += [{"pts": r["seg"][i], "grupper": [g], "antal": 1, "kablar": [(g, i)]} for g, r in led.items()
+                  for i in range(len(r["seg"])) if i not in _matarindex(r)]      # lösa ledningar
     delar += [{"pts": sg, "grupper": [g], "antal": 1} for g, r in led.items() for sg in r["grenar"]]
     s = _rits(pl)
     delar = _matning_vid_ringen(delar, pl, s)
@@ -8578,7 +8699,8 @@ def linje_sammantagning(pl, s=None):
             (ux, uy), c = ln["u"], ln["c"]
             pts = [[t * ux - c * uy, t * uy + c * ux] for t in (t0, t1)]
             for p in (_klipp_under_symboler(pl, pts, s) if s else [pts]):
-                delar.append({"typ": typ, "pts": p, "antal": len(ag), "obj": objs[next(iter(ag))] if len(ag) == 1 else None})
+                delar.append({"typ": typ, "pts": p, "antal": len(ag), "obj": objs[next(iter(ag))] if len(ag) == 1 else None,
+                              "agare": [objs[i] for i in sorted(ag)]})
         delade |= {id(objs[i]) for i in delade_i}
     return delade, _kedja_enkla(delar)
 
@@ -9496,12 +9618,14 @@ JFB_MAX_GRUPPER = 10
 
 
 def jfb_antal_varningar(pl):
-    """En jordfelsbrytare ska inte ha för många grupper under sig."""
+    """En jordfelsbrytare ska inte ha för många grupper under sig. JFB1 i en central är en annan brytare än JFB1 i nästa."""
     antal = {}
-    for i in (pl.get("grupper") or {}).values():
+    for g, i in (pl.get("grupper") or {}).items():
         if i.get("jfb"):
-            antal[i["jfb"]] = antal.get(i["jfb"], 0) + 1
-    return [f"Jordfelsbrytare {n}: {a} grupper under sig, högst {JFB_MAX_GRUPPER}. Dela på fler jordfelsbrytare." for n, a in sorted(antal.items()) if a > JFB_MAX_GRUPPER]
+            nyckel = (((grupp_central(pl, g) or {}).get("id") or ""), i["jfb"])
+            antal[nyckel] = antal.get(nyckel, 0) + 1
+    return [f"Jordfelsbrytare {n}{f' i {c}' if c else ''}: {a} grupper under sig, högst {JFB_MAX_GRUPPER}. Dela på fler jordfelsbrytare."
+            for (c, n), a in sorted(antal.items()) if a > JFB_MAX_GRUPPER]
 
 
 def trangsel_varningar(pl):
@@ -9517,6 +9641,7 @@ def trangsel_varningar(pl):
 
 @med_berakningsminne
 def varningar(pl):
+    """Varningarna för placeringen, det som sidan visar: okända typer, grupper, höjder, kopplingar, träd och utplacering."""
     v = []
     kand = {x["id"] for x in symboler()} | {"kabelstege", "armranna", "markror", "text"} | set(KABELLINJER)
     okanda = {}
@@ -9635,7 +9760,7 @@ def varningar(pl):
     if _ROUTER_FEL["fel"]:
         v.append("Ledningarna ritades utan väggstråk, eftersom dragningsrutnätet inte gick att bygga ("
                  + _ROUTER_FEL["fel"] + "). Kontrollera bakgrunden.")
-    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + installationstat_varningar(pl) + jfb_antal_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl)
+    return v + brytarbokstaver(pl)["varningar"] + littera_varningar() + anslutning_varningar(pl) + nodsignal_varningar(pl) + ledningsmote_varningar(pl) + overlapp_varningar(pl) +trangsel_varningar(pl) + installationstat_varningar(pl) + jfb_antal_varningar(pl) + boll_varningar(pl) + stallverk_varningar(pl) + huvudledning_varningar(pl) + koppling_varningar(pl) + stege_hal_varningar(pl) + vaning_varningar(pl) + forbehall_varningar(pl) + standardhojd_varningar(pl) + list(dict.fromkeys(vaggvy_varningar(pl))) + kabelmarke_varningar(pl) + kabelkorsning_varningar(pl) + dold_ledning_varningar(pl) + vagg_intrang_varningar(pl) + vagg_luft_varningar(pl) + rund_vagg_varningar(pl) + vagg_montage_varningar(pl) + ledartal_varningar(pl) + nodljuskedja_varningar(pl) + teletrad_varningar(pl)
 
 
 # Nexans N-LINE FQ Easy, färdigdragen FQ i rör (datablad 2026-12-10, el-bibliotek/yrkeskunskap.md): (ledare, area) -> (rör mm, E-nummer)
@@ -9786,6 +9911,7 @@ def utanpa_material(pl, kablar=None):
     return ut
 
 
+@med_berakningsminne
 def material(pl):
     """Materialförteckning ur placeringen: [{kategori, post, antal, enhet, anm}].
     Antal räknas ur ritningen. Längder är mått i plan, utan höjd. Inga priser och inga artikelnummer."""
@@ -10477,6 +10603,11 @@ def kabelpaslag(pl):
     return p if 0 < p <= 100 else 0.0
 
 
+def utan_paslag(pl):
+    """pl utan meta.kabelpaslag."""
+    return {**pl, "meta": {k: v for k, v in (pl.get("meta") or {}).items() if k != "kabelpaslag"}} if kabelpaslag(pl) else pl
+
+
 def kabelhojd_bostad(pl):
     """Höjd i mm över golv dit en kabel går upp inne i ett bostadsutrymme (meta.kabelhojd_bostad), eller None när den inte är angiven. 
     Bostadsutrymmena är rummen i meta.rum som _ks_undantag_rutor känner igen. Ett projekt utan värdet räknar som förut: kabelstegens höjd (kabelhojd)
@@ -10642,8 +10773,7 @@ def grupp_langd_m(pl):
     (langd_m), annars sträckan i plan. En grupp med egen, förgrenad dragning räknar vägen från centralen till den bortersta punkten
     (vag_m). Ingår en sträcka utan längd (central saknas) ingår gruppen inte."""
     sum_, ofullst = {}, set()
-    if kabelpaslag(pl):      # påslaget är en marginal vid inköp och kapning, inte ledningslängd: beräkningen räknar utan det
-        pl = {**pl, "meta": {k: v for k, v in pl["meta"].items() if k != "kabelpaslag"}}
+    pl = utan_paslag(pl)
     for r in kabellista(pl, data=False):
         g = r.get("grupp")
         v = r.get("langd_m") if r.get("langd_m") is not None else r.get("langd_plan_m")
@@ -10901,6 +11031,126 @@ def kabel_fran_varningar(pl):
     return v
 
 
+def vaningsniva(cfg):
+    """Våningens nummer ur `arbetsmodell.niva`, annars ur texten `arbetsmodell.vaning` (Källare 0, Plan n, Vind 99). None för en ritning
+    som inte är ett våningsplan."""
+    am = cfg.get("arbetsmodell") or {}
+    text = str(am.get("vaning") or "").lower()
+    siffra = re.search(r"plan\s*(-?\d+)", text)
+    return am.get("niva", 0 if "källar" in text else 99 if "vind" in text else int(siffra.group(1)) if siffra else None)
+
+
+def schaktnamn(varde):
+    """Schakten en kabel är satt att gå i: fältet `schakt`, flera namn med komma vid byte av schakt på vägen."""
+    return {s.strip() for s in str(varde or "").split(",") if s.strip()}
+
+
+def _grannritningar(ned):
+    """Ritningarna på närmaste våningen under (ned) eller över den aktiva. Utan våningsuppgift: alla andra ritningar."""
+    syskon, har = _syskonprojekt(), vaningsniva(CFG)
+    nivaer = [(vaningsniva(c), f, p) for f, c, p in syskon]
+    andra = [n for n, _, _ in nivaer if har is not None and n is not None and (n < har if ned else n > har)]
+    if not andra:
+        return [(f, p) for _, f, p in nivaer] if har is None or all(n is None for n, _, _ in nivaer) else []
+    narmast = max(andra) if ned else min(andra)
+    return [(f, p) for n, f, p in nivaer if n == narmast]
+
+
+def _golv_mm(cfg):
+    try:
+        return float((cfg.get("arbetsmodell") or {}).get("golv_mm"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _fran_annat_plan(pl, cen, system, grupp, syskon, uttagets=None):
+    """Vägen fram till våningspilen för en kabel vars central (eller stativ) `cen` är en dold ställföreträdare här och står på ett annat
+    plan i uppdraget. None när `cen` inte är en sådan. Annars {"plan": mm ritad väg på källans plan, "lodratt": mm vid källan plus
+    höjden mellan planens kabelhöjder, "stand_in":"""
+    if not (cen.get("dold") and cen.get("id")):
+        return None
+    for _, cfg, p in syskon:
+        kalla = next((o for o in p.get("objekt", []) if o.get("id") == cen["id"] and o.get("typ") == cen.get("typ")
+                      and not (o.get("dold") or o.get("bef"))), None)
+        if not kalla:
+            continue
+        saknas = {"plan": None, "lodratt": None}
+        schakt = {str(o.get("koppling") or "") for o in pl.get("objekt", []) if o.get("typ") in VANING_TYPER and not o.get("bef")}
+        typ = "datakabel" if system == "tele" else "kraftkabel"
+        linjer = [o for o in p.get("objekt", []) if o.get("typ") == typ and not o.get("bef") and len(o.get("pts") or []) >= 2
+                  and str(o.get("koppling") or "") in schakt and (system == "tele" or str(o.get("leder") or "").strip() == grupp)]
+        angivet = schaktnamn(uttagets if system == "tele" else (pl.get("grupper", {}).get(grupp) or {}).get("schakt"))      # tele: uttagets
+        if angivet:      # det angivna schaktet väljer linjen, så att längden och våningsregistret säger samma sak
+            har = [(o["x"], o["y"]) for o in pl.get("objekt", []) if o.get("typ") in VANING_TYPER and str(o.get("koppling") or "").strip() in angivet]
+            if not any(math.dist((cen["x"], cen["y"]), q) <= 500 for q in har):      # sträckan här börjar i ställföreträdaren, inte vid det schaktet
+                return saknas
+            pilar = [(o["x"], o["y"]) for o in p.get("objekt", []) if o.get("typ") in VANING_TYPER and str(o.get("koppling") or "").strip() in angivet]
+            linjer = [o for o in linjer if any(math.dist(q, pil) <= VANING_NARA_MM for q in (o["pts"][0], o["pts"][-1]) for pil in pilar)]
+        if system == "tele":      # flera stativ på källans plan: bara linjerna som slutar vid det här
+            linjer = [o for o in linjer if min(math.dist(o["pts"][0], (kalla["x"], kalla["y"])),
+                                               math.dist(o["pts"][-1], (kalla["x"], kalla["y"]))) <= 500]
+        g0, g1, h0, h1 = _golv_mm(cfg), _golv_mm(CFG), kabelhojd(p)[0], kabelhojd(pl)[0]
+        h = hojd_av(p, kalla)
+        if not linjer or None in (g0, g1, h0, h1, h):
+            return saknas
+
+        def vag(o):
+            start = math.dist(o["pts"][0], (kalla["x"], kalla["y"])) <= math.dist(o["pts"][-1], (kalla["x"], kalla["y"]))
+            return _langd_pts(o["pts"]) + _forlang(o["pts"], kalla, start)
+
+        return {"plan": max(map(vag, linjer)), "lodratt": abs(h0 - h) + abs((g1 + h1) - (g0 + h0))}
+    if cen.get("typ") in FORDELNINGSTYPER + ("telestativ",):
+        return {"plan": None, "lodratt": None}
+    return None
+
+
+def _nummervard():
+    """(projektinställningar, placering) för den ritning som har den aktiva i sina `kompletterande_ritningar`, annars None."""
+    egen = Path(CFG.get("_fil") or "").name
+    return next(((c, p) for _, c, p in _syskonprojekt() if egen in (c.get("kompletterande_ritningar") or [])), None) if egen else None
+
+
+def _gruppkablar(pl):
+    """{grupp: antal gruppkablar i kabellistans ordning, med central-id för dem som börjar i centralen} utan att ledningarna dras:
+    {grupp: (antal, [löpnummer från centralen], central-id)}."""
+    pid = copy.deepcopy(pl)
+    tilldela_id(pid)
+    ut = {}
+    for g, k in _kedjor(pid).items():
+        noder, cen = k["noder"], k["central"]
+        if not k.get("egen") and all(o["typ"] in BELYSNING_NORMAL and _pa_ranna(pl, o) for o in noder):
+            ut[g] = (1, [1], cen.get("id"))
+        else:
+            fran = k["fran"] if k.get("egen") else [cen] + noder[:-1]
+            ut[g] = (len(noder), [i + 1 for i, f in enumerate(fran) if f.get("id") == cen.get("id")], cen.get("id"))
+    return ut
+
+
+def _nummerforskjutning():
+    """{grupp: antal rader som värdritningen redan numrerat}: den kompletterande ritningens kablar fortsätter efter dem, så att samma id
+    betyder samma kabel i båda ritningarnas underlag."""
+    vard = _nummervard()
+    if not vard:
+        return {}
+    cfg, p = vard
+    ut = {g: n for g, (n, _, _) in _gruppkablar(p).items()}
+    egen = Path(CFG["_fil"]).name
+    for f, _, andra in _syskonprojekt():        # tidigare kompletterande ritningar i värdens ordning
+        namn = cfg.get("kompletterande_ritningar") or []
+        if f in namn and namn.index(f) < namn.index(egen):
+            for g, (n, _, _) in _gruppkablar(andra).items():
+                ut[g] = ut.get(g, 0) + n
+    return ut
+
+
+def _numrera_efter(rader, forskjutning):
+    for r in rader:
+        if r["grupp"] and forskjutning.get(r["grupp"]):
+            nr = int(r["id"].rsplit("-", 1)[1]) + forskjutning[r["grupp"]]
+            r["id"] = f"{r['grupp']}-{nr}"
+    return rader
+
+
 def kabellista(pl, data=True):
     """Se _kabellista_rakna."""
     return _minnes("kabellista", pl, lambda: _kabellista_rakna(pl, data), extra=data)
@@ -10912,7 +11162,7 @@ def _kabellista_rakna(pl, data=True):
     rader = _kabellista_egen(pl, data)
     andra = _kompletterande_placeringar()
     if not andra:
-        return rader
+        return _numrera_efter(rader, _nummerforskjutning())
     forsta = next((i for i, r in enumerate(rader) if r["grupp"]), 0)
     fore, grupprader = rader[:forsta], [r for r in rader if r["grupp"]]
     ovriga = [r for r in rader[forsta:] if not r["grupp"]]
@@ -10993,6 +11243,7 @@ def _kabellista_egen(pl, data=True):
             n[namn(o)] = n.get(namn(o), 0) + 1
         return ", ".join(f"{a} {b}" for b, a in n.items())
 
+    syskon = _syskonprojekt() if any(o.get("dold") for o in pid.get("objekt", [])) else []
     rader = _matarkablar(pid)                         # matarkablarna först: de ligger före grupperna i anläggningen
     for g in _gruppnamn(pl):
         info = pl.get("grupper", {}).get(g, {})
@@ -11011,12 +11262,14 @@ def _kabellista_egen(pl, data=True):
                           "langd_plan_m": None, "lodratt_m": None, "reserv_m": None})
             continue
         noder, cen = k["noder"], k["central"]
+        pa_ranna = False
         if not k.get("egen") and all(o["typ"] in BELYSNING_NORMAL and _pa_ranna(pl, o) for o in noder):
             fore, plan = cen, 0                                                           # en kabel genom hela rännan
             for n, b in zip(noder, ben):
                 plan += _langd_pts(b) + _forlang(b, fore, True) + _forlang(b, n, False)
                 fore = n
             strackor = [(cen, noder, noder[-1], plan)]
+            pa_ranna = True
         else:
             strackor, fore = [], cen
             for i, (n, b) in enumerate(zip(noder, ben)):
@@ -11035,6 +11288,12 @@ def _kabellista_egen(pl, data=True):
                     plan = 0                                           # samma rad: avståndet i plan är avståndet ut från väggen, ingen kabelväg
             else:
                 v = [vertikalt(fran, Hb if bo else None), vertikalt(till, Hb if bo else None)]
+            annat = _fran_annat_plan(pl, fran, "kraft", g, syskon)     # centralen på ett annat plan: vägen dit och höjden
+            if annat:
+                if annat["plan"] is None:
+                    v = [None]
+                else:
+                    plan, v = plan + annat["plan"], [v[-1], annat["lodratt"]]
             ok = None not in v
             lodratt = sum(v) if ok else None
             marg = (res_c if fran is cen else res) + res            # reserven i de två ändarna
@@ -11051,11 +11310,13 @@ def _kabellista_egen(pl, data=True):
                           "innehall": innehall(mellan), "antal": len(mellan),
                           "langd_m": round(tot / 1000.0, 1) if ok else None,
                           "langd_text": _m_text(tot) if ok else SAKNAD_LANGD,
-                          "langd_plan_m": round(plan / 1000.0, 1), "lodratt_m": round(lodratt / 1000.0, 1) if ok else None,
-                          "reserv_m": round(marg / 1000.0, 1) if marg else None})
+                          "langd_plan_m": None if annat and annat["plan"] is None else round(plan / 1000.0, 1),
+                          "lodratt_m": round(lodratt / 1000.0, 1) if ok else None,
+                          "reserv_m": round(marg / 1000.0, 1) if marg else None,
+                          "strackor": list(range(len(ben))) if pa_ranna else [nr - 1]})      # index i gruppledningar()[g]["seg"]
             if k.get("egen"):
                 egen_m = rader[-1]["langd_m"] if ok else rader[-1]["langd_plan_m"]
-                vag[till.get("id")] = rader[-1]["vag_m"] = vag.get(fran.get("id"), 0.0) + egen_m
+                vag[till.get("id")] = rader[-1]["vag_m"] = vag.get(fran.get("id"), 0.0) + (egen_m or 0.0)
     for o in pid.get("objekt", []):      # kabellinje som bär sin kabel själv (fiberkabeln, nödsignalkabeln): en rad
         if o.get("typ") not in KABELLINJER or o.get("bef") or str(o.get("kabel_fran") or "").strip():
             continue
@@ -11088,7 +11349,8 @@ def _kabellista_egen(pl, data=True):
                       "innehall": "", "antal": 0, "langd_m": lm, "langd_text": _m_text(lm * 1000.0) if lm is not None else "ej angiven",
                       "langd_plan_m": None, "lodratt_m": None, "reserv_m": None, "angiven_langd": lm is not None})
     if data:
-        rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag, lambda a, b: Hb if bost and i_bost(a) and i_bost(b) else None)
+        rader += _datakablar(pid, vertikalt, etikett, res, res_c, paslag, lambda a, b: Hb if bost and i_bost(a) and i_bost(b) else None,
+                             lambda s, schakt: _fran_annat_plan(pl, s, "tele", "", syskon, schakt))
     return rader
 
 
@@ -11112,29 +11374,80 @@ def _med_paslag(plan, lodratt, reserv, paslag):
     return tot, tot - plan - lodratt
 
 
-def _datakablar(pl, vertikalt, etikett, res, res_c, paslag, mellan_tva=lambda a, b: None):
+TELE_STATIV = ("telestativ",)      # teleträdets noder; inte i FORDELNINGSTYPER (huvudledningsschemat och selektiviteten är elens)
+
+
+def stativ_for(pl, o):
+    """(stativet datauttaget o hör till, "") eller (None, varför). Uttagets `matas_fran` gäller; utan det väljs bara när planen har ett
+    enda stativ."""
+    stativ = [s for s in pl.get("objekt", []) if s.get("typ") in TELE_STATIV and not s.get("bef")]
+    val = str(o.get("matas_fran") or "").strip()
+    if val:
+        s = next((s for s in stativ if str(s.get("id") or "") == val), None)
+        return (s, "") if s else (None, f"stativ {val} finns inte")
+    if len(stativ) == 1:
+        return stativ[0], ""
+    return None, "stativ ej angivet" if stativ else "stativ saknas"
+
+
+def teletrad_varningar(pl):
+    """Det som bryter teleträdet: datauttag utan givet stativ, matning från ett stativ som inte finns och slingor."""
+    objekt = [o for o in pl.get("objekt", []) if not o.get("bef")]
+    stativ = {str(o.get("id") or ""): o for o in objekt if o.get("typ") in TELE_STATIV}
+    v, per_skal = [], {}
+    for o in objekt:
+        if o.get("typ") in DATAKABEL_TYPER and (str(o.get("matas_fran") or "").strip() or len(stativ) > 1):
+            s, skal = stativ_for(pl, o)
+            if not s:
+                per_skal.setdefault(skal, []).append(str(o.get("id") or "utan id"))
+    v += [f"Datauttag, {skal}: " + ", ".join(ids) for skal, ids in per_skal.items()]
+    slingor = set()
+    for i, o in stativ.items():
+        fran, sett = str(o.get("matas_fran") or "").strip(), [i]
+        if fran and fran not in stativ:
+            v.append(f"Datastativ {i}: matas från {fran}, som inte finns bland stativen på planen")
+        while fran in stativ and fran not in sett:
+            sett.append(fran)
+            fran = str(stativ[fran].get("matas_fran") or "").strip()
+        if fran in sett:
+            slingor.add(tuple(sorted(sett[sett.index(fran):])))
+    return v + ["Datastativen matar varandra i en slinga: " + ", ".join(s) for s in sorted(slingor)]
+
+
+def _datakablar(pl, vertikalt, etikett, res, res_c, paslag, mellan_tva=lambda a, b: None, annat_plan=lambda s, schakt: None):
     """Kabellistans rader för datakablarna: DATAKABEL_PER_UTTAG kablar från datastativet till varje datauttag, en rad per fysisk kabel
     (id = uttagets id och löpnummer). Kablarna går i stjärna, inte i kedja som kraftgrupperna: varje kabel dras längs väggstråket från
     stativets mitt till uttagets mitt (samma dragning som gruppkablarna) och får lodrät sträcka och reserv som dem.   Raderna räknas ur uttagen; stråket på planen ritas för sig med linjetypen datakabel och ger inga rader. pl ska ha id utdelade."""
     uttag = sorted((o for o in pl.get("objekt", []) if o.get("typ") in DATAKABEL_TYPER and not o.get("bef")), key=lambda o: _nat(str(o.get("id") or "")))
     if not uttag:
         return []
-    stativ = next((o for o in pl.get("objekt", []) if o.get("typ") == "telestativ" and not o.get("bef")), None)
-    if stativ is None:
+    central = None
+    if not any(o.get("typ") in TELE_STATIV and not o.get("bef") for o in pl.get("objekt", [])):
         g = next((g for g, i in pl.get("grupper", {}).items() if i.get("i_centralen") and "mediacentral" in str(i.get("matar", "")).lower()), None)
-        stativ = grupp_central(pl, g) if g else None
+        central = grupp_central(pl, g) if g else None
     kabel = datakabel_typ()
     karta, s = _symbolkarta(), _rits(pl)
-    router = _router(pl, s) if stativ else None
-    rader = []
+    router = None
+    rader, annat_per = [], {}
     for o in uttag:
+        stativ, skal = (central, "") if central and not str(o.get("matas_fran") or "").strip() else stativ_for(pl, o)
+        schakt = str(o.get("schakt") or "")
         plan = tot = lodratt = None
         marg = res_c + res
         if stativ:
+            router = router or _router(pl, s)
+            if (id(stativ), schakt) not in annat_per:
+                annat_per[(id(stativ), schakt)] = annat_plan(stativ, schakt)
+            annat = annat_per[(id(stativ), schakt)]
             ben = _ritlinjer({"start": (stativ["x"], stativ["y"]), "anslutning": None, "noder": [o], "central": stativ}, karta, s, router)[0]
             b = ben[0] if ben else [[stativ["x"], stativ["y"]], [o["x"], o["y"]]]
             plan = _langd_pts(b) + _forlang(b, stativ, True) + _forlang(b, o, False)
             v = [vertikalt(stativ, mellan_tva(stativ, o)), vertikalt(o, mellan_tva(stativ, o))]
+            if annat:
+                if annat["plan"] is None:
+                    plan, v = None, [None]
+                else:
+                    plan, v = plan + annat["plan"], [v[1], annat["lodratt"]]
             if None not in v:
                 lodratt = sum(v)
                 tot, marg = _med_paslag(plan, lodratt, marg, paslag)
@@ -11142,7 +11455,7 @@ def _datakablar(pl, vertikalt, etikett, res, res_c, paslag, mellan_tva=lambda a,
             rader.append({"id": f"{o.get('id') or 'datauttag'}-{k}", "grupp": "", "sakring": "", "kabel": kabel, "matar": "", "e_nr": str(CFG.get("datakabel_e_nr") or "").strip(),
                           "fran": etikett(stativ) if stativ else "", "till": etikett(o), "rum": rum_for(pl, o["x"], o["y"]), "innehall": "", "antal": 0,
                           "langd_m": round(tot / 1000.0, 1) if tot is not None else None,
-                          "langd_text": _m_text(tot) if tot is not None else (SAKNAD_LANGD if stativ else "stativ saknas"),
+                          "langd_text": _m_text(tot) if tot is not None else (SAKNAD_LANGD if stativ else skal),
                           "langd_plan_m": round(plan / 1000.0, 1) if plan is not None else None,
                           "lodratt_m": round(lodratt / 1000.0, 1) if lodratt is not None else None,
                           "reserv_m": round(marg / 1000.0, 1) if marg and tot is not None else None})
@@ -11214,9 +11527,37 @@ def kabeltyp_not():
     return f"Kabeltyp {typ} eller {ror} i rör där annat inte anges." if ror else f"Kabeltyp {typ} där annat inte anges."
 
 
+def langsta_vagar(rader):
+    """{grupp: {"plan", "tillagg", "till", "komplett"}}: den längsta vägen från centralen ut i varje grupp ur kabellistans rader, det
+    kabelberäkningen ska räkna på. plan = sträckan i plan, tillagg = höjd och reserv. komplett False när någon delsträcka på någon väg
+    saknar längd: då går det inte att veta vilken väg som är längst."""
+    ut = {}
+    for g in {r["grupp"] for r in rader if r.get("grupp")}:
+        egna = [r for r in rader if r.get("grupp") == g]
+        fore = {r["till"]: r for r in egna if r.get("till")}
+        basta = {"plan": 0.0, "tillagg": 0.0, "till": "", "komplett": True, "kablar": []}
+        for r in egna:
+            total, plan, x, sett, kablar = 0.0, 0.0, r, set(), []
+            while x and x["id"] not in sett:
+                sett.add(x["id"])
+                if x.get("langd_m") is None:
+                    basta["komplett"] = False
+                k = " ".join(s for s in (str(x.get("kabeltyp") or ""), str(x.get("kabel") or "")) if s)
+                if k and k not in kablar:
+                    kablar.append(k)
+                total += x.get("langd_m") or 0
+                plan += x.get("langd_plan_m") or 0
+                x = fore.get(x.get("fran"))
+            if total > basta["plan"] + basta["tillagg"]:
+                basta.update(plan=round(plan, 1), tillagg=round(total - plan, 1), till=r.get("till") or r.get("innehall") or r["id"], kablar=kablar[::-1])
+        ut[g] = basta
+    return ut
+
+
 def kabellista_fotnot(pl):
     """Fotnoten under kabellistan: grunden för gruppernas längder, och för kablar utan grupp att längden är angiven."""
-    return _kabellista_fotnot_grupper(pl) + _kabellista_fotnot_angiven(pl)
+    utan = "" if kabelpaslag(pl) else " Kabellängderna är utan procentpåslag."
+    return _kabellista_fotnot_grupper(pl) + _kabellista_fotnot_angiven(pl) + utan
 
 
 def _kabellista_fotnot_grupper(pl):
@@ -11224,6 +11565,8 @@ def _kabellista_fotnot_grupper(pl):
     H, kalla = kabelhojd(pl)
     res, res_c, paslag = kabelreserv(pl), kabelreserv_central(pl), kabelpaslag(pl)
     Hb = kabelhojd_bostad(pl)
+    annat = (" För en kabel från en central eller ett stativ på ett annat plan ingår den ritade vägen dit och höjden mellan planen."
+             if any(o.get("dold") and o.get("typ") in FORDELNINGSTYPER + ("telestativ",) for o in pl.get("objekt", [])) else "")
     bostad = (f" Inne i bostadsutrymmen går kabeln upp till {tusental(Hb)} mm över golv, och mellan två komponenter i samma väggrad lodrätt i väggen: höjdskillnaden"
               if Hb is not None else "")
     delar = []
@@ -11242,8 +11585,10 @@ def _kabellista_fotnot_grupper(pl):
           f"vardera änden" + reserv_slut +
           " Armatur på armaturskena: ingen lodrät sträcka, kabeln ligger i skenan.")
     ut += bostad + "." if bostad else ""
+    ut += annat
     if any(r["langd_text"] == SAKNAD_LANGD for r in kabellista(pl)):
-        ut += " ! = längd saknas: en komponents höjd över golv är inte angiven."
+        ut += (" ! = längd saknas: en komponents höjd över golv" + (", golvhöjden eller den ritade vägen till ett annat plan" if annat else "")
+               + " är inte angiven.")
     return ut
 
 
@@ -14371,7 +14716,7 @@ DOKUMENTNAMN = {
     FORKLARINGAR: "Förklaringar",
 }
 HANDLING_SEKTIONER = ("Beskrivning", "Bilagor", "Ritningar")
-STATUS_I_TABELL = {"Preliminär": "Prel."}                          # meta.status → kolumnen Status; annat värde skrivs som det står
+STATUS_I_TABELL = {"Preliminär": "Prel.", "För granskning": "GH"}                          # meta.status → kolumnen Status; annat värde skrivs som det står
 NODBLAD = ("enlinje", "stallverk")                                 # bilagor som i översikten hänger på ett fördelningsobjekt
 
 
@@ -15814,6 +16159,9 @@ def byt_tillampa(k):
             kalla_fil += orig_fil.suffix
         shutil.copy2(orig_fil, MODELL / kalla_fil)
     (MODELL / FORE_NAMN).write_text(json.dumps(gammal, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if not underlag_fil().exists():     # den gamla ritningen är utgångsläget för --underlag; ett sparat, ännu inte tillämpat läge står kvar
+        import underlagsbevakning
+        underlag_fil().write_text(json.dumps(underlagsbevakning.lage(gammal, CFG), ensure_ascii=False), encoding="utf-8")
     tmp = BAKGRUND_FIL.with_suffix(".tmp")
     tmp.write_text(json.dumps(ny_p, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     os.replace(tmp, BAKGRUND_FIL)
@@ -16064,6 +16412,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, (HERE / "krav.html").read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/karta" and (HERE / "systemkarta.html").exists():          # hur Elplans delar hänger ihop: statisk, handskriven sida (test_elplan.py larmar när den halkar efter)
                 self._skicka(200, (HERE / "systemkarta.html").read_bytes(), "text/html; charset=utf-8")
+            elif url.path in ("/koppling", "/kopplingsbild.html") and (HERE / "kopplingsbild.html").exists():
+                self._skicka(200, (HERE / "kopplingsbild.html").read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/api/krav":
                 self._skicka(200, krav_data())
             elif url.path == "/blad/enlinje.pdf" and fraga.get("id"):       # objektets eget schema: samma PDF, öppnad på dess sida
@@ -16299,7 +16649,8 @@ class Hanterare(BaseHTTPRequestHandler):
             elif self.path == "/api/material":
                 self._skicka(200, material(kropp["data"]))
             elif self.path == "/api/kabellista":
-                self._skicka(200, {"rader": kabellista(kropp["data"]), "fotnot": kabellista_fotnot(kropp["data"])})
+                rader = kabellista(kropp["data"])
+                self._skicka(200, {"rader": rader, "fotnot": kabellista_fotnot(kropp["data"]), "langsta": langsta_vagar(kabellista(utan_paslag(kropp["data"])) if kabelpaslag(kropp["data"]) else rader)})
             elif self.path == "/api/losa_trad":
                 pl = kropp["data"]
                 tilldela_id(pl)

@@ -95,7 +95,7 @@ def _forteckning_pdf(E, reg, mal):
     """Handlingsförteckningen som PDF ur registret, för projekt utan Word-mall."""
     import pymupdf as fitz
     doc, side, y = fitz.open(), None, 0
-    kol = (50, 140, 390, 450)
+    kol = (50, 140, 370, 465)
 
     def rad(varden, fet=False):
         nonlocal side, y

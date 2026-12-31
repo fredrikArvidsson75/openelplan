@@ -122,6 +122,41 @@ def hojd(pl, o):
         return None
 
 
+def centralmatt(pl, o):
+    """Måtten för den central objektet är (eget artikel- eller E-nummer, annars vald centralserie) ur central_matt.json, eller
+    None. Filen är privat och byggs av katalog_las/central_matt.py."""
+    if o.get("typ") not in ("central", "mediacentral"):
+        return None
+    fil = Path(__file__).with_name("central_matt.json")
+    if not fil.exists():
+        return None
+    p = kodkopplingar.produkt(pl, o, str(o.get("id") or "").split("-")[0])
+    for falt, nyckel in (("e_nr", "e_nr"), ("artikelnr", "ref")):
+        sokt = str(p.get(falt) or "").replace(" ", "")
+        if sokt:
+            for c in json.loads(fil.read_text(encoding="utf-8"))["centraler"]:
+                if str(c.get(nyckel) or "").replace(" ", "") == sokt:
+                    return c
+    return None
+
+
+SKAP_SNAPP_MM = 250      # skåpet flyttas bara till en vägg så nära: en vägg längre bort är oftast en annan vägg
+
+
+def skapsvagg(o, vaggar):
+    """Avståndet från centralsymbolen till väggen i symbolens riktning, eller None."""
+    s = vaggtraff(float(o["x"]), float(o["y"]), VAGG_RIKTNING[round(float(o.get("rot") or 0) / 90.0) % 4], vaggar)
+    return None if s is None or s > SKAP_SNAPP_MM else s
+
+
+def i_centralskapet(pl, o):
+    """En mediacentral utan egen produkt som står på en central med känt skåp: den ryms i det skåpet och får ingen egen kropp."""
+    if o.get("typ") != "mediacentral" or centralmatt(pl, o) or o.get("x") is None:
+        return False
+    return any(c.get("typ") == "central" and c.get("x") is not None and math.hypot(c["x"] - o["x"], c["y"] - o["y"]) < 100
+               and centralmatt(pl, c) for c in pl.get("objekt", []))
+
+
 def objektlage(pl, o, vaggar, takhojd):
     """(x, y, z_under, vridning grader, bredd, djup, höjd, färg) för ett punktobjekt, eller None om det saknar läge eller höjd."""
     h = hojd(pl, o)
@@ -130,6 +165,14 @@ def objektlage(pl, o, vaggar, takhojd):
     b, d, hh, farg, montage = MATT.get(o.get("typ"), STANDARD_MATT)
     rot = float(o.get("rot") or 0)
     x, y = float(o["x"]), float(o["y"])
+    c = centralmatt(pl, o)
+    if c:      # tillverkarens mått: höjden i ritningen är skåpets överkant, det infällda djupet ligger i väggen
+        riktning = VAGG_RIKTNING[round(rot / 90.0) % 4]
+        s = skapsvagg(o, vaggar)
+        if s is not None:
+            flytt = s + (c["i_vagg"] or 0) - c["djup"] / 2.0
+            x, y = x + riktning[0] * flytt, y + riktning[1] * flytt
+        return x, y, max(0.0, h - c["h"]), 0.0 if riktning[0] == 0 else 90.0, c["b"], c["djup"], c["h"], farg
     if montage == "tak" and h < takhojd - 900:            # ett takuttag som fått en vägghöjd (t.ex. 2 500) sitter på väggen
         b, d, hh, montage = 80, 40, 80, "vagg"
     elif o.get("typ") == "datauttag" and h >= takhojd - 900:      # ett datauttag på takhöjd (symbolen har ingen ring sedan 2026-12-09) sitter i taket
@@ -349,6 +392,9 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         kod = (ifc_pa_typ or {}).get(o.get("typ"))
         if o.get("pts") or o.get("typ") == "text" or kod == "":          # "": symbolen ska inte med (våningspilar)
             continue
+        if i_centralskapet(pl, o):
+            bort.setdefault("ryms i centralskåpet", []).append(str(o.get("id") or o.get("typ")))
+            continue
         lage = objektlage(pl, o, vaggar, takhojd)
         if lage is None:
             utan += 1
@@ -381,6 +427,17 @@ def bygg(pl, bak, cfg, namn_pa_typ, ut, bip_pa_typ=None, ifc_pa_typ=None, kalla_
         varden = {"Id": o.get("id", ""), "Höjd över golv": float(h_plan), "Grupp": o.get("grupp") or "ej satt", "IFC 4.3": f"{klass4}.{pre}"}
         if kalla_fn:
             varden["Höjdens källa"] = hkalla
+        c = centralmatt(pl, o)
+        if c:
+            varden.update({"Skåp": f"{c['tillverkare']} {c['ref']}", "Skåpets E-nummer": c["e_nr"],
+                           "Skåpets mått B×H×D": f"{c['b']:.0f}×{c['h']:.0f}×{c['djup']:.0f}" + ("" if c["yttre"] else " (inbyggnadsmått)"),
+                           "Djup i vägg": float(c["i_vagg"] or 0), "Måttens källa": c["kalla"]})
+            if c.get("osaker"):
+                varden["Måtten osäkra"] = c["osaker"]
+            if skapsvagg(o, vaggar) is None:
+                varden["Läge"] = "väggen hittades inte: skåpet är centrerat på symbolen"
+        elif o.get("typ") == "mediacentral":
+            varden["Skåp"] = "inget valt: kroppens storlek är bara en markör"
         egenskaper(el, varden)
         metadata(el, per_plats.get(plats))
         delar.append(el)
@@ -459,7 +516,7 @@ def projektfil(E):
 
 def inaktuell(E, ut):
     """Sant när arbetsmodellen saknas eller är äldre än något den byggs ur."""
-    kallor = [E.PLACERING_FIL, E.BAKGRUND_FIL, Path(__file__), Path(__file__).with_name("symboler.json"), projektfil(E)]
+    kallor = [E.PLACERING_FIL, E.BAKGRUND_FIL, Path(__file__), Path(__file__).with_name("symboler.json"), Path(__file__).with_name("central_matt.json"), projektfil(E)]
     return not ut.exists() or any(k and Path(k).exists() and Path(k).stat().st_mtime > ut.stat().st_mtime for k in kallor)
 
 

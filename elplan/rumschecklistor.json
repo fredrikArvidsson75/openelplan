@@ -1319,6 +1319,13 @@
      "kalla": "SS437 7.2.1.2.4",
      "status": "ej_last",
      "hantering": "manuell"
+    },
+    {
+     "id": "UT-4",
+     "text": "Uteplats och balkong: väggmonterade armaturer (inte lamputtag) i lägst IP44. IP44 även på uttagen är CC:s antagande.",
+     "kalla": "upphovspersonens erfarenhet",
+     "status": "parameter",
+     "hantering": "manuell"
     }
    ]
   }

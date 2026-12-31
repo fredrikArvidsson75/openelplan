@@ -73,6 +73,18 @@ def ss437_bostader_kw(n):
     return 12.5 + 1.5 * n
 
 
+def ss437_summa(lagenheter):
+    """(kW, A) för en grupp lägenheter: 8.2 för antalet, plus kombimaskiner och tvättmaskiner sammanlagrade efter antal och golvvärmen som
+    installerad effekt. `lagenheter` är poster ur berakna()["lagenheter"]. Gäller en matning till flera lägenheter (byggnad, slinga)."""
+    rader = [d for x in lagenheter for d in x["rader"]]
+    kw = ss437_bostader_kw(len(lagenheter)) + sum(d["antal"] * d["kw"] for d in rader if d["namn"].startswith("Golvvärme"))
+    for slag, sf in (("kombi", kombi_sf), ("tvatt", tvatt_sf)):
+        n = sum(d["antal"] for d in rader if d["slag"] == slag)
+        if n:
+            kw += sum(d["antal"] * d["kw"] for d in rader if d["slag"] == slag) * sf(n)
+    return kw, kw * 1000 / (400 * sqrt(3))
+
+
 def velander_kw(n, W, k1=0.000206, k2=0.043883):
     """Velanders metod: P = k1·n·W + k2·√(W·n) [kW]; n lägenheter, W årsförbrukning per lägenhet i kWh. Konstanterna finns bara i mallens
     Data S–AB (primärkälla saknas i trädet). Används inte av rapporten; ligger här så att mallens kontrollvärde (n 15, W 3 500 = 20,87 kW) kan köras."""

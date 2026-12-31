@@ -14,9 +14,12 @@ OVER_DORR = 150
 VID_DORR = 900           # så nära en dörr hör apparaten till den
 PA_VAGG = 220            # så nära en väggyta sitter apparaten på den
 VAGG_FLYTT = 1500        # längre än så räknas väggen som borttagen
+VAGG_TJOCK = 400         # två ytor så nära varandra hör till samma vägg
+RAD = 250                # apparater så nära en brytare som följer dörren sitter i samma rad
 LIKA_NARA = 200          # skiljer det mindre mellan två dörrar är det en fråga
-FOLJER_DORR = ("brytare", "tryckknapp", "tryckknapp4", "nodsignal_aterstall", "nodsignal_knapp")
+FOLJER_DORR = ("brytare", "vaxelbrytare", "trappbrytare", "dimmer", "tryckknapp", "tryckknapp4", "nodsignal_aterstall", "nodsignal_knapp")
 LAMPOR = ("nodsignal_lampa",)
+ANDRAT_INTILL = 300      # en apparat så nära ett ändrat streck, som inte flyttats, frågas om
 
 
 def _bage(p):
@@ -109,10 +112,69 @@ def misstankt(j, fore):
     return None
 
 
+def _olika(fore, nu):
+    """De bitar av raka streck som finns i bara det ena underlaget: [(H eller V, läge, från, till)]. Tål 10 mm ritningsbrus."""
+    ut = []
+    for a, b in ((fore, nu), (nu, fore)):
+        for r, c, lo, hi in a:
+            bitar = [(lo, hi)]
+            for r2, c2, lo2, hi2 in b:
+                if r2 == r and abs(c2 - c) <= 10:
+                    bitar = [(s, t) for f, g in bitar for s, t in ((f, min(g, lo2)), (max(f, hi2), g)) if t - s > 10]
+            ut += [(r, c, f, g) for f, g in bitar]
+    return ut
+
+
+def _intill(o, strack):
+    r, c, lo, hi = strack
+    langs, tvars = (o["x"], o["y"]) if r == "H" else (o["y"], o["x"])
+    return math.hypot(max(lo - langs, 0, langs - hi), tvars - c) <= ANDRAT_INTILL
+
+
+def _med_dorren(p, a, b):
+    """Punkten p flyttad med dörren a → b: samma avstånd från karmen (eller gångjärnet) längs bladet, så att den speglas när
+    dörren hängs om, och samma läge tvärs väggen. None om dörren vridits till en annan vägg."""
+    def rikt(d):
+        dx, dy = d["karm"][0] - d["gang"][0], d["karm"][1] - d["gang"][1]
+        n = math.hypot(dx, dy) or 1
+        return dx / n, dy / n
+    ua, ub = rikt(a), rikt(b)
+    if abs(ua[0] * ub[0] + ua[1] * ub[1]) < .9:
+        return None
+    k = min(("karm", "gang"), key=lambda k: math.dist(p, a[k]))
+    dx, dy = p[0] - a[k][0], p[1] - a[k][1]
+    langs = dx * ua[0] + dy * ua[1]
+    return (b[k][0] + langs * ub[0] + dx - langs * ua[0], b[k][1] + langs * ub[1] + dy - langs * ua[1])
+
+
+def _bakom_vagg(dorr, ny, vaggar):
+    """Går det en vägg mellan karmen och den nya platsen (ett hörn närmare karmen än apparaten ska sitta)?"""
+    karm = dorr["karm"]
+    i = 0 if abs(karm[0] - dorr["gang"][0]) > abs(karm[1] - dorr["gang"][1]) else 1      # bladets riktning
+    for r, c, lo, hi in vaggar:
+        if r == ("V" if i == 0 else "H") and min(karm[i], ny[i]) + 1 < c < max(karm[i], ny[i]) - 1 and lo <= ny[1 - i] <= hi:
+            return True
+    return False
+
+
+def _vaggflytt(v, borta, nya):
+    """(hur långt väggytan v flyttats, None) eller (None, frågans slut). En yta paras bara med en yta med samma utsträckning,
+    och väggens två ytor i samma ordning före och efter."""
+    lika = lambda w: w[0] == v[0] and abs(w[2] - v[2]) <= 50 and abs(w[3] - v[3]) <= 50
+    g = sorted({w[1] for w in borta if lika(w) and abs(w[1] - v[1]) <= VAGG_TJOCK})
+    n = sorted({w[1] for w in nya if lika(w) and abs(w[1] - v[1]) <= VAGG_FLYTT})
+    if not n:
+        return None, "finns inte längre, eller har ändrat längd. Var ska den sitta?"
+    if len(n) != len(g):
+        return None, "har ändrats så att den nya platsen inte går att avgöra. Var ska den sitta?"
+    return n[g.index(v[1])] - v[1], None
+
+
 def _vagg_under(o, vaggar):
     """Väggytan apparaten sitter på: den närmaste som täcker den."""
     k = [(abs((o["y"] if v[0] == "H" else o["x"]) - v[1]), v) for v in vaggar
-         if v[2] - 50 <= (o["x"] if v[0] == "H" else o["y"]) <= v[3] + 50]
+         if v[2] - 50 <= (o["x"] if v[0] == "H" else o["y"]) <= v[3] + 50
+         and ("rot" not in o or o["rot"] % 90 or (v[0] == "H") == (o["rot"] % 180 == 0))]     # vridningen säger vilken vägg
     d, v = min(k, default=(None, None))
     return v if v is not None and d <= PA_VAGG else None
 
@@ -151,7 +213,8 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
     # Varje apparat hör till en enda dörr, den närmaste av alla (också de oförändrade). Bara om just den ändrats följer den med.
     dorrpar, _, _ = _par(fore["dorrar"], nu["dorrar"], lambda d: d["mitt"], 1500)
     nytt = {id(a): b for a, b in dorrpar}
-    andrad = lambda a: id(a) in nytt and (math.dist(a["mitt"], nytt[id(a)]["mitt"]) > 20 or a["hojd"] != nytt[id(a)]["hojd"] or abs(a["bredd"] - nytt[id(a)]["bredd"]) > 20)
+    andrad = lambda a: id(a) in nytt and (math.dist(a["mitt"], nytt[id(a)]["mitt"]) > 20 or math.dist(a["karm"], nytt[id(a)]["karm"]) > 20 or a["hojd"] != nytt[id(a)]["hojd"] or abs(a["bredd"] - nytt[id(a)]["bredd"]) > 20)
+    foljt = []                # [(gammalt läge, dörr före, dörr efter)] för det som följt en dörr
     for o in obj:
         if o["typ"] not in LAMPOR + FOLJER_DORR:
             continue
@@ -171,7 +234,7 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
         if id(a) not in nytt:
             continue
         b = nytt[id(a)]
-        flyttad, ny_hojd = math.dist(a["mitt"], b["mitt"]) > 20, a["hojd"] != b["hojd"]
+        flyttad, ny_hojd = math.dist(a["mitt"], b["mitt"]) > 20 or math.dist(a["karm"], b["karm"]) > 20, a["hojd"] != b["hojd"]
         bet = b["bet"] or "utan beteckning"
         if lampa:
             satt(o, o["x"] + b["mitt"][0] - a["mitt"][0], o["y"] + b["mitt"][1] - a["mitt"][1], f"dörr {bet} har flyttats och lampan sitter mitt över den")
@@ -180,8 +243,28 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
             elif ny_hojd:
                 fragor.append(f"{namn(o)}: höjden på dörr {bet} saknas. Vilken är den?")
         elif flyttad:
-            ka, kb = min(((a["gang"], b["gang"]), (a["karm"], b["karm"])), key=lambda p: math.dist((o["x"], o["y"]), p[0]))
-            satt(o, o["x"] + kb[0] - ka[0], o["y"] + kb[1] - ka[1], f"den sitter vid karmen på dörr {bet}, som har flyttats")
+            gammalt = (o["x"], o["y"])
+            ny = _med_dorren(gammalt, a, b)
+            if ny is None:
+                fragor.append(f"{namn(o)}: dörr {bet} sitter nu på en annan vägg. Var ska den sitta?")
+                klara.add(id(o))
+                continue
+            if _bakom_vagg(b, ny, nu["vaggar"]):
+                fragor.append(f"{namn(o)}: det finns ingen plats vid karmen på dörr {bet}, en vägg är i vägen. Var ska den sitta?")
+                klara.add(id(o))
+                foljt.append((gammalt, a, b))
+                continue
+            satt(o, *ny, f"den sitter vid karmen på dörr {bet}, som har flyttats")
+            foljt.append((gammalt, a, b))
+    for gammalt, a, b in foljt:            # resten av raden (uttag och dosor i samma ram) går samma väg
+        for o in obj:
+            if id(o) not in klara and o["typ"] not in ("moln", "text") and math.dist((o["x"], o["y"]), gammalt) <= RAD and (ny := _med_dorren((o["x"], o["y"]), a, b)):
+                foljt.append(((o["x"], o["y"]), a, b))
+                if _bakom_vagg(b, ny, nu["vaggar"]):
+                    fragor.append(f"{namn(o)} sitter i samma rad vid dörr {b['bet'] or 'utan beteckning'}, och får inte plats vid karmen. Var ska den sitta?")
+                    klara.add(id(o))
+                    continue
+                satt(o, *ny, f"den sitter i samma rad som en brytare vid dörr {b['bet'] or 'utan beteckning'}")
     for a, b in dorrpar:
         if abs(a["bredd"] - b["bredd"]) > 20:
             fragor.append(f"Dörr {b['bet'] or 'utan beteckning'} har ändrat bredd från {a['bredd']} till {b['bredd']} mm. Stämmer utrustningen runt den?")
@@ -195,17 +278,16 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
 
     borta = {tuple(v) for v in j["vaggar"]["borta"]}
     for o in obj:
-        if id(o) in klara or (v := _vagg_under(o, fore["vaggar"])) is None or tuple(v) not in borta:
+        if id(o) in klara or o["typ"].startswith("vaning_") or (v := _vagg_under(o, fore["vaggar"])) is None or tuple(v) not in borta:
             continue
         i = 1 if v[0] == "H" else 0
-        k = [(abs(w[1] - v[1]), w) for w in j["vaggar"]["nya"] if w[0] == v[0] and min(w[3], v[3]) - max(w[2], v[2]) > 100]
-        d, w = min(k, default=(None, None))
-        if w is None or d > VAGG_FLYTT:
-            fragor.append(f"Väggen bakom {namn(o)} finns inte längre. Var ska den sitta?")
+        d, varfor = _vaggflytt(v, j["vaggar"]["borta"], j["vaggar"]["nya"])
+        if d is None:
+            fragor.append(f"Väggen bakom {namn(o)} {varfor}")
         else:
             q = [o["x"], o["y"]]
-            q[i] += w[1] - v[1]
-            satt(o, q[0], q[1], f"väggen den sitter på har flyttats {w[1] - v[1]} mm")
+            q[i] += d
+            satt(o, q[0], q[1], f"väggen den sitter på har flyttats {d} mm")
 
     if j["takhojd"]:
         f, n = j["takhojd"]
@@ -226,6 +308,13 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
 
     for k, (f, n) in sorted(j["takhojder"].items()):
         fragor.append(f"Takhöjden «{k}» har ändrats från {f} till {n}. Vilka apparater och vilken ljusberäkning påverkas?")
+
+    olika = _olika(fore["vaggar"], nu["vaggar"])
+    kvar = [o for o in obj if id(o) not in klara and o["typ"] not in ("central", "mediacentral") and any(_intill(o, s) for s in olika)]
+    if kvar:
+        if any(o["typ"].startswith("vaning_") for o in kvar):     # ett schakt flyttas på alla plan samtidigt, aldrig på ett
+            fragor.append("Underlaget har ändrats vid ett schakt. Har det flyttats? Följderna räknas med schaktflytt.py.")
+        fragor.append(f"Underlaget har ändrats intill {', '.join(o.get('id') or o['typ'] for o in kvar)}, som inte har flyttats. Sitter de rätt?")
 
     ledningar = []          # en ledning vars ände satt i en flyttad apparat följer med i änden och behöver ses över
     for o in ut.get("objekt") or []:

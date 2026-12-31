@@ -15,6 +15,8 @@ def tabell():
 
 def namn(lager, text, t):
     """SB 11-namnet (11 tecken) för ett av programmets lager; text=True för textobjekt."""
+    if lager == "0":      # blockens geometri: ärver insättningens lager
+        return "0"
     if lager.startswith("A-"):
         return "A-------" + (t["presentation"]["text"] if text else t["presentation"]["grafik"]) + "-"
     pres = t["presentation"]["text"] if text else t["presentation"]["lager"].get(lager, t["presentation"]["grafik"])
@@ -29,8 +31,9 @@ def oversatt(rader, lager_def):
         if kod == "0" and varde not in ("VERTEX", "SEQEND"):
             typ = varde
         elif kod == "8":
-            nytt = namn(varde, typ == "TEXT", t)
-            nya.setdefault(nytt, lager_def.get(varde, (7, (0.0, 0.0, 0.0))))
+            nytt = namn(varde, typ in ("TEXT", "ATTRIB", "ATTDEF"), t)
+            if nytt != "0":
+                nya.setdefault(nytt, lager_def.get(varde, (7, (0.0, 0.0, 0.0))))
             rad = f"8\r\n{nytt}"
         ut.append(rad)
     return ut, nya

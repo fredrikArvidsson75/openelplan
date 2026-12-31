@@ -637,6 +637,60 @@
    }
   },
   {
+   "id": "hager-ffw63mf2",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Kombicentral FFW 2×15, infälld djup 105, kraft och media",
+   "lank": "https://hager.com/se/katalog/produkt/ffw63mf2-kombimediacent-2x15-d105mm",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral FFW 2×15 FFW63MF2",
+      "artikelnr": "FFW63MF2",
+      "e_nr": "22 004 55",
+      "lank": "https://hager.com/se/katalog/produkt/ffw63mf2-kombimediacent-2x15-d105mm",
+      "kontrollerad": "Hager Enklaval.pdf, PDF-sida 5 (inläst 2026-12-28)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-ffw83ms",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Kombicentral FFW 4×15, utanpåliggande, kraft och media",
+   "lank": "https://hager.com/se/katalog/produkt/ffw83ms-kombimediacent-4x15-utanpa",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral FFW 4×15 FFW83MS",
+      "artikelnr": "FFW83MS",
+      "e_nr": "22 004 64",
+      "lank": "https://hager.com/se/katalog/produkt/ffw83ms-kombimediacent-4x15-utanpa",
+      "kontrollerad": "Hager Enklaval.pdf, PDF-sida 5 (inläst 2026-12-28)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hager-vh603nwh",
+   "slag": "centralserie",
+   "tillverkare": "Hager",
+   "namn": "Kombicentral volta hybrid 3×12, infälld hålvägg (ett uttag, ett till som tillval)",
+   "lank": "https://hager.com/se/katalog/produkt/vh603nwh-kapsl-inf-gips-3r-36m-volta-sd",
+   "roller": {
+    "central": [
+     {
+      "namn": "Kombicentral volta hybrid 3×12 VH603NWH",
+      "artikelnr": "VH603NWH",
+      "e_nr": "22 016 40",
+      "lank": "https://hager.com/se/katalog/produkt/vh603nwh-kapsl-inf-gips-3r-36m-volta-sd",
+      "kontrollerad": "Hager volta_hybrid.pdf, PDF-sida 2 (inläst 2026-12-28)"
+     }
+    ]
+   }
+  },
+  {
    "id": "hager-ffw83mf2",
    "slag": "centralserie",
    "tillverkare": "Hager",

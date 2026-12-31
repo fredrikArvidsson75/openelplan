@@ -78,6 +78,15 @@ def index():
         post("eldon_katalog.json", tillverkare="Eldon Installation", artikelnr=x["ref"], e_nr=x["e_nr"], sida=x["sida"], namn=" ".join(x["data"]))
     for x in el.get("sidor", []):
         post("eldon_katalog.json", tillverkare="Eldon Installation", sida=x["sida"], namn=f"sida {x['sida']} i {x['kalla']}", text=x["text"])
+    for x in _las("hager_katalog.json").get("artiklar", []):      # Hager: normprodukter, kapslingar, apparater och kanalisation
+        post("hager_katalog.json", tillverkare="Hager", artikelnr=x["ref"], e_nr=x["e_nr"], sida=x["sida"], lank=x["lank"],
+             namn=" ".join(filter(None, (x["grupp"], x["namn"], "B×H×D {b}×{h}×{d} mm".format(**x["matt"]) if x.get("matt") else ""))))
+    for x in _las("hager_katalog.json").get("sidor", []):
+        post("hager_katalog.json", tillverkare="Hager", sida=x["sida"], namn=f"sida {x['sida']} i {x['kalla']}", text=x["text"])
+    for x in _las("central_matt.json").get("centraler", []):      # GARO har ingen egen katalogfil: centralerna kommer härifrån
+        if x["tillverkare"] == "GARO":
+            post("central_matt.json", tillverkare="GARO", artikelnr=x["ref"], e_nr=x["e_nr"],
+                 namn=f"{x['namn']} B×H×D {x['b']:.0f}×{x['h']:.0f}×{x['djup']:.0f} mm")
     h = _las("hoffman_katalog.json")      # nVent HOFFMAN (Eldon): kapslingar och skåp
     for x in h.get("artiklar", []):
         post("hoffman_katalog.json", tillverkare="nVent HOFFMAN", artikelnr=x["ref"], sida=x["sidor"][0],

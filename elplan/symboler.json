@@ -3529,6 +3529,33 @@
    ]
   },
   {
+   "id": "mediacentral",
+   "ifc": "IfcElectricDistributionBoard.DISTRIBUTIONBOARD",
+   "bip": null,
+   "id_prefix": "MC",
+   "namn": "Mediacentral, fiber/router, 4+ uttag",
+   "kategori": "tele",
+   "lager": "E-TELE",
+   "grupptext": false,
+   "ogranskad": true,
+   "geom": [
+    [
+     "r",
+     -3.5,
+     -2.0,
+     7.0,
+     4.0
+    ],
+    [
+     "t",
+     -1.5,
+     -0.7,
+     1.4,
+     "MC"
+    ]
+   ]
+  },
+  {
    "id": "gateway",
    "ifc": "IfcCommunicationsAppliance.GATEWAY",
    "bip": null,

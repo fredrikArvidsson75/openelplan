@@ -311,8 +311,8 @@ def rita_kabellista(data, mal):
                 for q, ln in enumerate(rad[:3]):
                     tx(x, y - upp + q * steg, ln, pt, "hebo" if rubrik in ("Kabel-ID", "Längd m") else "helv", ROD if rod else (0, 0, 0))
             s.draw_line(fitz.Point(MARG, y + 14), fitz.Point(PW - MARG, y + 14), width=0.3, color=LJUS)
-        for q, ln in enumerate(_bryt(data.get("fotnot") or "", PW - 2 * MARG - 16, 7)[:2]):
-            tx(MARG + 8, PH - 66 + q * 9, ln, 7, "helv", GRA)
+        for q, ln in enumerate(_bryt(data.get("fotnot") or "", PW - 2 * MARG - 16, 7)[:3]):
+            tx(MARG + 8, PH - 67 + q * 8, ln, 7, "helv", GRA)
     mal = Path(mal)
     mal.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(mal))

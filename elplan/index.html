@@ -183,7 +183,7 @@ body.eget #bollhuvud{cursor:default}
     <div id="stv_varn" class="warn" style="font-size:11px"></div>
     <img id="stv_bild" alt="Förhandsvisning av centralritningen" title="Klicka för full storlek i ny flik" style="width:100%;border:1px solid var(--line);margin-top:4px;display:none;cursor:zoom-in;background:#fff">
   </details>
-  <table id="gtab"><thead><tr><th>Grupp</th><th id="gcenth" style="display:none" title="Vilken central gruppen matas från. Tomt = första centralen. Enlinjeschemat skrivs ett per central.">Central</th><th>Säkring A</th><th title="Modellen, t.ex. MXQ Easy. Står före kabeln i kabellistan, enlinjeschemat och i bollen på varje kabellinje som pekar på gruppen. Kabelberäkningen ändrar den inte.">Kabeltyp</th><th>Kabel</th><th>Matar</th><th>Antal</th><th title="Schematisk, vinkelrät sträcka i plan, utan höjd och kabelstege">Längd m</th></tr></thead><tbody></tbody></table>
+  <table id="gtab"><thead><tr><th>Grupp</th><th id="gcenth" style="display:none" title="Vilken central gruppen matas från. Tomt = första centralen. Enlinjeschemat skrivs ett per central.">Central</th><th>Säkring A</th><th title="Modellen, t.ex. MXQ Easy. Står före kabeln i kabellistan, enlinjeschemat och i bollen på varje kabellinje som pekar på gruppen. Kabelberäkningen ändrar den inte.">Kabeltyp</th><th>Kabel</th><th>Matar</th><th>Antal</th><th title="Schematisk, vinkelrät sträcka i plan, utan höjd och kabelstege">Längd m</th><th id="gscht" style="display:none" title="Schaktet (våningspilens namn) gruppens kabel går i. Tomt = det ritade. Flera med komma.">Schakt</th></tr></thead><tbody></tbody></table>
 
   <details class="sek" id="sekkabel"><summary>Kabelberäkning</summary>
   <div class="sub" style="font-size:11px">Uppskattning ur SS 436 40 00 (bilaga 52B) och SEK Handbok 421. Varje rad har sin källa. Slutkontroll i Febdok eller EL-VIS Kabel.</div>
@@ -192,7 +192,7 @@ body.eget #bollhuvud{cursor:default}
     <label>Ström A<input type="text" id="kstrom" inputmode="decimal"></label>
     <label>eller effekt kW<input type="text" id="keffekt" inputmode="decimal"></label>
     <label>Längd m (i plan)<input type="text" id="klangd" inputmode="decimal"></label>
-    <label title="Lodrät sträcka, reserv och slingor. Räknas inte ut av ritningen.">Tillägg m<input type="text" id="ktill" inputmode="decimal" placeholder="anges av dig"></label>
+    <label title="Höjd och reserv ur kabellistan. Ändra eller lägg till för slingor och annat som ritningen inte visar.">Tillägg m<input type="text" id="ktill" inputmode="decimal"></label>
     <label>Fas<select id="kfas"><option value="3">3-fas 400 V</option><option value="1">1-fas 230 V</option></select></label>
     <label>cos φ<input type="text" id="kcos" inputmode="decimal" placeholder="1"></label>
     <label>Förläggning<select id="kforl">
@@ -211,6 +211,7 @@ body.eget #bollhuvud{cursor:default}
     <label>Tid s (valfritt)<input type="text" id="kt" inputmode="decimal"></label>
   </div>
   <button class="pri" id="kber" style="margin-top:6px">Beräkna</button>
+  <div class="sub" id="klkalla"></div>
   <div id="kres"></div>
   </details>
 
@@ -218,7 +219,7 @@ body.eget #bollhuvud{cursor:default}
   <table id="ktab"><thead><tr><th>Kabel</th><th>Säkring</th><th>Kabeltyp</th><th>Från – till</th><th style="text-align:right" title="Ritad ledning i plan + lodrät sträcka vid vardera änden + reserv. Hovra en rad för uppdelningen.">Längd m</th></tr></thead><tbody></tbody></table>
   <div id="kfot" class="sub" style="font-size:11px">En rad per fysisk kabel.</div>
   <div class="row" style="flex-wrap:wrap;gap:8px;font-size:12px" title="Marginalen i kabellängderna. Tomt fält: ingen reserv, respektive samma reserv vid centralen som i andra änden.">
-    <label>Reserv vid uttag <input type="number" id="kres" min="0" step="50" style="width:64px"> mm</label>
+    <label>Reserv vid uttag <input type="number" id="kresu" min="0" step="50" style="width:64px"> mm</label>
     <label>vid centralen <input type="number" id="kresc" min="0" step="50" style="width:64px" placeholder="samma"> mm</label>
     <label>Påslag <input type="number" id="kpas" min="0" max="100" step="1" style="width:52px"> %</label></div>
   <div class="sub" style="font-size:11px">Säkring, kabeltyp och matar är det som angetts i grupptabellen. Höjder: <b>meta.kabelhojd</b> (eller kabelstegens underkant när alla stegar ligger på samma höjd) och komponenternas höjd; inne i bostadsutrymmen <b>meta.kabelhojd_bostad</b>, och <b>meta.kabelreserv</b> per ände. Exporteras som CSV och PDF.</div>
@@ -360,7 +361,7 @@ const cv=$('#cv'), ctx=cv.getContext('2d');
 let BAK=null, FORE=null, MOBLER=null, SYM=[], KAT=[], PL=null, mtime=0, dirty=false, saving=false, INFO=null, palBuilt=false;
 let recents=[], palFilter='', palHit=[];
 try{recents=JSON.parse(localStorage.getItem('elplan.senast')||'[]').filter(x=>typeof x==='string')}catch(e){recents=[]}
-let RUT={}, TJ=[];
+let RUT={}, TJ=[], LANGSTA={}, LANGSTA_KLAR=false, LANGSTA_LAGE='';
 const GCOL=['#d62728','#2ca02c','#9467bd','#8c564b','#e377c2','#17becf','#bcbd22','#ff7f0e'];
 let undo=[], sel=-1, tool='select', draft=null, meas=null, cur=[0,0];
 let view={x:0,y:0,k:0.03}, spaceDown=false, pan=null, drag=null, snapOn=true, altDown=false, activeGroup='';
@@ -1342,8 +1343,11 @@ async function raknaOm(){
 let kabSeq=0;
 async function hamtaKabellista(){
   const my=++kabSeq;let rader=[],FOT='';
-  try{const k=await api('/api/kabellista',{data:PL});rader=k.rader;FOT=k.fotnot||''}catch(e){rader=[]}
+  let LV={};
+  let fel=false;LANGSTA_LAGE='raknas';if(typeof kabelPlanLangd==='function')kabelPlanLangd();
+  try{const k=await api('/api/kabellista',{data:PL});rader=k.rader;FOT=k.fotnot||'';LV=k.langsta||{}}catch(e){rader=[];fel=true}
   if(my!==kabSeq)return;
+  LANGSTA=LV;LANGSTA_KLAR=!fel;LANGSTA_LAGE=fel?'fel':'';if(typeof kabelPlanLangd==='function')kabelPlanLangd();
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const tb=$('#ktab tbody');
   const delar=r=>r.langd_plan_m==null?'':`i plan ${r.langd_plan_m} + lodrätt ${r.lodratt_m==null?'!':r.lodratt_m}${r.reserv_m==null?'':' + reserv '+r.reserv_m} m`;
@@ -1917,7 +1921,7 @@ function buildPalette(){
   $('#huvud').onchange=e=>{pushUndo();PL.meta=PL.meta||{};PL.meta.huvudsakring=e.target.value;dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250)};
 }
 function syncMetaUI(){
-  const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#kres').value=m.kabelreserv??'';$('#kresc').value=m.kabelreserv_central??'';$('#kpas').value=m.kabelpaslag??'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
+  const m=PL.meta||{};$('#xledn').checked=!!m.ledningar_i_export;$('#gbmax').value=m.armaturer_per_grupp||'';$('#gbmax_ute').value=m.armaturer_per_grupp_ute||'';$('#gbmax_nod').value=m.armaturer_per_grupp_nod||'';$('#kresu').value=m.kabelreserv??'';$('#kresc').value=m.kabelreserv_central??'';$('#kpas').value=m.kabelpaslag??'';$('#gbbek').checked=!!m.armaturer_per_grupp_bekraftad;$('#xtj').checked=m.tjockis!==false;$('#xmat').checked=!!m.material_i_pdf;
   $('#xcs').checked=m.centralschema_i_pdf!==false;$('#xid').checked=!!m.id_pa_ritning;$('#huvud').value=m.huvudsakring||'';
   const en=m.enlinje||{};['central','bilaga','matning','ik','ledningssystem','kapsling'].forEach(k=>{$('#enl_'+k).value=en[k]||''});$('#enlforut').value=en.forutsattningar||'';
   $('#xbarae').checked='export_bara_e' in m?!!m.export_bara_e:!!(INFO&&INFO.bara_el_forval);$('#xsb11').checked=!!m.export_sb11;$('#xbef').checked=!!m.export_utan_befintligt;$('#xpass').checked=!!m.export_passmarken;$('#xram').value=m.export_ram||'auto';
@@ -1977,15 +1981,20 @@ function fotRita(o,sym,fa){
 /* Kopplingar mellan fördelningsobjekten: matas_fran = id på objektet som matar. Bladen öppnas i ny flik (servern ritar dem ur sparad placering). */
 const FORDELNING=['central','ucentral','matarskap','stallverk'];
 const KOPPLING=[...FORDELNING,'vaxelriktare'];      // växelriktaren har matas_fran = ställverket eller centralen dess AC-kabel går till
+const schaktNamn=()=>[...new Set(PL.objekt.filter(o=>['vaning_upp','vaning_ned'].includes(o.typ)&&!o.bef&&o.koppling).map(o=>o.koppling))].sort();
 const kopplingNamn=o=>((symOf(o.typ)||{}).namn||o.typ)+(o.id?' '+o.id:'');
 function kopplingRad(o){
-  if(!KOPPLING.includes(o.typ))return '';
+  const data=o.typ==='datauttag'||o.typ==='datauttag_tak',tele=data||o.typ==='telestativ';      // teleträdet: stativ → stativ → uttag
+  if(!tele&&!KOPPLING.includes(o.typ))return '';
   const vx=o.typ==='vaxelriktare';
-  const val=PL.objekt.filter(x=>x!==o&&FORDELNING.includes(x.typ)&&x.id);
+  const val=PL.objekt.filter(x=>x!==o&&!x.bef&&(tele?x.typ==='telestativ':FORDELNING.includes(x.typ))&&x.id);
   const opt='<option value="">(ingen)</option>'+val.map(x=>`<option value="${esc(x.id)}"${x.id===o.matas_fran?' selected':''}>${esc(kopplingNamn(x))}</option>`).join('')
     +(o.matas_fran&&!val.some(x=>x.id===o.matas_fran)?`<option value="${esc(o.matas_fran)}" selected>${esc(o.matas_fran)} (finns inte)</option>`:'');
-  return `<div class="row">${vx?'AC-kabel till':'Matas från'} <select id="vmf" style="flex:1;min-width:0">${opt}</select></div>`
-   +(vx?'':`<div class="row"><button id="vblad" title="Öppnar enlinjeschemat i en ny flik, på den här enhetens blad">Öppna enlinjeschemat</button></div>`
+  const sch=vx?[]:schaktNamn();      // schaktet kabeln hit går i; tomt = det ritade eller det enda
+  const sopt='<option value="">(det ritade)</option>'+[...new Set([...sch,...(o.schakt?[o.schakt]:[])])].map(n=>`<option value="${esc(n)}"${n===o.schakt?' selected':''}>${esc(n)}</option>`).join('');
+  return `<div class="row">${vx?'AC-kabel till':data?'Datastativ':'Matas från'} <select id="vmf" style="flex:1;min-width:0">${opt}</select></div>`
+   +(sch.length||o.schakt?`<div class="row">Schakt <select id="vsch" style="flex:1;min-width:0">${sopt}</select></div>`:'')
+   +(vx||tele?'':`<div class="row"><button id="vblad" title="Öppnar enlinjeschemat i en ny flik, på den här enhetens blad">Öppna enlinjeschemat</button></div>`
      +(o.typ==='stallverk'?`<div class="row"><button id="vblad2" title="Öppnar centralritningen (skåpets mått) i en ny flik">Öppna centralritningen</button></div>`:''));
 }
 /* Egenskaper per objekt: fälten står i symboler.json (egenskaper: [{id,namn,val?}]), värdena i objektet (o.egenskaper = {id: text}) och hör
@@ -2314,15 +2323,16 @@ function uiGroups(){
   const cnt={};for(const o of PL.objekt)if(o.grupp)cnt[o.grupp]=(cnt[o.grupp]||0)+1;
   const tb=$('#gtab tbody');
   const CEN=PL.objekt.filter(o=>['central','ucentral'].includes(o.typ)&&o.id&&!(o.bef&&!gs.some(g=>(PL.grupper[g]||{}).central===o.id)));   // centralsymbolerna, som enlinjeschemat skrivs ett per
-  const sig=JSON.stringify([gs,PL.grupper,CEN.map(o=>o.id)])+JSON.stringify(cnt)+JSON.stringify(Object.values(RUT).map(r=>r.langd_mm));
+  const sig=JSON.stringify([gs,PL.grupper,CEN.map(o=>o.id),schaktNamn()])+JSON.stringify(cnt)+JSON.stringify(Object.values(RUT).map(r=>r.langd_mm));
   if(tb.dataset.sig===sig)return;
   tb.dataset.sig=sig;
   $('#gcenth').style.display=CEN.length>1?'':'none';
+  const SCH=schaktNamn();$('#gscht').style.display=SCH.length?'':'none';
   tb.innerHTML='';
   for(const g of gs){
     const info=PL.grupper[g]||{};const tr=document.createElement('tr');
     const cv=info.central||'',cenSel=CEN.length>1?`<td><select data-g="${g}" data-f="central" style="max-width:96px"><option value="">(första)</option>${CEN.map(o=>`<option value="${esc(o.id)}"${o.id===cv?' selected':''}>${esc(o.id)}</option>`).join('')}${cv&&!CEN.some(o=>o.id===cv)?`<option value="${esc(cv)}" selected>${esc(cv)} (finns inte)</option>`:''}</select></td>`:'';
-    tr.innerHTML=`<td><b>${g}</b></td>${cenSel}<td><input type="text" data-g="${g}" data-f="sakring" value="${(info.sakring||'').replace(/"/g,'&quot;')}" size="4"></td><td><input type="text" data-g="${g}" data-f="kabeltyp" value="${(info.kabeltyp||'').replace(/"/g,'&quot;')}" size="6"></td><td><input type="text" data-g="${g}" data-f="kabel" value="${(info.kabel||'').replace(/"/g,'&quot;')}" size="6"></td><td><input type="text" data-g="${g}" data-f="matar" value="${(info.matar||'').replace(/"/g,'&quot;')}"></td><td>${cnt[g]||0}</td><td>${RUT[g]?(RUT[g].langd_mm/1000).toFixed(1).replace('.',','):''}</td>`;
+    tr.innerHTML=`<td><b>${g}</b></td>${cenSel}<td><input type="text" data-g="${g}" data-f="sakring" value="${(info.sakring||'').replace(/"/g,'&quot;')}" size="4"></td><td><input type="text" data-g="${g}" data-f="kabeltyp" value="${(info.kabeltyp||'').replace(/"/g,'&quot;')}" size="6"></td><td><input type="text" data-g="${g}" data-f="kabel" value="${(info.kabel||'').replace(/"/g,'&quot;')}" size="6"></td><td><input type="text" data-g="${g}" data-f="matar" value="${(info.matar||'').replace(/"/g,'&quot;')}"></td><td>${cnt[g]||0}</td><td>${RUT[g]?(RUT[g].langd_mm/1000).toFixed(1).replace('.',','):''}</td>`+(SCH.length?`<td><input type="text" data-g="${g}" data-f="schakt" value="${esc(info.schakt||'')}" size="6"></td>`:'');
     tb.appendChild(tr);
   }
   tb.querySelectorAll('input,select').forEach(i=>i.onchange=()=>{pushUndo();PL.grupper[i.dataset.g][i.dataset.f]=i.value;dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);tb.dataset.sig='';hamtaKabellista()});
@@ -2351,7 +2361,7 @@ $('#ggrp').onclick=async()=>{
 };
 for(const [id,nyckel] of [['#gbmax','armaturer_per_grupp'],['#gbmax_ute','armaturer_per_grupp_ute'],['#gbmax_nod','armaturer_per_grupp_nod']])
   $(id).onchange=e=>{PL.meta=PL.meta||{};const v=parseInt(e.target.value,10);if(v>0)PL.meta[nyckel]=v;else delete PL.meta[nyckel];changed(true)};
-for(const [id,nyckel] of [['#kres','kabelreserv'],['#kresc','kabelreserv_central'],['#kpas','kabelpaslag']])
+for(const [id,nyckel] of [['#kresu','kabelreserv'],['#kresc','kabelreserv_central'],['#kpas','kabelpaslag']])
   $(id).onchange=e=>{PL.meta=PL.meta||{};const v=parseFloat(e.target.value);if(v>=0)PL.meta[nyckel]=v;else delete PL.meta[nyckel];changed(true)};
 $('#gbbek').onchange=e=>{PL.meta=PL.meta||{};if(e.target.checked)PL.meta.armaturer_per_grupp_bekraftad=true;else delete PL.meta.armaturer_per_grupp_bekraftad;changed(true)};
 $('#gbel').onclick=async()=>{
@@ -2401,15 +2411,28 @@ function kabelGruppSel(){
   s.innerHTML='<option value="">(fristående beräkning)</option>'+gs.map(g=>`<option value="${kesc(g)}">${kesc(g)}</option>`).join('');
   s.value=gs.includes(cur)?cur:'';
 }
-function kabelPlanLangd(){                      // gruppens längd i plan ur ritningen; följer ritningen så länge fältet inte är ändrat
-  const g=$('#kgrupp').value;const L=g&&RUT[g]?kfmt(RUT[g].langd_mm/1000):'';
+function kabelPlanLangd(){                      // längsta vägen ur kabellistan (plan i ett fält, höjd och reserv i tillägget); följer så länge fälten inte är ändrade
+  const g=$('#kgrupp').value,v=g&&LANGSTA[g],hel=v&&v.komplett&&v.till;
+  const L=hel?kfmt(v.plan):g&&RUT[g]?kfmt(RUT[g].langd_mm/1000):'';
   const f=$('#klangd');if(f.value===f.dataset.plan||!f.value)f.value=L;
   f.dataset.plan=L;
+  const T=hel?kfmt(v.tillagg):'',t=$('#ktill');if(t.value===(t.dataset.plan||'')||!t.value)t.value=T;
+  t.dataset.plan=T;
+  const andrat=[f.value!==f.dataset.plan?'längden':'',t.value!==t.dataset.plan?'tillägget':''].filter(Boolean);
+  let txt=hel?`Längd ur kabellistan: längsta vägen, till ${v.till}: ${kfmt(v.plan)} m i plan + ${kfmt(v.tillagg)} m höjd och reserv.`
+    :LANGSTA_LAGE==='fel'?'Kabellistan kunde inte räknas: fältet visar sträckan i plan, utan höjder.'
+    :!LANGSTA_KLAR?'Kabellistan räknas: tills den är klar visar fältet sträckan i plan, utan höjder.'
+    :v&&!v.komplett?'Kabellistan saknar en längd (!) på gruppen: fältet visar sträckan i plan, utan höjder.':'Ingen väg i kabellistan: sträckan i plan, utan höjder.';
+  if(andrat.length)txt+=` Ändrat för hand: ${andrat.join(' och ')}.`;
+  if(hel&&(v.kablar||[]).length>1)txt+=` Vägen har flera kablar (${v.kablar.join(', ')}): beräkningen räknar hela längden med en area.`;
+  if(hel&&LANGSTA_LAGE==='raknas')txt+=' Listan räknas om: siffran är från förra räkningen.';
+  $('#klkalla').textContent=g?txt:'';
 }
 function kabelLasIndata(){
   const g=$('#kgrupp').value;const ind=(g&&PL&&PL.grupper&&PL.grupper[g]&&PL.grupper[g].kabelindata)||{};
   for(const f of KF){const e=$('#'+f);e.value=ind[f]!=null?ind[f]:(e.tagName==='SELECT'?e.options[0].value:'')}
   $('#klangd').dataset.plan=ind.klangdplan||'';     // oändrat fält följer ritningen även efter omläsning
+  $('#ktill').dataset.plan=ind.ktillplan||'';
   kabelPlanLangd();
   KRES=null;KN=1;$('#kres').innerHTML='';
 }
@@ -2418,6 +2441,7 @@ function kabelSparaIndata(){
   const ind=PL.grupper[g].kabelindata=PL.grupper[g].kabelindata||{};
   for(const f of KF)ind[f]=$('#'+f).value;
   ind.klangdplan=$('#klangd').dataset.plan||'';
+  ind.ktillplan=$('#ktill').dataset.plan||'';
   dirty=true;clearTimeout(saveT);saveT=setTimeout(save,250);
 }
 function kabelRita(){
@@ -2458,7 +2482,7 @@ async function kabelBerakna(){
   const body={strom:v('kstrom'),effekt_kw:v('keffekt'),langd_m:v('klangd'),tillagg_m:v('ktill'),fas:v('kfas'),cosfi:v('kcos'),
     forlaggning:v('kforl'),isolering:v('kiso'),material:v('kmat'),skydd:v('kskydd'),omgivning_c:v('ktemp'),grupp_antal:v('kgant'),
     spfall_pct:v('ksp'),ik_a:v('kik'),t_s:v('kt'),
-    markres:1.0,langd_ar_plan:!!g&&!!v('klangd')&&v('klangd')===$('#klangd').dataset.plan};
+    markres:1.0,langd_ar_plan:!!g&&!!v('klangd')&&v('klangd')===$('#klangd').dataset.plan&&!(v('ktill')&&v('ktill')===$('#ktill').dataset.plan)};
   const kr=$('#kres');kr.textContent='Beräknar…';
   try{KRES=await api('/api/kabelberakning',body)}catch(e){KRES=null;kr.innerHTML=`<span class="warn">${kesc(e.message||e)}</span>`;return}
   KN=(KRES.forslag.findIndex(r=>r.ok)+1)||1;
@@ -2591,6 +2615,7 @@ function uiSel(){
   $('#vg').onchange=e=>{pushUndo();o.grupp=e.target.value;changed()};
   $('#vt').onchange=e=>{pushUndo();o.text=e.target.value;changed()};
   bindHojd(o);bindBef(o);bindUte(o);bindEgenskaper(o,v);
+  if($('#vsch'))$('#vsch').onchange=e=>{pushUndo();const m=e.target.value;m?o.schakt=m:delete o.schakt;changed()};
   if($('#vmf'))$('#vmf').onchange=e=>{pushUndo();const m=e.target.value;m?o.matas_fran=m:delete o.matas_fran;changed()};
   if($('#vblad'))$('#vblad').onclick=()=>oppnaBlad('/blad/enlinje.pdf'+(o.id?'?id='+encodeURIComponent(o.id):''));
   if($('#vblad2'))$('#vblad2').onclick=()=>oppnaBlad('/blad/stallverk.pdf');
@@ -2743,7 +2768,7 @@ async function ladda(){
   MOBLER=mob;if(mob&&mob.fel)toast(mob.fel);
   BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;for(const [i_,har] of [['#kartabtn',info.har_karta],['#treddbtn',info.har_3d]]){const k_=$(i_);if(k_)k_.hidden=!har}$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
   const p=await api('/api/placering');BAS=JSON.stringify(p.data);PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
-  if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};$('#gtab tbody').dataset.sig='';
+  if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};LANGSTA={};LANGSTA_KLAR=false;LANGSTA_LAGE='';$('#gtab tbody').dataset.sig='';
   buildPalette();resize();fit();uiProject();uiAll();setTool('select');
   for(const [namn,u] of Object.entries(UTE))u.win.document.title=eget_titel(namn);      // projektet kan ha bytts
   syncMetaUI();hamtaRutter();FORE=null;await foreLadda();redraw();
