@@ -86,6 +86,8 @@ def las(mapp):
     for f in sorted(Path(mapp).glob("elplan_projekt*.json")):
         elplan.oppna_projekt(str(f.resolve()), spara_senaste=False)
         n = (elplan.CFG.get("arbetsmodell") or {}).get("vaning") or f.stem
+        if n in projekt:      # två planfiler med samma våningsnamn får inte skriva över varandra
+            n = f"{n} ({f.stem})"
         projekt[n] = dict(elplan.las_projektfil(f.resolve()), _id=elplan.CFG.get("_id"), _filnamn=f.name)
         placeringar[n] = elplan.las_placering()
     return projekt, placeringar

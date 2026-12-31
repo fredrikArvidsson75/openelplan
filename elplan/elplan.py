@@ -16592,7 +16592,13 @@ class Hanterare(BaseHTTPRequestHandler):
                 r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
                 if mtime() != fore:
                     _SENAST["post"] = (mtime(), kropp.get("klient"))
-                self._skicka(200, {**r, "mtime": mtime()})
+                import foljder
+                self._skicka(200, {**r, "mtime": mtime(), "foljder": foljder.vid_export(CFG.get("_fil"))})
+            elif self.path == "/api/foljder":
+                import foljder
+                fil = CFG.get("_fil")
+                d = foljder.status(Path(fil).parent) if fil else {"status": "ej_kord"}
+                self._skicka(200, {**d, "text": foljder.utskrift(d)})
             elif self.path == "/api/export":
                 kontrollera_projekt(kropp.get("projekt"))
                 if kropp.get("data"):
@@ -16625,7 +16631,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 except (ValueError, OSError, ImportError) as e:    # Vagrad: Word-filen är öppen eller har rader OpenElplan inte skapar
                     hf_varn = [f"Handlingsförteckningen skrevs inte: {e}"]
                 ram, T = export_ram(pl)
-                self._skicka(200, {"dxf": str(dxf), "pdf": str(pdf), "csv": str(csv_fil),
+                import foljder
+                self._skicka(200, {"foljder": foljder.vid_export(CFG.get("_fil")), "dxf": str(dxf), "pdf": str(pdf), "csv": str(csv_fil),
                                    "kabellista": str(kabel_csv) if kabel_csv else "",
                                    "objektlista": str(objekt_csv) if objekt_csv else "",
                                    "enlinje": str(enlinje_pdf) if enlinje_pdf else "",
@@ -17197,6 +17204,9 @@ def main():
                 print(t)
         for t in r["inte_med"]:
             print("INTE MED:", t)
+        import foljder
+        if d := foljder.vid_export(CFG.get("_fil"), vanta=True):
+            print(foljder.utskrift(d))
         return
     if a.export:
         lv = littera_varningar()      # exportvakt: fel numrering ska aldrig ut i en handling (ELPLAN_REGLER.md → Armaturlittera)
@@ -17219,6 +17229,9 @@ def main():
             import underlagsbevakning
             if underlagsbevakning.andrat(r[0]):
                 print("VARNING: underlaget har ändrats sedan läget sparades; kör --underlag och se vad som påverkas.")
+        import foljder
+        if d := foljder.vid_export(CFG.get("_fil"), vanta=True):
+            print(foljder.utskrift(d))
         return
     try:
         srv = Server(("127.0.0.1", PORT), Hanterare)

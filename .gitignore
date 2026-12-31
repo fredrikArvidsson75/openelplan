@@ -35,3 +35,9 @@ nav_*.log
 *.db-shm
 nav_*.id
 elplan/serier_egna.json
+
+# Följdkontrollen vid export
+foljder_lage.json
+foljder_status.json
+foljder.las
+foljder.vantar

@@ -119,6 +119,9 @@ def _main(argv):
         elif not bara_delar:
             print("hoppar (byggs inte av OpenElplan):", id_, x["leveransnamn"])
     print("klart", round(time.time() - t0), "s")
+    import foljder
+    if d := foljder.vid_export(E.CFG.get("_fil"), vanta=True):
+        print(foljder.utskrift(d), flush=True)
     return 0
 
 

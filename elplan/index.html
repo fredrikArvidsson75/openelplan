@@ -2690,8 +2690,18 @@ async function paket(sort){
   if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
   try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort,projekt:INFO.aktivt,klient:KLIENT});      // stämpeln i filen hämtas av poll()
-    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ')}
+    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ');if(j.foljder)visaFoljder(ut)}
   catch(e){ut.textContent='Gick inte: '+e.message}}
+// följdkontrollen körs i bakgrunden efter en export; raden står kvar tills den är klar
+async function visaFoljder(el){
+  const rad=document.createElement('div');rad.style.cssText='margin-top:6px;white-space:pre-wrap';el.appendChild(rad);
+  for(;;){
+    let d;try{d=await api('/api/foljder',{})}catch(e){rad.className='warn';rad.textContent='Följdkontrollen gick inte att läsa: '+e.message;return}
+    rad.textContent=d.text;rad.className=d.status==='nytt'||d.status==='misslyckades'?'warn':'';
+    if(d.status!=='pagar'||!rad.isConnected)return;
+    await new Promise(f=>setTimeout(f,4000));
+  }
+}
 $('#tillgransk').onclick=()=>paket('granskning');
 $('#tilllev').onclick=()=>paket('leverans');
 $('#exp').onclick=async()=>{
@@ -2707,7 +2717,7 @@ $('#exp').onclick=async()=>{
     }
     if(j.varningar.length)h+='<div class="warn" style="margin-top:6px"><b>Obs:</b><br>'+j.varningar.map(x=>'• '+x).join('<br>')+'</div>';
     h+='<div class="row"><button id="o1">Öppna PDF-mappen</button><button id="o2">Öppna DXF-mappen</button></div>';
-    r.innerHTML=h;guideKlart('export');$('#o1').onclick=()=>api('/api/oppna',{vad:'pdf'});$('#o2').onclick=()=>api('/api/oppna',{vad:'dxf'});
+    r.innerHTML=h;guideKlart('export');if(j.foljder)visaFoljder(r);$('#o1').onclick=()=>api('/api/oppna',{vad:'pdf'});$('#o2').onclick=()=>api('/api/oppna',{vad:'dxf'});
   }catch(e){r.innerHTML='<span class="warn">Fel: '+e.message+'</span>'}
 };
 

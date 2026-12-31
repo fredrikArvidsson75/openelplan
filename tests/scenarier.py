@@ -69,7 +69,7 @@ class Ctx:
         self.projekt.mkdir()
         self.uppdrag = self.tmp / "projekt"      # motsvarar repots projekt/, med exempelprojektet
         shutil.copytree(ROT / "projekt" / "exempel", self.uppdrag / "exempel")
-        self.miljo = {**os.environ, "ELPLAN_PROJEKT": str(self.uppdrag), "ELPLAN_MINA_PROJEKT": str(self.projekt),
+        self.miljo = {**os.environ, "ELPLAN_UTAN_FOLJDER": "1", "ELPLAN_PROJEKT": str(self.uppdrag), "ELPLAN_MINA_PROJEKT": str(self.projekt),
                       "ELPLAN_EGNA_SYMBOLER": str(self.tmp / "egna_symboler.json"), "PYTHONUTF8": "1",
                       "USERPROFILE": str(self.tmp), "HOME": str(self.tmp), "ELPLAN_LIBREDWG": str(LIBREDWG or self.tmp / "inget")}
 

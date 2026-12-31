@@ -4,6 +4,10 @@ import argparse
 import collections
 import copy
 import json
+import time
+import subprocess
+import os
+import contextlib
 import math
 import re
 import sys
@@ -384,6 +388,172 @@ def idag(l):
     return "\n".join(ut)
 
 
+LAGE_FIL, STATUS_FIL, LAS_FIL, VANTAR_FIL = "foljder_lage.json", "foljder_status.json", "foljder.las", "foljder.vantar"
+
+
+def samre(fore, efter, oppna):
+    """(öppna fynd, nya, stängda)."""
+    oppna, nya, stangda = dict(oppna), [], []
+    for i in sorted({*oppna}):
+        n = efter.get(i)
+        if n is None or n["status"] == RACKER:
+            stangda.append(oppna.pop(i)["text"] + (" – ledet finns inte längre" if n is None else " – räcker nu"))
+        else:
+            oppna[i] = {"text": _led(n), "status": n["status"]}
+    for i, n in sorted(efter.items(), key=lambda x: (x[1]["niva"], x[0])):
+        forr = fore.get(i)
+        gammal = (forr or {}).get("status", MANGD)
+        bytt = i not in oppna and ((n["status"] == INTE and gammal != INTE) or (n["status"] == VETINTE and gammal == RACKER))
+        varre = forr is not None and _over(n) > _over(forr) + 0.05      # redan över gränsen och nu mer, oavsett status
+        okopplat = i.endswith("/okopplade") and (forr is None or forr["behov"] != n["behov"])
+        if bytt or varre or okopplat:
+            oppna[i] = {"text": _led(n), "status": n["status"]}
+            nya.append(_led(n) + (f" (var {_tal_text(forr['behov'])})" if varre and not bytt else ""))
+    return oppna, nya, stangda
+
+
+def _over(n):
+    """Så mycket behovet går över gränsen; 0 när det ryms eller inte går att jämföra."""
+    b, k = n.get("behov"), n.get("kap")
+    return max(b - k, 0) if isinstance(b, (int, float)) and isinstance(k, (int, float)) else 0
+
+
+def _led(n):
+    tal = f"{_tal_text(n['behov'])} av {_tal_text(n['kap'])} {n['enhet']}" if n["kap"] is not None else (n["not"] or "vet inte")
+    return f"{n['namn']}: {tal}  [{n['status']}]"
+
+
+def _tal_text(v):
+    return "?" if v is None else f"{v:g}".replace(".", ",") if isinstance(v, (int, float)) else str(v)
+
+
+def _skriv(fil, d):
+    ny = fil.with_name(fil.name + ".tmp")
+    ny.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(ny, fil)
+
+
+def _status(mapp, status, **mer):
+    d = {"status": status, "tid": time.time(), **mer}
+    _skriv(Path(mapp) / STATUS_FIL, d)
+    return d
+
+
+@contextlib.contextmanager
+def _lasning(mapp):
+    """True när låset är vårt. Operativsystemet släpper det även om processen dör."""
+    with open(Path(mapp) / LAS_FIL, "a+b") as f:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            if os.name == "nt":
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def _en_korning(mapp):
+    fil = Path(mapp) / LAGE_FIL
+    try:
+        projekt, placeringar = schaktflytt.las(mapp)
+        if not placeringar:
+            raise ValueError("inga ritningar (elplan_projekt*.json) i uppdragsmappen")
+        noder = lage(projekt, placeringar)["noder"]
+        forra = json.loads(fil.read_text(encoding="utf-8")) if fil.exists() else None
+        oppna, nya, stangda = samre(forra["noder"], noder, forra["oppna"]) if forra else ({}, [], [])
+        brister = [_led(n) for i, n in sorted(noder.items()) if n["status"] == INTE and i not in oppna]
+        _skriv(fil, {"noder": noder, "oppna": oppna})      # byts först när allt gått igenom
+        kvar = [v["text"] for v in oppna.values() if not any(t.startswith(v["text"]) for t in nya)]
+        return {"status": "forsta" if not forra else "nytt" if nya else "inget_nytt", "nya": nya, "kvar": kvar, "stangda": stangda, "brister": brister}
+    except Exception as e:      # ett fel ska synas, och jämförelseläget står kvar
+        return {"status": "misslyckades", "fel": f"{type(e).__name__}: {e}"}
+
+
+def _ihop(forra, r):
+    """Två exporter tätt efter varandra ger två varv: det första varvets fynd får inte försvinna i det andra."""
+    if not forra or "nya" not in forra or "nya" not in r:
+        return r
+    nya = list(dict.fromkeys(forra["nya"] + r["nya"]))
+    return {**r, "nya": nya, "stangda": list(dict.fromkeys(forra["stangda"] + r["stangda"])), "kvar": [t for t in r["kvar"] if not any(x.startswith(t) for x in nya)],
+            "status": "forsta" if forra["status"] == "forsta" else "nytt" if nya else r["status"]}
+
+
+def kontrollera(mapp):
+    """Kör kontrollen för uppdraget nu. Körs en redan lämnas ett märke, så att den kör ett varv till."""
+    vantar = Path(mapp) / VANTAR_FIL
+    vantar.touch()
+    d = None
+    while vantar.exists():
+        with _lasning(mapp) as mitt:
+            if not mitt:
+                return {"status": "pagar"}
+            forra = None
+            while vantar.exists():
+                vantar.unlink()
+                r = forra = _ihop(forra, _en_korning(mapp))
+                if not vantar.exists():
+                    d = _status(mapp, **r)
+    return d or {"status": "pagar"}
+
+
+def status(mapp):
+    fil = Path(mapp) / STATUS_FIL
+    if not fil.exists():
+        return {"status": "ej_kord"}
+    d = json.loads(fil.read_text(encoding="utf-8"))
+    if d["status"] == "pagar" and time.time() - d["tid"] > 30:
+        with _lasning(mapp) as mitt:
+            if mitt:
+                return {"status": "misslyckades", "fel": "körningen avbröts innan den blev klar"}
+    return d
+
+
+def utskrift(d):
+    s = d["status"]
+    if s == "misslyckades":
+        return f"Följdkontrollen gick inte att köra: {d['fel']}"
+    if s in ("pagar", "ej_kord"):
+        return "Följdkontrollen pågår." if s == "pagar" else "Följdkontrollen är inte körd."
+    rubrik = {"forsta": "Följdkontrollen: första läget sparat.", "nytt": "Sedan förra exporten har något blivit sämre:",
+              "inget_nytt": "Följdkontrollen: inget nytt sedan förra exporten."}[s]
+    ut = [rubrik] + [f"  {t}" for t in d["nya"]]
+    for namn, lista in (("Kvar sedan tidigare export", d["kvar"]), ("Löst", d["stangda"])):
+        if lista:
+            ut += [f"{namn}:"] + [f"  {t}" for t in lista]
+    if d["brister"]:
+        ut.append(f"Räckte inte redan innan jämförelsen började: {len(d['brister'])} led.")
+    return "\n".join(ut)
+
+
+def vid_export(fil, vanta=False):
+    """Anropas efter en export med projektfilen (startat som program är elplan en annan modul än den som
+    importeras här). Returnerar status, eller None när kontrollen är avstängd (ELPLAN_UTAN_FOLJDER=1, för prov)."""
+    if os.environ.get("ELPLAN_UTAN_FOLJDER"):
+        return None
+    try:
+        if not fil:
+            return {"status": "misslyckades", "fel": "projektet har ingen projektfil"}
+        mapp = Path(fil).parent
+        if vanta:
+            return kontrollera(mapp)
+        d = _status(mapp, "pagar")
+        subprocess.Popen([sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()), str(mapp), "--vid-export"], cwd=Path(__file__).parent,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return d
+    except Exception as e:      # exporten får aldrig falla på kontrollen
+        return {"status": "misslyckades", "fel": f"{type(e).__name__}: {e}"}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mapp")
@@ -391,7 +561,12 @@ def main():
     ap.add_argument("--mot")
     ap.add_argument("--flytta", nargs=3, metavar=("PLAN", "ID", "DX,DY"))
     ap.add_argument("--andrad", nargs=2, metavar=("PLAN", "FIL"))
+    ap.add_argument("--vid-export", action="store_true", help="jämför med förra exporten och spara")
+    ap.add_argument("--status", action="store_true", help="vad kontrollen vid senaste exporten kom fram till")
     a = ap.parse_args()
+    if a.vid_export or a.status:
+        print(utskrift(kontrollera(a.mapp) if a.vid_export else status(a.mapp)))
+        return
     projekt, fore = schaktflytt.las(a.mapp)
     efter = None
     if a.flytta:
