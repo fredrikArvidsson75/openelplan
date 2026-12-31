@@ -15557,6 +15557,15 @@ def _cad_bild(uid, bredd_px):
     return png.read_bytes()
 
 
+def skalor_i_text(text):
+    """Tom lista när ordet skala inte står på sidan:
+    ett ensamt 1:50 kan vara ett golvfall. Fler än en (två pappersformat, detaljer) får användaren välja mellan."""
+    if "skala" not in text.lower():
+        return []
+    ut = {int(m[2]) for m in re.finditer(r"(\b(?:fall|lutning)\s*)?\b1\s*:\s*(\d{1,4})\b", text, re.I) if not m[1]}
+    return sorted(ut & {5, 10, 20, 25, 50, 100, 200, 400, 500, 1000})
+
+
 def underlag_ladda(filnamn, data):
     """Sparar en uppladdad PDF (eller DWG/DXF) och returnerar sidans mått. Sidan renderas separat (underlag_bild)."""
     import pymupdf as fitz
@@ -15582,7 +15591,7 @@ def underlag_ladda(filnamn, data):
         raise ValueError(f"Sidan är roterad {sida.rotation}°. Rotera PDF:en rakt i ett PDF-program och ladda igen")
     n = len(sida.get_drawings())
     return {"id": uid, "namn": filnamn, "sidor": len(doc), "w_pt": sida.rect.width, "h_pt": sida.rect.height,
-            "vektorobjekt": n,
+            "vektorobjekt": n, "skalor": skalor_i_text(sida.get_text()),
             "varning": None if n > 50 else "Sidan har nästan inga vektorlinjer: PDF:en är troligen en skannad bild, "
                                            "då går bakgrunden inte att bygga"}
 
@@ -15872,6 +15881,8 @@ def underlag_bygg(k):
     if not namn and not k.get("koppla"):      # ett uppdrag som kopplas har sitt namn i mapparna
         raise ValueError("Ange ett projektnamn")
     nr = (k.get("projektnr") or "").strip()
+    if not k.get("skala") and not _ar_cad(k.get("id", "")):      # en gissad 100 gör alla längder fel utan att något syns
+        raise ValueError("Ange underlagets skala (den står oftast i namnrutan; på kommandoraden --skala)")
     nom = float(k.get("skala") or 100)
     ut_skala = float(k.get("ritningsskala") or nom)
     if nom < 1:
@@ -16395,6 +16406,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, (las_fore() or {"figurer": [], "texter": []}) if fraga.get("fore") else las_bakgrund())
             elif url.path == "/api/mobler":
                 self._skicka(200, las_mobler())
+            elif url.path == "/api/underlag/rapport":      # det --underlag skriver, så att sidan kan visa det
+                self._skicka(200, {"text": underlag_rapport() if underlag_fil().exists() else ""})
             elif url.path == "/api/underlag/byt/ny":
                 self._skicka(200, byt_ny(fraga.get("id", "")))
             elif url.path == "/api/stallverk/katalog":

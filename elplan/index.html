@@ -135,6 +135,7 @@ body.eget #bollhuvud{cursor:default}
   <button id="nytt" style="width:100%;margin-top:2px">Nytt projekt (PDF, DWG eller DXF) …</button>
   <button id="byt" style="width:100%;margin-top:2px" title="Ny revision av arkitektens plan (PDF, DWG eller DXF). Det du placerat blir kvar på samma plats; bara bakgrunden byts. Den gamla sparas som jämförelse och säkerhetskopia.">Byt underlag (ny revision) …</button>
   <label id="forerad" style="display:none;gap:6px;align-items:center;margin-top:4px;font-size:12px;width:100%"><input type="checkbox" id="fore"> Visa föregående bakgrund i orange (jämförelse)</label>
+  <button id="ufragor" style="display:none;width:100%;margin-top:2px" title="Vad den nya ritningen ändrat och vad du behöver ta ställning till. Inget flyttas.">Vad ändrades i underlaget?</button>
 
   <h2>Symboler</h2>
   <input type="text" id="psok" placeholder="Sök symbol (tangent /), Enter väljer första" autocomplete="off">
@@ -326,7 +327,7 @@ body.eget #bollhuvud{cursor:default}
       <label class="nyonly">Projektnamn<input type="text" id="dnamn" placeholder="t.ex. Skolan etapp 1"></label>
       <label class="nyonly">Beställare<input type="text" id="dkund" placeholder="kund" style="width:150px"></label>
       <label class="nyonly">Kortnamn i filnamnen<input type="text" id="dkort" placeholder="ur namnet" style="width:110px"></label>
-      <label class="pdfonly">Underlagets skala 1:<input type="number" id="dskala" value="100" min="1" step="any" style="width:80px"></label>
+      <label class="pdfonly">Underlagets skala 1:<input type="number" id="dskala" min="1" step="any" placeholder="namnrutan" style="width:80px"></label>
       <label class="nyonly">Ritas ut i skala 1:<input type="number" id="dut" value="100" min="1" style="width:80px"></label>
       <label class="pdfonly">Kalibrering: verkligt mått mm<input type="number" id="dkalmm" min="1" placeholder="mått mellan punkterna" style="width:150px"></label>
       <button class="pri" id="dbygg">Bygg bakgrund och börja rita</button>
@@ -2784,7 +2785,7 @@ async function ladda(){
   syncMetaUI();hamtaRutter();FORE=null;await foreLadda();redraw();
 }
 async function foreLadda(){                       // jämförelselagret: bara när ett byte gjorts i projektet
-  const har=!!(INFO&&INFO.har_fore);$('#forerad').style.display=har?'flex':'none';
+  const har=!!(INFO&&INFO.har_fore);$('#forerad').style.display=har?'flex':'none';$('#ufragor').style.display=har?'':'none';
   if(!har){FORE=null;$('#fore').checked=false;return}
   if($('#fore').checked&&!FORE){try{FORE=await api('/api/bakgrund?fore=1')}catch(e){FORE=null;$('#fore').checked=false;toast('Kunde inte läsa föregående bakgrund')}}
 }
@@ -2805,6 +2806,18 @@ function dsize(){const dpr=devicePixelRatio||1;dcv.width=dcv.clientWidth*dpr;dcv
 function dfit(){const w=dcv.clientWidth,h=dcv.clientHeight;D.v.k=Math.min(w/D.img.naturalWidth,h/D.img.naturalHeight);D.v.x=-(w/D.v.k-D.img.naturalWidth)/2;D.v.y=-(h/D.v.k-D.img.naturalHeight)/2}
 function dinfo(){
   const nom=+$('#dskala').value||100,ut=+$('#dut').value||nom;let t=[];
+  const sk=D.skalor||[];
+  if(!D.cad&&D.byt){
+    const nu=INFO.skala_ark||100;
+    if(sk.length&&!sk.includes(nom))t.push(`<span class="warn">Den nya ritningens text säger ${sk.map(s=>'1:'+s).join(' och ')}, du har angett 1:${nom}.</span>`);
+    else if(nom!==nu)t.push(`<span class="warn">Nuvarande underlag har skala 1:${nu}, det nya 1:${nom}. Stämmer det?</span>`);
+  }
+  if(!D.cad&&!D.byt){
+    if(!(+$('#dskala').value>0))t.push(`<span class="warn">Ange underlagets skala${sk.length>1?' (ritningen nämner '+sk.map(s=>'1:'+s).join(' och ')+')':''}. Fel skala gör alla längder fel.</span>`);
+    else if(sk.length===1&&nom!==sk[0])t.push(`<span class="warn">Ritningens text säger 1:${sk[0]}, du har angett 1:${nom}.</span>`);
+    else if(sk.length===1)t.push(`Skalan 1:${sk[0]} är läst ur ritningens text. Kontrollera gärna mot ett känt mått.`);
+  }
+  if(!D.cad&&!D.byt&&!(+$('#dskala').value>0)){}else
   if(D.rect){
     const [x0,y0,x1,y1]=D.rect;const f=nom*25.4/72;const bmm=(x1-x0)*f,hmm=(y1-y0)*f;
     const kk=72/25.4/ut,bp=bmm*kk,hp=hmm*kk,need=[bp+140+60+330,hp+140];
@@ -2843,7 +2856,8 @@ function dlage(){
   document.querySelectorAll('#d2 .pdfonly').forEach(e=>e.style.display=D.cad?'none':'');
   $('#dcad').style.display=D.cad?'':'none';
   $('#dhjalp').textContent=D.cad?'Zoom: hjul. Panorera: mellan- eller högerknapp. Utan ruta används hela ritningen.':'Zoom: hjul. Panorera: mellan- eller högerknapp. Kalibreringspunkter snappar till närmaste linjeända.';
-  $('#dut').value=100;$('#dskala').value=D.cad?D.info.ps_skala:100;   // CAD: dinfo räknar mått ur förhandsbildens skala
+  const sk=!D.cad&&D.skalor&&D.skalor.length===1?D.skalor[0]:'';      // en PDF utan entydig skala får inget gissat värde
+  $('#dut').value=sk||100;$('#dskala').value=D.cad?D.info.ps_skala:sk;   // CAD: dinfo räknar mått ur förhandsbildens skala
   if(!D.cad)return;
   $('#denhet').value=D.info.enhet;$('#denhettext').textContent=D.info.enhet_text;
   const av=new Set(D.info.ej);
@@ -2907,9 +2921,9 @@ $('#dfil').onchange=async e=>{
     const r=await fetch('/api/underlag/ladda',{method:'POST',headers:{'X-Filnamn':encodeURIComponent(f.name)},body:await f.arrayBuffer()});
     const j=await r.json();if(!r.ok)throw new Error(j.fel||r.status);
     if(j.varning){m.innerHTML='<span class="warn">'+j.varning+'</span>';return}
-    D.id=j.id;D.w=j.w_pt;D.h=j.h_pt;D.rect=null;D.kal=[];D.drag=null;D.cad=j.typ==='cad';D.info=D.cad?j:null;
+    D.id=j.id;D.w=j.w_pt;D.h=j.h_pt;D.rect=null;D.kal=[];D.drag=null;D.cad=j.typ==='cad';D.info=D.cad?j:null;D.skalor=j.skalor||[];
     dlage();
-    if(D.byt&&!D.cad)$('#dskala').value=INFO.skala_ark||100;       // en ny revision har normalt samma skala som förra
+    if(D.byt&&!D.cad)$('#dskala').value=D.skalor.length===1?D.skalor[0]:INFO.skala_ark||100;       // textens skala går före förra revisionens
     const img=new Image();img.onload=()=>{
       D.img=img;D.kpt=img.naturalWidth/D.w;$('#d1').style.display='none';$('#d2').style.display='flex';
       dsize();dfit();dmode('ruta');dredraw()};
@@ -2957,7 +2971,7 @@ $('#dbygg').onclick=async()=>{
     if(D.byt){                                  // ny revision: bygg i underlagets eget system och gå till passningsvyn, inget ändras än
       const k={id:D.id,visa_pt:D.rect||[0,0,D.w,D.h]};
       if(D.cad){clearTimeout(dcadT);k.ej=[...document.querySelectorAll('#dlager input')].filter(c=>!c.checked).map(c=>decodeURIComponent(c.dataset.l));k.enhet=$('#denhet').value}
-      else{k.skala=+$('#dskala').value||100;
+      else{k.skala=+$('#dskala').value;if(!(k.skala>0))throw new Error('Ange underlagets skala (den står oftast i namnrutan)');
         if(D.kal.length===2){const mm=+$('#dkalmm').value;if(!(mm>0))throw new Error('Ange verkligt mått för kalibreringen, eller ta bort punkterna');k.kalibrering={a:D.kal[0],b:D.kal[1],verklig_mm:mm}}}
       b.disabled=true;b.textContent='Läser in och jämför…';
       await api('/api/underlag/byt/forbered',k);
@@ -2966,6 +2980,7 @@ $('#dbygg').onclick=async()=>{
       return;
     }
     if(!$('#dnamn').value.trim())throw new Error('Ange ett projektnamn');
+    if(!D.cad&&!(+$('#dskala').value>0))throw new Error('Ange underlagets skala (den står oftast i namnrutan)');
     const k={id:D.id,uppdrag:false,namn:$('#dnamn').value,projektnr:$('#dnr').value,kund:$('#dkund').value,kort:$('#dkort').value,
       skala:+$('#dskala').value||100,ritningsskala:+$('#dut').value||undefined,visa_pt:D.rect||[0,0,D.w,D.h]};
     if(D.cad){clearTimeout(dcadT);k.ej=[...document.querySelectorAll('#dlager input')].filter(c=>!c.checked).map(c=>decodeURIComponent(c.dataset.l));k.enhet=$('#denhet').value}
@@ -2978,6 +2993,16 @@ $('#dbygg').onclick=async()=>{
   finally{b.disabled=false;b.textContent=bygglabel()}
 };
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dlg').style.display==='flex'){dstang();e.stopPropagation()}},true);
+
+async function visaUnderlagsfragor(){      // frågorna efter ett byte får inte bara finnas på kommandoraden
+  let t;try{t=(await (await fetch('/api/underlag/rapport')).json()).text}catch(e){t='Jämförelsen gick inte att köra: '+e.message}
+  t=t||'Inget tidigare läge är sparat att jämföra med.';
+  const d=document.createElement('dialog');d.id='urapport';d.style.cssText='max-width:720px;width:90%;max-height:80vh';
+  d.innerHTML='<h3 style="margin-top:0">Vad ändrades i underlaget?</h3><p>Inget är flyttat. Gå igenom förslagen och frågorna mot ritningen. Programmet känner inte igen fönster: titta själv på uttag och fönsterlampor där fönstren ändrats.</p><pre style="white-space:pre-wrap;font-size:12px"></pre><button class="pri">Stäng</button>';
+  d.querySelector('pre').textContent=t;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();
+  document.body.appendChild(d);d.showModal();d.scrollTop=0;
+}
+$('#ufragor').onclick=visaUnderlagsfragor;
 
 /* ---------- byt underlag: passningsvy ----------
    Nya underlaget (blått, i sitt eget system U) läggs över nuvarande bakgrund (grått, projektets system P).
@@ -3105,6 +3130,7 @@ $('#ptill').onclick=async()=>{
     await api('/api/underlag/byt/tillampa',k);
     dstang();$('#fore').checked=true;FORE=null;
     await ladda();toast('Bakgrunden är bytt. Placeringen är orörd. Föregående bakgrund visas i orange.');
+    await visaUnderlagsfragor();
   }catch(err){$('#pfel').innerHTML='<span class="warn">'+err.message+'</span>'}
   finally{b.textContent='Byt bakgrund';if(PV.on)pstate()}
 };

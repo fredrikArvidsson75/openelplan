@@ -314,7 +314,11 @@ def atgarder(pl, fore, nu, hojder=None, over_dorr=OVER_DORR):
     if kvar:
         if any(o["typ"].startswith("vaning_") for o in kvar):     # ett schakt flyttas på alla plan samtidigt, aldrig på ett
             fragor.append("Underlaget har ändrats vid ett schakt. Har det flyttats? Följderna räknas med schaktflytt.py.")
-        fragor.append(f"Underlaget har ändrats intill {', '.join(o.get('id') or o['typ'] for o in kvar)}, som inte har flyttats. Sitter de rätt?")
+        fragor.append(f"Underlaget har ändrats intill {', '.join(o.get('id') or o['typ'] for o in kvar)}, som inte har flyttats. Sitter de rätt? "
+                      "Var ett fönster flyttat: inget vägguttag under fönstret, och fönsterlampan mitt över det.")
+        vid_fonster = [o for o in kvar if str(((o.get("skal") or {}).get("finns") or [""])[0]).startswith("fönster:")]
+        if vid_fonster:      # lagda för ett fönsters skull (rumsmodellens skäl): fråga om just dem
+            fragor.append(f"{', '.join(o.get('id') or o['typ'] for o in vid_fonster)} är lagda för ett fönster och strecken intill har ändrats. Sitter de fortfarande mitt över fönstret?")
 
     ledningar = []          # en ledning vars ände satt i en flyttad apparat följer med i änden och behöver ses över
     for o in ut.get("objekt") or []:
