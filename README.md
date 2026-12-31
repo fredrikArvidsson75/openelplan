@@ -78,11 +78,37 @@ Det kostar ingenting och kräver ingen AI.
 
 Webbläsaren öppnar ett påhittat exempelprojekt. Välj **Färdig lägenhet** i listan överst för att se en lägenhet med el och
 ledningar. En ruta, **Kom igång**, tar dig genom fem steg. Din egen ritning läser du in med knappen
-**Nytt projekt (PDF, DWG eller DXF)**. PDF och DXF läses direkt. För DWG hämtar `starta.bat` själv det fria programmet
+**Nytt projekt (PDF, DWG eller DXF)**. För en PDF måste skalan stämma: programmet läser den ur ritningens text när den
+står där, annars skriver du in den ur namnrutan. Kontrollera gärna mot ett känt mått. PDF och DXF läses direkt. För DWG hämtar `starta.bat` själv det fria programmet
 [LibreDWG](https://www.gnu.org/software/libredwg/) (GPL) första gången. Låt det svarta fönstret vara öppet så
 länge du arbetar.
 
+**Kommandon längre ned** skrivs `python …`. I Windows efter `starta.bat` skriver du `.venv\Scripts\python` i stället,
+till exempel `.venv\Scripts\python elplan/elplan.py --projekt projekt/lagenhet/elplan_projekt.json --kontroll`.
+
 Mac (inte provat) och Linux (bara det automatiska starttestet): `pip install -r requirements.txt` och `python elplan/elplan.py`.
+
+## Vad programmet kontrollerar, och vad du gör själv
+
+Programmet är ett ritverktyg för den som projekterar el. Det ersätter inte behörighet eller egenkontroll. **Att det inte
+klagar betyder inte att ritningen är rätt**, bara att de regler det har inte träffar något.
+
+Efter varje export jämför **följdkontrollen** elen med förra exporten och säger vad som blivit sämre längs kedjan rum,
+kabel, grupp, jordfelsbrytare, central och matning:
+
+| Ord | Betyder |
+|---|---|
+| räcker | det som behövs ryms inom det som finns, för just det ledet (till exempel kabellängden mot utlösningen) |
+| räcker inte | det behövs mer än det finns |
+| vet inte | en uppgift saknas, så ledet är inte prövat |
+
+**Lösa trådar** (knappen på sidan) är sådant som saknas eller inte är avgjort, inte ledningar.
+
+Det här får du kontrollera själv: säkring mot kabelarea så länge du inte lagt in en kabeltabell, spänningsfall vid
+verklig last, selektivitet, kortslutningsström, ljus, matarkablarnas längd, plats i schakt och på stegar, och att uttag
+och lamputtag fortfarande sitter rätt när arkitekten flyttat ett **fönster** (programmet vet inte vad ett fönster är).
+
+Får du en ny ritning: använd **Byt underlag**, och läs frågorna som visas efteråt.
 
 ## Låt en AI göra jobbet
 
@@ -234,9 +260,9 @@ tiderna får du från rättighetsinnehavarna.
 
 ## Beräkningar direkt
 
-- **Kabel per grupp:** `--gruppkabel` räknar utlösning (C-kurva) och spänningsfall vid full säkringsström. Utan din
+- **Kabel per grupp:** `elplan/elplan.py --projekt <projektfil> --gruppkabel` räknar utlösning (C-kurva) och spänningsfall vid full säkringsström. Utan din
   kabeltabell räknas resistansen ur resistiviteten och **strömtåligheten kontrolleras inte**.
-- **Ljus:** `--ljusrum` räknar lux på ritade rum med **påhittade armaturer**. Talen gäller ingen verklig armatur; byt i
+- **Ljus:** `elplan/elplan.py --projekt <projektfil> --ljusrum` (kräver `pip install numpy`) räknar lux på ritade rum med **påhittade armaturer**. Talen gäller ingen verklig armatur; byt i
   `elplan/ljus_auto.py` eller lägg in ljusfiler i projektfilen.
 - **Selektivitet:** kräver tillverkarens tabeller, se `KATALOGER.md`.
 
