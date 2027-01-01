@@ -176,7 +176,7 @@ def _handlingar(E, pl, bak, ut):
     return skrivna, inte
 
 
-def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False):
+def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False, sparad=None):
     """Returnerar {mapp, zip, filer, inte_med, stampel}."""
     if sort not in ("granskning", "leverans"):
         raise ValueError("Välj granskning eller leverans")
@@ -235,7 +235,10 @@ def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False):
     finally:
         shutil.rmtree(ny, ignore_errors=True)
     if andrad:      # först när paketet finns; någon kan ha ritat medan det skrevs
-        E.spara_sammanslaget(pl, ursprung)
+        with E.skrivlas():
+            E.spara_sammanslaget(pl, ursprung)
+            if sparad:      # servern bokför vem som sparade innan låset släpps
+                sparad()
     zfil = ""
     if sort == "leverans":
         zfil = mapp.with_name(mapp.name + ".zip")

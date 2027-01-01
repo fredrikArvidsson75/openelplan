@@ -16551,7 +16551,11 @@ class Hanterare(BaseHTTPRequestHandler):
 
     def _spara_fran_sidan(self, kropp):
         """Export och paket med sidans placering sparar den bara om filen är oförändrad sedan sidan läste den."""
-        if (kropp.get("mtime") is None and PLACERING_FIL.exists()) or not spara_om_oforandrad(kropp["data"], kropp.get("mtime")):
+        with skrivlas():
+            sparad = not (kropp.get("mtime") is None and PLACERING_FIL.exists()) and spara_om_oforandrad(kropp["data"], kropp.get("mtime"))
+            if sparad:
+                _SENAST["post"] = (mtime(), kropp.get("klient"))
+        if not sparad:
             self._skicka(409, {"fel": "Placeringen ändrades av något annat sedan sidan läste den. Ladda om sidan och försök igen: "
                                       "ingenting skrevs", "mtime": mtime()})
             return False
@@ -16665,8 +16669,9 @@ class Hanterare(BaseHTTPRequestHandler):
             elif url.path == "/api/mangder":
                 self._skicka(200, mangder())
             elif url.path == "/api/mtime":
-                m, k = _SENAST["post"]
-                self._skicka(200, {"mtime": mtime(), "projekt": CFG.get("_id", STANDARD_UPPDRAG), "klient": k if m == mtime() else None})
+                with _SPARA_LAS:      # en pågående sparning ska hinna bokföra vem som sparade, annars ser sidan den som ett skripts ändring
+                    (m, k), nu = _SENAST["post"], mtime()
+                self._skicka(200, {"mtime": nu, "projekt": CFG.get("_id", STANDARD_UPPDRAG), "klient": k if m == nu else None})
             elif url.path == "/api/projekt":
                 self._skicka(200, projekt_info())
             elif url.path == "/api/maxa":
@@ -16769,9 +16774,13 @@ class Hanterare(BaseHTTPRequestHandler):
             elif self.path == "/api/placering" and kropp.get("mtime") is None and PLACERING_FIL.exists():
                 self._skicka(409, {"fel": "mtime saknas: hämta GET /api/placering och skicka med mtime. Ingenting sparades", "mtime": mtime()})
             elif self.path == "/api/placering":
-                gammal = las_placering()
-                if spara_om_oforandrad(kropp["data"], kropp.get("mtime")):
-                    logga_andringar(gammal, kropp["data"])
+                with skrivlas():
+                    gammal = las_placering()
+                    sparad = spara_om_oforandrad(kropp["data"], kropp.get("mtime"))
+                    if sparad:
+                        logga_andringar(gammal, kropp["data"])
+                        _SENAST["post"] = (mtime(), kropp.get("klient"))
+                if sparad:
                     fel = okanda_typer(kropp["data"])
                     self._skicka(200, {"mtime": mtime(), **({"varningar": fel} if fel else {})})
                 else:
@@ -16784,10 +16793,8 @@ class Hanterare(BaseHTTPRequestHandler):
                 kontrollera_projekt(kropp.get("projekt"))
                 if kropp.get("data") and not self._spara_fran_sidan(kropp):
                     return
-                fore = mtime()
-                r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"), godkann_namn=bool(kropp.get("godkann_namn")))
-                if mtime() != fore:
-                    _SENAST["post"] = (mtime(), kropp.get("klient"))
+                r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"), godkann_namn=bool(kropp.get("godkann_namn")),
+                                      sparad=lambda: _SENAST.update(post=(mtime(), kropp.get("klient"))))
                 import foljder
                 self._skicka(200, {**r, "mtime": mtime(), "foljder": foljder.vid_export(CFG.get("_fil"))})
             elif self.path == "/api/foljder":

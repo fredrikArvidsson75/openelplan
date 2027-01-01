@@ -150,10 +150,45 @@ def kabellaskontroll():
             elplan.PLACERING_FIL = fil
 
 
+def avsandarkontroll():
+    """En sida som frågar mitt i en annans sparning ska få veta vem som sparade: annars hamnar den andres ändring i min ångrastack."""
+    import threading, time, urllib.request
+    import elplan
+    fil, senast, logga, port = elplan.PLACERING_FIL, elplan._SENAST["post"], elplan.logga_andringar, elplan.PORT
+    with tempfile.TemporaryDirectory() as d:
+        elplan.PLACERING_FIL = Path(d) / "placering.json"
+        skriven = threading.Event()
+
+        def sen_logg(*a):
+            skriven.set()
+            time.sleep(1)
+        elplan.logga_andringar = sen_logg
+        server = elplan.Server(("127.0.0.1", 0), elplan.Hanterare)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            elplan.PORT = server.server_address[1]
+            adr = f"http://127.0.0.1:{elplan.PORT}"
+            tom = {"meta": {}, "grupper": {}, "objekt": []}
+            kropp = json.dumps({"data": tom, "bas": tom, "klient": "andra", "projekt": elplan.CFG.get("_id", elplan.STANDARD_UPPDRAG)})
+            fel = []
+            spara = threading.Thread(target=lambda: fel.append(urllib.request.urlopen(urllib.request.Request(
+                adr + "/api/placering", kropp.encode(), {"Content-Type": "application/json"}), timeout=30).read()))
+            spara.start()
+            assert skriven.wait(20), ("sparningen kom aldrig fram", fel)
+            svar = json.load(urllib.request.urlopen(adr + "/api/mtime", timeout=30))
+            spara.join()
+            assert svar["klient"] == "andra", svar
+        finally:
+            server.shutdown()
+            server.server_close()
+            elplan.PLACERING_FIL, elplan._SENAST["post"], elplan.logga_andringar, elplan.PORT = fil, senast, logga, port
+
+
 if __name__ == "__main__":
     run()
     samtidig_oppning()
     postgres_oversattning()
     sparkontroll()
     kabellaskontroll()
+    avsandarkontroll()
     print("Alla tester klarade")
