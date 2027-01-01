@@ -54,6 +54,14 @@ jobs:
       - run: pip install -r requirements.txt websocket-client numpy ifcopenshell openpyxl lxml python-docx shapely
       - if: runner.os == 'Windows'
         run: python hamta_libredwg.py
+      - name: Alla prov i elplan/
+        shell: bash
+        run: |
+          fel=0
+          for t in elplan/test_*.py; do echo "== $t"; python "$t" || fel=1; done
+          exit $fel
+        env:
+          ELPLAN_UTAN_FOLJDER: "1"
       - run: python tests/scenarier.py
         env:
           ELPLAN_STRIKT: "1"

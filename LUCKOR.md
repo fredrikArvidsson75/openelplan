@@ -57,6 +57,6 @@ Inga just nu. Nya hinder hamnar i tabellen.
 - Vissa texter förutsätter att en medhjälpare (en AI-assistent) läser projektfilerna.
 - PyMuPDF är låst till 1.x. 2.x drar med sig tilläggspaket vars licenser inte är genomgångna.
 - PyMuPDF varnar för att namnet `fitz` ska fasas ut.
-- Testerna omfattar start och export, egna regler och inläsning av DXF.
+- Testerna är `elplan/test_*.py`, `tests/test_*.py` och webbläsarscenarierna i `tests/scenarier.py`. Alla delar har inte ett prov.
 - Provat för hand på Windows med Python 3.14. På Linux går bara det automatiska starttestet igenom. Mac är inte provat.
 - Den automatiska kontrollen (GitHub Actions) körs vid varje ändring, på Windows och Linux med Python 3.12 och 3.14.

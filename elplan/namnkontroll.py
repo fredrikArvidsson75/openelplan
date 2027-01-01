@@ -40,6 +40,13 @@ def namnen(E, pl):
              for o in pid.get("objekt", []) if o.get("id") and not o.get("bef")}
     uid_av = {o["id"]: o["uid"] for o in pid.get("objekt", []) if o.get("id")}
     egen = Path(E.CFG.get("_fil") or "").name
+    # en kabel på en annan ritning ska kännas igen på samma nycklar, vilken av ritningarna man än står på
+    andras = {}
+    for f, _, p in E._syskonprojekt():
+        q = copy.deepcopy(p)
+        E.tilldela_id(q)
+        andras[f] = {o["id"]: o["uid"] for o in q.get("objekt", []) if o.get("id")}
+    gemensamt = {k: v for m in andras.values() for k, v in m.items()}
     rader = E._kabellista_rakna(copy.deepcopy(pid))      # hela listan med datakablarna; _par säger vilken kabel raden är
     nycklar = E._unika([f"{r.get('_fil') or egen}|{r['_par']}" if r.get("_par") else None for r in rader])
     kablar = {}
@@ -51,7 +58,8 @@ def namnen(E, pl):
                      f"data|{uid_av[bas]}|{lopnr}" if bas in uid_av else f"linje|{r['id']}")
         if not n:
             continue
-        andar = [uid_av.get(str(r.get(f, "")).split(" ")[0], str(r.get(f, ""))) for f in ("fran", "till")]      # vilka saker, inte vad de heter
+        egna = andras.get(r.get("_fil"), uid_av)
+        andar = [{**gemensamt, **uid_av, **egna}.get(str(r.get(f, "")).split(" ")[0], str(r.get(f, ""))) for f in ("fran", "till")]      # vilka saker, inte vad de heter
         kablar[n] = {"namn": r["id"], "fran": r.get("fran", ""), "till": r.get("till", ""), "andar": andar,
                      "sakring": r.get("sakring", ""), "kabel": r.get("kabel", "")}
     return {"saker": saker, "kablar": kablar, "_dubbla": sorted(
@@ -140,12 +148,15 @@ def jamfor(facit, nu, andra=()):
                              f"{g['fran'] or '?'} → {g['till'] or '?'}.")
             if g:
                 for f, ord_ in (("sakring", "säkring"), ("kabel", "kabeltyp"), ("grupp", "grupp"), ("typ", "typ")):
-                    if f in v and g.get(f) != v[f]:
+                    if f in v and f in g and g[f] != v[f]:
                         besked.append(f"{v['namn']}: {ord_} {g.get(f) or 'tom'} → {v[f] or 'tom'}.")
         if facit["utlamningar"]:
             sista = facit["utlamningar"][-1][sort]
             borta = sorted(v["namn"] for k, v in sista.items() if k not in nu[sort])
             nya = sorted(v["namn"] for k, v in nu[sort].items() if k not in senast)
+            if sort == "saker" and nya and all("rekonstruerad" in u.get("sort", "") for u in facit["utlamningar"]):
+                besked.append(f"{len(nya)} objekt saknas i facit (det byggdes ur kabellistan): deras namn är inte jämförda.")
+                nya = []
             if borta:
                 besked.append(f"Utgått: {', '.join(borta)}.")
             if nya:

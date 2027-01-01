@@ -116,6 +116,8 @@ def kopplingar():
     ut = [(n, len(v), sorted({str(x) or "(saknar klasskod)" for x in v if x not in mal})) for n, v, mal in rader]
     ut.append(("symbol → IFC-klass", len(symboler), sorted(utan_ifc)))
     fil = HERE.parent.parent / "el-bibliotek" / "koder" / "bip.csv"          # byråns kodregister, finns inte överallt
+    if not fil.exists():
+        fil = HERE / "koddata" / "koder" / "bip.csv"                  # den öppna versionens kodutdrag
     if fil.exists():
         with fil.open(encoding="utf-8-sig", newline="") as fh:
             familjer = [r["kod"].split("-")[0] for r in csv.DictReader(fh, delimiter=";") if r.get("kod")]

@@ -97,7 +97,7 @@ function rita(){
   if(D.tom){
     $('#verktyg').style.display='none';
     $('#sub').textContent='Listan bor i UPPDRAG.md §3: '+D.fil;
-    h.innerHTML='<div class="tom"><p><b>Egenkontrollen är inte påbörjad i detta projekt.</b></p><p class="dim">§3 i UPPDRAG.md saknar punkter. Knappen fyller den ur <code>el-bibliotek/EGENKONTROLL_MASTER.md</code>: alla punkter, ingen filtrerad. Du filtrerar sedan själv här genom att markera det som inte gäller med ET.</p><button class="knapp" id="skapa">Skapa listan ur mastern</button></div>';
+    h.innerHTML='<div class="tom"><p><b>Egenkontrollen är inte påbörjad i detta projekt.</b></p><p class="dim">§3 i UPPDRAG.md saknar punkter. Knappen fyller den ur <code>elplan/egenkontroll_master.md</code>: alla punkter, ingen filtrerad. Du filtrerar sedan själv här genom att markera det som inte gäller med ET.</p><button class="knapp" id="skapa">Skapa listan ur mastern</button></div>';
     $('#skapa').onclick=async()=>{try{const r=await api('/api/egenkontroll/skapa',{});medd(r.lades_till+' punkter lades till i UPPDRAG.md §3');await las();}catch(e){medd(e.message,1);}};
     return;
   }

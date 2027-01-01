@@ -1,6 +1,7 @@
 # Produktkataloger och ljusfiler
 
-OpenElplan sprider inga tillverkaruppgifter. Katalogfilerna i `elplan/` är tomma, och ljusfiler (LDT) hämtar du
+Katalogfilerna (`*_katalog.json`) i `elplan/` är tomma. Materialregistret (`serier.json`, `produktexempel.json`) innehåller
+exempel på artikelnummer med källa; kontrollera dem innan du beställer. Katalogfilerna är tomma, och ljusfiler (LDT) hämtar du
 själv hos tillverkaren och lägger i `elplan/ljusdata/`. `elplan/ljusdata/exempel/` innehåller en påhittad armatur.
 
 | Tillverkare | Adress |

@@ -6,12 +6,15 @@ Varför ett skript: Elplans exportknapp (/api/export) skriver de hela bladen, me
 för delarna, och den skriver till projektets arbetsmapp. Skriptet går på handlingsregistret (`handlingsregister`), så det som står i
 handlingsförteckningen är det som skrivs: hela blad, delar (en fil per del, delens eget nummer i plot-stämpeln), förklaringsritningen,
 enlinjeschema och kabellista. Handlingar som inte byggs av OpenElplan hoppas över med en rad (Word-filer, huvudledningsschemat, ritningar
-i ett annat projekt). Ur den sparade placeringen; ingenting skrivs i projektet eller i Intern Granskning.
+i ett annat projekt). Ur den sparade placeringen. Samma vakt som de andra vägarna ut (utlamning.py): skrivs serien i uppdragets mapp
+stannar den på ett bytt namn, binder kabelnumren och bokför i namnfacit. Utanför mappen är den en provexport, som inget sparar och bara
+säger vad namnkontrollen hittar. Flaggor: --godkann-namn, --trots-littera, och --utlamning när filerna ska vidare in i uppdragets mapp (granskning.py intern --byt).
 
     python -X utf8 mallar/elplan/exportera_serie.py <elplan_projekt.json> <utmapp> [--delar] [--bara id,id]
 
 --delar: bara delarna och förklaringsritningen (de hela bladen hoppas över).  Med `samlad_pdf` i delplaner blir delarna en PDF per blad (en sida per del).  --bara: bara de registerrader som anges (id: kraft, kraft_del2 ...).
 """
+import copy
 import sys
 import time
 from pathlib import Path
@@ -65,9 +68,27 @@ def _main(argv):
     proj, ut = argv[0], Path(argv[1])
     bara_delar = "--delar" in argv
     bara = set(argv[argv.index("--bara") + 1].split(",")) if "--bara" in argv else None
-    ut.mkdir(parents=True, exist_ok=True)
     E.oppna_projekt(proj, spara_senaste=False)
-    pl, bak = E.las_placering(), E.las_bakgrund()
+    import namnkontroll
+    import utlamning
+    forberedd = None
+    if "--utlamning" in argv or utlamning.skarp_mapp(E, ut):
+        with E.skrivlas():
+            pl = E.las_placering()
+            fore = copy.deepcopy(pl)
+            try:
+                forberedd = utlamning.hinder(E, pl, "--godkann-namn" in argv, "--trots-littera" in argv)
+            except ValueError as e:
+                print(e)
+                return 1
+            if pl != fore:
+                E.spara_placering(pl)
+    else:
+        pl = E.las_placering()
+        print("Provexport utanför uppdragets mapp, inget bokförs. " + namnkontroll.rapport(E, pl))
+        E.las_kabelnumren(pl)
+    ut.mkdir(parents=True, exist_ok=True)
+    bak = E.las_bakgrund()
     reg = E.handlingsregister(pl)
     print("stämpeldatum:", (pl.get("meta") or {}).get("stampeldatum"), flush=True)
     t0 = time.time()
@@ -118,6 +139,9 @@ def _main(argv):
             print("ok", mal.name, flush=True)
         elif not bara_delar:
             print("hoppar (byggs inte av OpenElplan):", id_, x["leveransnamn"])
+    if forberedd:
+        namnkontroll.bokfor(E, forberedd, "serie")
+        print(forberedd["rad"])
     print("klart", round(time.time() - t0), "s")
     import foljder
     if d := foljder.vid_export(E.CFG.get("_fil"), vanta=True):

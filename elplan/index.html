@@ -187,7 +187,7 @@ body.eget #bollhuvud{cursor:default}
   <table id="gtab"><thead><tr><th>Grupp</th><th id="gcenth" style="display:none" title="Vilken central gruppen matas från. Tomt = första centralen. Enlinjeschemat skrivs ett per central.">Central</th><th>Säkring A</th><th title="Modellen, t.ex. MXQ Easy. Står före kabeln i kabellistan, enlinjeschemat och i bollen på varje kabellinje som pekar på gruppen. Kabelberäkningen ändrar den inte.">Kabeltyp</th><th>Kabel</th><th>Matar</th><th>Antal</th><th title="Schematisk, vinkelrät sträcka i plan, utan höjd och kabelstege">Längd m</th><th id="gscht" style="display:none" title="Schaktet (våningspilens namn) gruppens kabel går i. Tomt = det ritade. Flera med komma.">Schakt</th></tr></thead><tbody></tbody></table>
 
   <details class="sek" id="sekkabel"><summary>Kabelberäkning</summary>
-  <div class="sub" style="font-size:11px">Uppskattning ur SS 436 40 00 (bilaga 52B) och SEK Handbok 421. Varje rad har sin källa. Slutkontroll i Febdok eller EL-VIS Kabel.</div>
+  <div class="sub" style="font-size:11px">Uppskattning ur SS 436 40 00 (bilaga 52B) och SEK Handbok 421. Tabellerna följer inte med: fyll i elplan/kabeltabeller.py, se STANDARDER.md. Varje rad har sin källa. Slutkontroll i Febdok eller EL-VIS Kabel.</div>
   <div class="row"><select id="kgrupp" style="flex:1" title="Grupp som beräkningen gäller"></select></div>
   <div class="kg" id="kform">
     <label>Ström A<input type="text" id="kstrom" inputmode="decimal"></label>
@@ -229,6 +229,7 @@ body.eget #bollhuvud{cursor:default}
   <div id="ljres" class="sub" style="font-size:11px">Räknas om efter varje ändring.</div>
   <div class="sub" style="font-size:11px">Direktljus på arbetsplanet utan reflexer; lackboxen skuggar. Armaturens fotometri: lägg en Eulumdat-fil som <b>armatur.ldt</b> i Modell-mappen, annars räknas en platshållararmatur.</div>
 
+  <div id="radpanel" hidden>  <!-- parkerad: knapparna saknar kod, räkna med --reflexer -->
   <h2 style="font-size:13px;margin-top:10px">Ljus med reflexer</h2>
   <div class="sub" style="font-size:11px">Radiance räknar ljuset som studsar mot tak, väggar, golv och lackbox. Tar flera minuter, så den körs bara när du trycker. Ändras placeringen efteråt blir resultatet inaktuellt och måste köras om. Reflexfaktorerna är antaganden, ingen källa anger dem.</div>
   <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -242,6 +243,7 @@ body.eget #bollhuvud{cursor:default}
     <button id="radpdf" disabled title="Skriver rapporten som PDF bredvid de andra utskrifterna">PDF-rapport</button>
   </div>
   <div id="radres" class="sub" style="font-size:11px"></div>
+  </div>
   </details>
 
   <details class="sek" id="sekhandl"><summary>Handlingar</summary>
@@ -261,7 +263,7 @@ body.eget #bollhuvud{cursor:default}
   <div class="row" title="Gäller uttag, strömbrytare, datauttag och lamputtag utan egen vald produkt. Det serien saknar står som lucka i listan."><label for="bserie" style="font-size:12px">Brytarserie</label><select id="bserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
   <div class="row" title="Gäller elcentralen om den saknar egen vald produkt."><label for="cserie" style="font-size:12px">Central</label><select id="cserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
   <div class="row" title="Infällda dosor: numren på dosraderna i materiallistan."><label for="dserie" style="font-size:12px">Dosor</label><select id="dserie" style="flex:1;min-width:0"><option value="">ingen vald</option></select></div>
-  <div class="row" title="Styr vilken dosa som väljs."><label for="gvagg" style="font-size:12px">Vägg</label><select id="gvagg" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select><label for="gtak" style="font-size:12px">Tak</label><select id="gtak" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select></div>
+  <div class="row" title="Styr vilken dosa som väljs."><label for="mvagg" style="font-size:12px">Vägg</label><select id="mvagg" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select><label for="gtak" style="font-size:12px">Tak</label><select id="gtak" style="flex:1;min-width:0"><option value="1">enkelgips</option><option value="2">dubbelgips</option><option value="3">trippelgips</option><option value="betong">betong</option></select></div>
   <table id="mtab"><thead><tr><th>Post</th><th style="text-align:right">Antal</th><th>Enhet</th></tr></thead><tbody></tbody></table>
   <div class="sub" id="mnot" style="font-size:11px">Räknas ur ritningen. Längder är mått i plan, utan höjd.</div>
 
@@ -1390,7 +1392,7 @@ async function fyllSerier(){
   for(const [id,slag] of [['#bserie','brytarserie'],['#cserie','centralserie'],['#dserie','dosserie']]){const v=$(id);
     v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const s=PL.meta.serier=PL.meta.serier||{};if(v.value)s[slag]=v.value;else delete s[slag];changed();hamtaMaterial()};
     v.value=(PL.meta&&PL.meta.serier&&PL.meta.serier[slag])||'';}
-  for(const [id,yta,std] of [['#gvagg','vagg',2],['#gtak','tak',1]]){const v=$(id);
+  for(const [id,yta,std] of [['#mvagg','vagg',2],['#gtak','tak',1]]){const v=$(id);
     v.onchange=()=>{pushUndo();PL.meta=PL.meta||{};const g=PL.meta.gips=PL.meta.gips||{};g[yta]=v.value==='betong'?'betong':+v.value;changed();hamtaMaterial()};
     v.value=(PL.meta&&PL.meta.gips&&PL.meta.gips[yta])||std;}
 }
@@ -2789,7 +2791,7 @@ async function ladda(){
   dirty=false;clearTimeout(saveT);
   const [b,bib,info,mob]=await Promise.all([api('/api/bakgrund'),api('/api/symboler'),api('/api/projekt'),api('/api/mobler').catch(()=>null)]);
   MOBLER=mob;if(mob&&mob.fel)toast(mob.fel);
-  BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;for(const [i_,har] of [['#kartabtn',info.har_karta],['#treddbtn',info.har_3d]]){const k_=$(i_);if(k_)k_.hidden=!har}$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
+  BAK=b;VSEG=null;SYM=bib.symboler;KAT=bib.kategorier||[];INFO=info;$('#egenkontroll').disabled=!info.egenkontroll;if(!info.egenkontroll)$('#egenkontroll').title='Kräver en uppdragsfil med uppdrag_md (starta med --uppdrag).';for(const [i_,har] of [['#kartabtn',info.har_karta],['#treddbtn',info.har_3d]]){const k_=$(i_);if(k_)k_.hidden=!har}$('#kravbtn').disabled=!info.krav;tbStatus();$('#egenkontroll').title=info.egenkontroll?$('#egenkontroll').title:'Projektet anger ingen UPPDRAG.md att läsa egenkontrollen ur (uppdrag_md i projektfilen)';
   const p=await api('/api/placering');BAS=JSON.stringify(p.data);PL=p.data;mtime=p.mtime;PL.grupper=PL.grupper||{};PL.objekt=PL.objekt||[];
   if(REGEL)regelLage(false);undo=[];sel=-1;rumVal=-1;rdraft=null;rdrag=null;draft=null;meas=null;RUT={};LANGSTA={};LANGSTA_KLAR=false;LANGSTA_LAGE='';$('#gtab tbody').dataset.sig='';
   buildPalette();resize();fit();uiProject();uiAll();setTool('select');

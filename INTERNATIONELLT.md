@@ -41,7 +41,7 @@ Rättat 2026-12-24:
 
 Kvar:
 
-- Egenskaperna ligger i en egen uppsättning, `Elplan`, med svenska namn.
+- Egenskaperna ligger i en egen uppsättning, `OpenElplan`, med svenska namn (bredvid uppsättningarna `BIP` och `Koder`).
 - Alla placerade saker blir `IfcFlowTerminal`, även brytare och dosor.
 
 ## Övrigt som är svenskt

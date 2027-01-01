@@ -125,12 +125,12 @@ Koordinater är **verklig mm**, x åt höger och **y uppåt**.
 
 ## Material, brytarserie och sortiment
 
-Allt om produkter finns i ett register. Börja med `python elplan.py --material-sök ORD` (artikelnummer, E-nummer, serie, BIP eller ATL) och läs uppbyggnaden överst i `materialregister.py`.
+Allt om produkter finns i ett register. Börja med `python elplan/elplan.py --material-sök ORD` (artikelnummer, E-nummer, serie, BIP eller ATL) och läs uppbyggnaden överst i `materialregister.py`.
 
 - **Koderna hör till symbolen** (`symboler.json`, ATL i kodkopplingen). Skriv aldrig BIP, BSAB eller ATL på en roll, serie eller artikel.
 - **Lägg till en artikel eller serie:** i `serier_egna.json`, samma form som `serier.json`: serie, roll, en eller flera delar med `namn`, `artikelnr`/`e_nr` och `kontrollerad` (källa och datum). Ett E-nummer skrivs `00 000 00`. Byggs apparaten av flera dosor anges `"dosor": {"roll": antal}`. Skriv aldrig ett nummer du inte har läst.
 - **Byt serie:** `--brytarserie ID`, eller rullistan vid materiallistan. Egen produkt på ett objekt går före serien.
-- **Kontrollera:** `--materialkoll` (fel och luckor i klartext) och `python test_material.py`. Rätta felen; luckorna får stå öppna men ska sägas till användaren.
+- **Kontrollera:** `--materialkoll` (fel och luckor i klartext) och `python elplan/test_material.py`. Rätta felen; luckorna får stå öppna men ska sägas till användaren.
 - **Vilken serie:** fråga användaren. Har de inget önskemål, föreslå några ur `--serier`. Saknas nummer, hämta bara det projektet behöver från tillverkarens produktsida, en artikel i taget.
 
 ## Arbetsgång
@@ -159,6 +159,12 @@ Allt om produkter finns i ett register. Börja med `python elplan.py --material-
 
 `--kontroll` räknar bara det som har ett antal i checklistan, och säger under `inte_kontrollerat` vad som inte är prövat. Att listan är tom betyder inte att anläggningen är rätt:
 placering, höjder, gruppindelning och säkerhet granskas inte fullt ut.
+
+## Granskningsrutor och egenkontroll
+
+Användaren ringar in det som är fel i panelen **Granskning** (rutorna GR01, GR02 …). Läs och besvara dem med
+`python elplan/granskning.py` (`gr`, `fraga`, `andra`, `utsnitt`, `intern`; se `--help`). Knapparna **Egenkontroll** och
+**Krav och handlingar** kräver en uppdragsfil (`--uppdrag`) och är gråade utan den.
 
 ## Dörrar, rum och nytt underlag
 

@@ -15418,7 +15418,10 @@ def tb_docx():
 def _tb_skelett():
     if str(HERE.parent) not in sys.path:      # python -I lägger inte till skriptets mapp
         sys.path.insert(0, str(HERE.parent))
-    import bygg_tb
+    try:
+        import bygg_tb
+    except ImportError:
+        raise ValueError("TB-bygget (bygg_tb.py) finns inte i den här installationen.")
     return bygg_tb.SKELETT["husbyggnad"]
 
 
@@ -16431,7 +16434,10 @@ _3D_LAS = threading.Lock()
 
 def elrum3d_scen():
     """Scenen för 3D-vyn ur placeringen och bakgrunden i det aktuella projektet, med stämpel (live). ValueError om planen saknar elrum."""
-    import elrum_3d
+    try:
+        import elrum_3d
+    except ImportError:
+        raise ValueError("3D-vyn (elrum_3d.py) finns inte i den här installationen.")
     with _3D_LAS:
         nyckel = (str(PLACERING_FIL), _fil_spar(PLACERING_FIL), str(BAKGRUND_FIL), _fil_spar(BAKGRUND_FIL), CFG.get("_id"))
         if _3D["nyckel"] != nyckel:
@@ -16809,10 +16815,11 @@ class Hanterare(BaseHTTPRequestHandler):
                 if kropp.get("data") and not self._spara_fran_sidan(kropp):
                     return
                 import namnkontroll
+                import utlamning
                 with skrivlas():
                     pl = las_placering()
                     fore = copy.deepcopy(pl)
-                    forberedd = namnkontroll.forbered(sys.modules[__name__], pl, bool(kropp.get("godkann_namn")))
+                    forberedd = utlamning.hinder(sys.modules[__name__], pl, bool(kropp.get("godkann_namn")))
                     if pl != fore:      # skriv bara när något ändrats, annars ser sidorna en ändring utifrån
                         spara_placering(pl)
                         _SENAST["post"] = (mtime(), kropp.get("klient"))
@@ -17439,19 +17446,19 @@ def main():
             print(foljder.utskrift(d))
         return
     if a.export:
-        lv = littera_varningar()      # exportvakt: fel numrering ska aldrig ut i en handling (ELPLAN_REGLER.md → Armaturlittera)
-        if lv and not a.trots_littera:
-            sys.exit("Exporten avbröts, numreringen av armaturerna stämmer inte:\n  " + "\n  ".join(lv)
-                     + "\nRätta med: python littera.py <uppdragsmapp> --skriv   (eller --trots-littera för en export som inte går ut)")
-        pl, bak = las_placering(), las_bakgrund()
         import namnkontroll
-        fore = copy.deepcopy(pl)
-        try:
-            forberedd = namnkontroll.forbered(sys.modules[__name__], pl, a.godkann_namn)
-        except namnkontroll.NamnAndrade as e:
-            sys.exit(f"{e}\nStämmer ändringarna: --godkann-namn.")
-        if pl != fore:
-            spara_placering(pl)
+        import utlamning
+        with skrivlas():
+            pl, bak = las_placering(), las_bakgrund()
+            fore = copy.deepcopy(pl)
+            try:      # exportvakten: utlämnade namn och armaturlittera (--trots-littera för en export som inte går ut)
+                forberedd = utlamning.hinder(sys.modules[__name__], pl, a.godkann_namn, a.trots_littera)
+            except namnkontroll.NamnAndrade as e:
+                sys.exit(f"{e}\nStämmer ändringarna: --godkann-namn.")
+            except ValueError as e:
+                sys.exit(f"Exporten avbröts. {e}")
+            if pl != fore:
+                spara_placering(pl)
         if a.sb11:
             pl.setdefault("meta", {})["export_sb11"] = True
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))

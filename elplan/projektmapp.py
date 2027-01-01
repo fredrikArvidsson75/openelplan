@@ -182,9 +182,6 @@ def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False, spar
         raise ValueError("Välj granskning eller leverans")
     datum = datum or datetime.date.today().isoformat()
     rot, roller = _rot(E), mall()["roller"]
-    lv = E.littera_varningar()
-    if lv:
-        raise ValueError("Numreringen av armaturerna stämmer inte: " + "; ".join(lv))
     meta = pl.setdefault("meta", {})
     ursprung = copy.deepcopy(pl)
     andrad, stampel = False, ""
@@ -198,7 +195,8 @@ def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False, spar
         stampel = f"Ritningen är stämplad {E.stampeldatum(pl)}"
     import namnkontroll
     fore = copy.deepcopy(pl)
-    forberedd = namnkontroll.forbered(E, pl, godkann_namn)      # binder kabelnumren; stannar om ett utlämnat namn har flyttat
+    import utlamning
+    forberedd = utlamning.hinder(E, pl, godkann_namn)      # binder kabelnumren; stannar om ett utlämnat namn har flyttat
     andrad = andrad or pl != fore
     bak = E.las_bakgrund()
     namn = _filnamn(E.CFG.get("namn") or rot.name)

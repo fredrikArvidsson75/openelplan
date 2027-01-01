@@ -126,9 +126,38 @@ Bara Claude är provat. Uppgifterna om abonnemang är kontrollerade i december 2
 Assistenten kan lägga in rum och uttag. Du ser och rättar i webbläsaren.
 
 Det assistenten lär sig om dig sparas i `mitt_trad/` (tom mall: `trad_mall/`). **Mappen säkerhetskopieras inte av sig
-själv.** Hämtar du en ny version av OpenElplan, flytta med `mitt_trad/`, `mina_regler/`, `mina_projekt/`, `elplan/firma.json` och
-`elplan/logotyp.png`. Har du fyllt på `rumsrecept.json`, `rumsinnehall.json`, `produkter.json` eller `regler.json` i
-`elplan/`, spara undan dem också.
+själv.** Vad du ska ta med vid en ny version står under [Dina filer](#dina-filer).
+
+## Jag vill …
+
+| Jag vill … | Gör så här |
+|---|---|
+| lära mig programmet | knappen **Kom igång** |
+| börja på en ny ritning | **Nytt projekt (PDF, DWG eller DXF) …** |
+| byta till arkitektens nya revision | **Byt underlag**, sedan **Vad ändrades i underlaget?** |
+| se vad som inte är kopplat | **Lösa trådar** |
+| se blad och kopplingar | **Översikt** |
+| rätta något på en utskriven ritning | **Granskning** (i en terminal: `python elplan/granskning.py`) |
+| se vilka regler som styr | **Regler i modellen**, egna regler i `mina_regler/` |
+| få ritning och förteckningar | **Exportera DXF, PDF och material** |
+| lämna ut | **Till granskning**, sedan **Till leverans** |
+| se alla kommandon | `python elplan/elplan.py --help` |
+
+Övriga dokument: [AGENTS.md](AGENTS.md) (för AI-assistenten), [ARKITEKTUR.md](ARKITEKTUR.md) (hur programmet är byggt),
+[KATALOGER.md](KATALOGER.md) (produktkataloger och ljusfiler), [STANDARDER.md](STANDARDER.md) (egna standarder),
+[LUCKOR.md](LUCKOR.md) (vad som saknas), [INTERNATIONELLT.md](INTERNATIONELLT.md) (utanför Sverige),
+[CONTRIBUTING.md](CONTRIBUTING.md) (hjälpa till).
+
+## Dina filer
+
+Det här är ditt. Flytta med det när du hämtar en ny version:
+
+- mapparna `mitt_trad/` (även egna symboler), `mina_regler/`, `mina_projekt/` och dina egna mappar i `projekt/`
+- `min_projektmall.json`, `elplan/firma.json`, `elplan/logotyp.png`
+- `elplan/serier_egna.json`, `elplan/kabeltabeller_egna.py` och dina ljusfiler i `elplan/ljusdata/`
+- det du själv fyllt i: katalogfilerna `elplan/*_katalog.json` och `armaturtyper.json`, `normprodukter.json`, `produkter.json`,
+  `regler.json`, `rumsregler.json`, `rumschecklistor.json`, `rumsrecept.json`, `rumsinnehall.json`
+- databas- och navfiler, om du lagt dem i programmappen
 
 ## Två användare på var sin dator
 

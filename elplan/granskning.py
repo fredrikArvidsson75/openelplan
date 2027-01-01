@@ -862,7 +862,7 @@ def _word_pdf(docx, pdf_namn, tmp):
     return pdf if pdf.exists() else None
 
 
-def kor_intern(projekt_fil, planer=None, byt=False, anledning="ny_version", word=True, ut=None):
+def kor_intern(projekt_fil, planer=None, byt=False, anledning="ny_version", word=True, ut=None, godkann_namn=False):
     """Exporterar serien (projektfilen och planerna i kompletterande_ritningar, parallellt), Word-handlingarna som PDF, och jämför eller byter i Intern Granskning."""
     import subprocess
     ut = Path(ut or UT)
@@ -875,12 +875,26 @@ def kor_intern(projekt_fil, planer=None, byt=False, anledning="ny_version", word
     mapp = [tmp if i == 0 else tmp / f"plan_{i}" for i in range(len(filer))]      # övriga planer i egna mappar: deras bilagor hör inte till den här leveransen
     for m in mapp:
         m.mkdir(exist_ok=True)
-    procs = [(f, subprocess.Popen([sys.executable, "-X", "utf8", str(serie), str(f), str(m)], stdout=open(tmp / f"serie_{i}.log", "w", encoding="utf-8"),
-                                  stderr=subprocess.STDOUT)) for i, (f, m) in enumerate(zip(filer, mapp))]
-    rapport = []
-    for f, p in procs:
+    # med byt hamnar filerna i Intern Granskning: då gäller utlämningsvakten, och planerna körs en i taget eftersom de binder varandras kedjor
+    flaggor = (["--utlamning"] + (["--godkann-namn"] if godkann_namn else [])) if byt else []
+    rapport, procs = [], []
+
+    def vanta(i, f, p):
         if p.wait() != 0:
-            rapport.append(f"FEL: serieexporten för {f.name} avslutades med kod {p.returncode} (se {tmp})")
+            logg = (tmp / f"serie_{i}.log").read_text(encoding="utf-8", errors="replace").strip()
+            rapport.append(f"FEL: serieexporten för {f.name} avslutades med kod {p.returncode}:\n{logg[-1500:]}")
+
+    for i, (f, m) in enumerate(zip(filer, mapp)):
+        with open(tmp / f"serie_{i}.log", "w", encoding="utf-8") as logg:
+            p = subprocess.Popen([sys.executable, "-X", "utf8", str(serie), str(f), str(m), *flaggor], stdout=logg, stderr=subprocess.STDOUT)
+        if byt:
+            vanta(i, f, p)
+            if rapport:
+                return "\n".join(rapport + ["Inget byttes i Intern Granskning. Stämmer namnändringarna: kör om med --godkann-namn."])
+        else:
+            procs.append((i, f, p))
+    for i, f, p in procs:
+        vanta(i, f, p)
     pl0 = E.las_placering()
     egna = {x["leveransnamn"] + ".pdf" for x in E.handlingsregister(pl0) if x.get("extra")}      # planernas ritningar står som egna rader i handlingsförteckningen
     for m in mapp[1:]:
@@ -953,6 +967,7 @@ def main(argv):
     i.add_argument("--byt", action="store_true")
     i.add_argument("--namn", default="ny_version", help="anledning, skrivs i filnamnet i old/")
     i.add_argument("--ingen-word", action="store_true")
+    i.add_argument("--godkann-namn", action="store_true", help="de ändrade namnen är avsiktliga")
     n = ap.parse_args(argv)
     if n.kommando == "intern" and n.placering:
         print("Fel: `intern` exporterar projektets riktiga placering (underprocesserna läser den) och kan inte köras mot en kopia: lämna bort --placering.")
@@ -986,7 +1001,7 @@ def main(argv):
             rita_blad(pl, bak, n.blad, n.pdf).close()
         elif n.kommando == "intern":
             projekt = n.projekt or (E.senaste_fil().read_text(encoding="utf-8").strip() if E.senaste_fil().exists() else "")
-            print(kor_intern(projekt, n.plan, n.byt, n.namn, not n.ingen_word))
+            print(kor_intern(projekt, n.plan, n.byt, n.namn, not n.ingen_word, godkann_namn=n.godkann_namn))
         elif n.kommando == "andra":
             if (n.visa or n.bild or n.kontroll) and not n.torr and not n.angra:
                 kvitto, filer = kor_andra_visa(pl, bak, tolka_atgarder(n.atgarder), n.visa or [], n.namn, gummiband=n.gummiband, kontroll=n.kontroll, bild=n.bild or not n.kontroll)
