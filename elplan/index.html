@@ -420,6 +420,11 @@ const BIP_UTAN_SYMBOL={kabelstege:'UB201',armranna:'UB801',kraftkabel:'WD201',fi
 const KABELLINJER={kraftkabel:'E-KRAFT',fiberkabel:'E-TELE',nodsignalkabel:'E-TELE',givarror:'E-KRAFT',teleror:'E-TELE',tomror:'E-KRAFT',busskabel:'E-TELE',datakabel:'E-TELE',ledlist:'E-BELYSNING'};      // kabel som linje med hänvisning, och dess lager (KABELLINJER i elplan.py)
 function idPrefix(o){if(BIP_UTAN_SYMBOL[o.typ])return BIP_UTAN_SYMBOL[o.typ];const s=symOf(o.typ);if(!s)return null;return s.id_prefix||s.bip||o.typ.toUpperCase()}
 function idSep(o){const s=symOf(o.typ);return s&&typeof s.id_sep==='string'?s.id_sep:'-'}
+function tilldelaUid(){      // dold fast nyckel per objekt (som tilldela_uid): först objektets eget id, en kopia får sitt nya
+  const tagna=new Set(),utan=[];
+  for(const o of PL.objekt){if(typeof o.uid==='string'&&o.uid&&!tagna.has(o.uid))tagna.add(o.uid);else utan.push(o)}
+  for(const o of utan){let u=o.id;while(typeof u!=='string'||!u||tagna.has(u))u=Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('');o.uid=u;tagna.add(u)}
+}
 function tilldelaId(){
   PL.meta=PL.meta||{};const nasta=PL.meta.id_nasta=PL.meta.id_nasta||{};const anv=new Set(),behov=[],hogsta={};
   for(const o of PL.objekt){if(o.bef)continue;const p=idPrefix(o);if(p===null)continue;
@@ -434,6 +439,7 @@ function tilldelaId(){
     for(const sl of Object.values((PL.meta||{}).dragning||{}))for(const d of sl){for(const k of ['fran','till'])if(Object.hasOwn(byt,d[k]))d[k]=byt[d[k]];
       if(d.genom)d.genom=d.genom.map(i=>Object.hasOwn(byt,i)?byt[i]:i)}}
   for(const p in hogsta)nasta[p]=Math.max(nasta[p]||1,hogsta[p]+1);
+  tilldelaUid();      // efter att namnen delats ut: ångringens ögonblicksbild ska ha nycklarna
   return behov.length}
 // Rum ur meta.rum ([{namn,kontur:[x0,y0,x1,y1]}] i mm): kanten räknas innanför, minsta rektangeln vinner, utanför alla = ''.
 function rumFor(x,y){let b=null;for(const r of ((PL.meta||{}).rum||[])){const [x0,y0,x1,y1]=r.kontur;
@@ -2687,11 +2693,17 @@ function uiHojder(){
   });
 }
 function uiAll(){uiGroups();uiSel();uiHojder()}
+// ett utlämnat namn har flyttat: ingenting skrivs förrän ändringen godkänts
+async function medNamnfraga(path,body){
+  try{return await api(path,body)}
+  catch(e){if(!String(e.message).startsWith('Namn har ändrats')||!confirm(e.message+'\n\nÄr ändringarna avsiktliga? OK skriver handlingarna och noterar det i namnfacit.'))throw e;
+    return api(path,{...body,godkann_namn:true})}
+}
 async function paket(sort){
   if(sort==='leverans'&&!(PL.meta||{}).stampeldatum&&!confirm('Första leveransen: ritningen stämplas med dagens datum, och det ändras sedan inte. Fortsätta?'))return;
   const ut=$('#paketstat');ut.textContent='Skriver handlingarna …';
-  try{commitTextInput();await sparaFarskt();const j=await api('/api/paket',{sort,projekt:INFO.aktivt,klient:KLIENT});      // stämpeln i filen hämtas av poll()
-    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ');if(j.foljder)visaFoljder(ut)}
+  try{commitTextInput();await sparaFarskt();const j=await medNamnfraga('/api/paket',{sort,projekt:INFO.aktivt,klient:KLIENT});      // stämpeln i filen hämtas av poll()
+    ut.textContent=[j.filer.length+' filer i '+j.mapp,j.zip,j.stampel,j.namn,...j.obs,...j.inte_med.map(t=>'Inte med: '+t)].filter(Boolean).join(' · ');if(j.foljder)visaFoljder(ut)}
   catch(e){ut.textContent='Gick inte: '+e.message}}
 // följdkontrollen körs i bakgrunden efter en export; raden står kvar tills den är klar
 async function visaFoljder(el){
@@ -2709,8 +2721,8 @@ $('#exp').onclick=async()=>{
   const r=$('#res');r.textContent='Exporterar…';
   try{
     commitTextInput();await sparaFarskt();
-    const j=await api('/api/export',{projekt:INFO.aktivt,klient:KLIENT});      // servern exporterar filen, med andras ändringar
-    let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
+    const j=await medNamnfraga('/api/export',{projekt:INFO.aktivt,klient:KLIENT});      // servern exporterar filen, med andras ändringar
+    let h=`<div class="ok">Klart. Papper ${j.papper}.</div><div style="white-space:pre-wrap">${esc(j.namn||'')}</div><div>DXF: ${j.dxf}</div><div>PDF: ${j.pdf}</div><div>Material (CSV): ${j.csv}</div>${j.kabellista?`<div>Kabellista (CSV): ${j.kabellista}</div>`:''}${j.objektlista?`<div>Objektlista (CSV): ${j.objektlista}</div>`:''}${j.enlinje?`<div>Enlinjeschema (PDF): ${j.enlinje}</div>`:''}${(j.stallverk||[]).map((p,i)=>`<div>Ställverk (${i?'DXF':'PDF'}): ${p}</div>`).join('')}${j.handlingsforteckning?`<div>Handlingsförteckning (Word): ${j.handlingsforteckning}</div>`:''}`;
     if(j.bara_e||j.passmarken.length||j.ram==='underlag'){
       h+='<div style="margin-top:6px;font-size:12px">DXF: '+(j.bara_e?'bara el-lager (ingen bakgrund). ':'')+(j.ram==='underlag'?'Koordinater i underlagets system. ':'Koordinater i projektets system. ')
         +(j.passmarken.length?'Passmärken (lager E-PASS): '+j.passmarken.map(p=>p[0]+' X='+p[1]+' Y='+p[2]).join('; ')+'. ':'')

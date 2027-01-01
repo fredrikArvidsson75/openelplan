@@ -176,7 +176,7 @@ def _handlingar(E, pl, bak, ut):
     return skrivna, inte
 
 
-def paket(E, pl, sort, skede="", status="", datum=None):
+def paket(E, pl, sort, skede="", status="", datum=None, godkann_namn=False):
     """Returnerar {mapp, zip, filer, inte_med, stampel}."""
     if sort not in ("granskning", "leverans"):
         raise ValueError("Välj granskning eller leverans")
@@ -196,6 +196,10 @@ def paket(E, pl, sort, skede="", status="", datum=None):
         meta["stampeldatum"], andrad, stampel = datum, True, f"Stämpeldatum satt till {datum}"
     elif E.stampeldatum(pl):
         stampel = f"Ritningen är stämplad {E.stampeldatum(pl)}"
+    import namnkontroll
+    fore = copy.deepcopy(pl)
+    forberedd = namnkontroll.forbered(E, pl, godkann_namn)      # binder kabelnumren; stannar om ett utlämnat namn har flyttat
+    andrad = andrad or pl != fore
     bak = E.las_bakgrund()
     namn = _filnamn(E.CFG.get("namn") or rot.name)
     if sort == "leverans":
@@ -227,6 +231,7 @@ def paket(E, pl, sort, skede="", status="", datum=None):
                 f.replace(old / f.name)
         for f in ny.iterdir():
             f.replace(mapp / f.name)
+        namnkontroll.bokfor(E, forberedd, sort)
     finally:
         shutil.rmtree(ny, ignore_errors=True)
     if andrad:      # först när paketet finns; någon kan ha ritat medan det skrevs
@@ -245,7 +250,7 @@ def paket(E, pl, sort, skede="", status="", datum=None):
         obs.append("Handlingsförteckningen listar även det som inte kom med")
     if sort == "leverans":
         _logga(E, rot, mapp, datum, skede or meta.get("handling") or "", len(filer))
-    return {"mapp": str(mapp), "zip": str(zfil), "filer": filer, "inte_med": inte, "stampel": stampel, "obs": obs}
+    return {"namn": forberedd["rad"], "mapp": str(mapp), "zip": str(zfil), "filer": filer, "inte_med": inte, "stampel": stampel, "obs": obs}
 
 
 LOGGHUVUD = "| Datum | Skede | Filer | Vart | Mottagare | Anmärkning |"

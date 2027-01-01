@@ -1350,6 +1350,38 @@ def stada_placering(pl, namn="placering.json"):
     return pl
 
 
+def _andligt_tal(v):
+    return isinstance(v, (int, float)) and math.isfinite(v)
+
+
+def _punkt(p):
+    return isinstance(p, (list, tuple)) and len(p) >= 2 and _andligt_tal(p[0]) and _andligt_tal(p[1])
+
+
+def kontrollera_fore_sparning(pl):
+    """Allt som sparas prövas först: ett trasigt värde i filen låser projektet (2027-01-01: text i x gick att spara, sedan gick
+    projektet inte att öppna, kontrollera eller exportera). Strängare än läsningen, så att gamla filer fortfarande öppnas."""
+    stada_placering(pl, "Sparningen stoppades: placeringen")
+    for i, o in enumerate(pl["objekt"], 1):
+        pts = o.get("pts")
+        if pts:
+            ok = isinstance(pts, list) and all(_punkt(p) for p in pts)
+        else:
+            ok = _andligt_tal(o.get("x")) and _andligt_tal(o.get("y"))
+        if not ok:
+            raise ValueError(f"Sparningen stoppades: objekt {i} ({o.get('typ')}) har ett läge som inte är tal i mm")
+    for g, info in (pl.get("grupper") or {}).items():
+        if not isinstance(info, dict):
+            raise ValueError(f"Sparningen stoppades: grupp {g} ska skrivas inom {{}}")
+    rum = (pl.get("meta") or {}).get("rum")
+    if rum is not None and not isinstance(rum, list):
+        raise ValueError("Sparningen stoppades: meta.rum ska vara en lista")
+    for r in rum or []:
+        k = r.get("kontur") if isinstance(r, dict) else None
+        if not (isinstance(k, list) and len(k) == 4 and all(_andligt_tal(v) for v in k)):
+            raise ValueError(f"Sparningen stoppades: rum ska ha kontur [x0, y0, x1, y1]: {r}")
+
+
 def las_placering():
     till_databas()      # en direktändring i filen (skript, AI) noteras
     if PLACERING_FIL.exists():
@@ -1358,7 +1390,9 @@ def las_placering():
         except ValueError as e:
             raise ValueError(f"{PLACERING_FIL.name} går inte att läsa ({e}). Med databas: lägg tillbaka en version med "
                              "--historik och --aterstall NR")
-        return stada_placering(pl, PLACERING_FIL.name)
+        pl = stada_placering(pl, PLACERING_FIL.name)
+        tilldela_uid(pl)      # sidan och ångringens ögonblicksbilder ska ha nycklarna från början
+        return pl
     return ny_placering()
 
 
@@ -1433,7 +1467,28 @@ def tilldela_id(pl):
                     d["genom"] = [byt.get(i, i) for i in d["genom"]]
     for p, n in hogsta.items():
         nasta[p] = max(nasta.get(p, 1), n + 1)
+    tilldela_uid(pl)
     return len(behov)
+
+
+def tilldela_uid(pl):
+    """Varje objekt får en dold fast nyckel (uid) som aldrig visas och aldrig ändras. Namnet (id) kan bytas, av typbyte eller dubblett;
+    nyckeln säger att det är samma sak. Första nyckeln är objektets eget id, samma regel som på sidan (tilldelaUid), så att en fil
+    utan nycklar ger samma nyckel överallt. Är den upptagen, eller saknas id, räknas den ur objektet."""
+    tagna, utan = set(), []
+    for i, o in enumerate(pl.get("objekt", [])):
+        u = o.get("uid")
+        if isinstance(u, str) and u and u not in tagna:
+            tagna.add(u)
+        else:
+            utan.append((i, o))
+    for i, o in utan:
+        u, k = o.get("id"), 0
+        while not isinstance(u, str) or not u or u in tagna:
+            u = hashlib.sha1(f"{o.get('id')}|{o.get('typ')}|{o.get('x')}|{o.get('y')}|{o.get('pts')}|{i}|{k}".encode()).hexdigest()[:10]
+            k += 1
+        o["uid"] = u
+        tagna.add(u)
 
 
 def rum_for(pl, x, y):
@@ -1579,7 +1634,31 @@ def mangder():
     return [{**m, "namn": namn.get(m["typ"], m["typ"])} for m in DATABAS.mangder()] if DATABAS else []
 
 
+def behall_kabellas(data):
+    """Det som bundits försvinner inte vid en sparning: Ctrl+Z, en återställd version eller en gammal sida saknar det, och då förs
+    det över från filen på disken. Samma sak för objektens fasta nyckel."""
+    try:
+        disk = json.loads(PLACERING_FIL.read_text(encoding="utf-8"))
+        meta = disk.get("meta") or {}
+        uid = {o["id"]: o["uid"] for o in disk.get("objekt", []) if o.get("id") and o.get("uid")}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return
+    for o in data.get("objekt", []):
+        if not o.get("uid") and o.get("id") in uid:
+            o["uid"] = uid[o["id"]]
+    for p, n in (meta.get("id_nasta") or {}).items():      # ett utdelat namn delas inte ut igen, inte heller efter Ctrl+Z
+        m = data.setdefault("meta", {}).setdefault("id_nasta", {})
+        m[p] = max(n, m.get(p, 0))
+    for g, d in (meta.get("kabel_las") or {}).items():
+        data.setdefault("meta", {}).setdefault("kabel_las", {}).setdefault(g, {}).update(d)
+    for g, d in (meta.get("kabel_ordning") or {}).items():
+        m = data.setdefault("meta", {}).setdefault("kabel_ordning", {})
+        m[g] = d + [u for u in m.get(g, []) if u not in d]
+
+
 def spara_placering(data):
+    kontrollera_fore_sparning(data)
+    behall_kabellas(data)
     tilldela_id(data)
     PLACERING_FIL.parent.mkdir(parents=True, exist_ok=True)
     tmp = PLACERING_FIL.with_suffix(f".{os.getpid()}.tmp")
@@ -5853,7 +5932,8 @@ def dxf_kabeldata(pl):
     """Kabellistans uppgifter för linjerna i DXF:en: ({(grupp, sträcka i gruppledningar): fält}, {objektets id: fält eller lista av
     fält}). Den andra gäller ritade kabellinjer och rör. Kabel-id är uppdragets: en kompletterande ritning numrerar efter värdens."""
     per_stracka, per_objekt = {}, {}
-    for r in _numrera_efter(_kabellista_egen(pl, data=False), _nummerforskjutning()):
+    egna = _numrera_efter(_kabellista_egen(pl, data=False), _nummerforskjutning())
+    for r in _lasta_nummer(egna, pl, Path(CFG.get("_fil") or "").name):
         falt = {"kabel_id": r["id"], "grupp": r["grupp"], "kabel": r["kabel"],
                 "sakring": r["sakring"], "fran": r["fran"], "till": r["till"],
                 "kabel_langd_m": _sv(r["langd_m"]) if r.get("langd_m") is not None else ""}      # hela kabeln, inte strecket
@@ -5882,7 +5962,12 @@ def _dxf_stigare(pl):
         if o.get("typ") != "kraftkabel" or not o.get("koppling") or g not in antal or antal[g][2] not in har:
             continue
         info = p.get("grupper", {}).get(g, {})
-        kablar = [{"kabel_id": f"{g}-{nr}", "grupp": g, "kabel": grupp_kabeltext(info), "fran": antal[g][2]} for nr in antal[g][1]]
+        las = kabellas(pl).get(g, {})
+
+        def numret(nr):      # samma kabel som i kabellistan: det låsta numret går före
+            return next((v for n, v in las.items() if n.endswith("|" + antal[g][3][nr - 1])), nr)
+
+        kablar = [{"kabel_id": f"{g}-{numret(nr)}", "grupp": g, "kabel": grupp_kabeltext(info), "fran": antal[g][2]} for nr in antal[g][1]]
         ut[o.get("id")] = [{k: v for k, v in f.items() if v} for f in kablar]
     return ut
 
@@ -7683,7 +7768,12 @@ def _kedjor(pl):
         if egen:
             ut[g] = {**egen, "start": (c["x"], c["y"]), "anslutning": ansl[id(c)], "central": c}
             continue
-        cur, noder = (c["x"], c["y"]), []
+        ordning = ((pl.get("meta") or {}).get("kabel_ordning") or {}).get(g) or []
+        plats = {u: i for i, u in enumerate(ordning)}
+        # bundna apparater ligger kvar i sin ordning, även flyttade: en flytt får inte byta namn på en kabel. Nya läggs sist.
+        noder = sorted((o for o in rest if o.get("uid") in plats), key=lambda o: plats[o["uid"]])
+        rest = [o for o in rest if o.get("uid") not in plats]
+        cur = (noder[-1]["x"], noder[-1]["y"]) if noder else (c["x"], c["y"])
         while rest:
             i = min(range(len(rest)), key=lambda j: abs(rest[j]["x"] - cur[0]) + abs(rest[j]["y"] - cur[1]))
             n = rest.pop(i)
@@ -10051,6 +10141,7 @@ GRUPPERA_UTTAGSTYPER = ("uttag1", "uttag_dubbel", "uttag_horn", "uttag_tak", "ar
 def _gruppnamn_nasta(pl, prefix="G"):
     """Nästa lediga namn G<n> (belysning B<n>): fortsätter efter det högsta numret som redan finns (i gruppförteckningen eller på objekt)."""
     finns = set(pl.get("grupper", {})) | {o.get("grupp") for o in pl["objekt"] if o.get("grupp")}
+    finns |= set((pl.get("meta") or {}).get("kabel_las") or {})      # ett utlämnat gruppnamn får inte betyda något annat sedan
     n = max([int(m.group(1)) for g in finns for m in [re.fullmatch(prefix + r"(\d+)", str(g))] if m] or [0])
     while True:
         n += 1
@@ -11110,6 +11201,92 @@ def _nummervard():
     return next(((c, p) for _, c, p in _syskonprojekt() if egen in (c.get("kompletterande_ritningar") or [])), None) if egen else None
 
 
+def las_kabelordningen(pl):
+    """Binder varje grupps kedja i den ordning den har nu (meta.kabel_ordning, per apparatens fasta nyckel). Listan bara växer.
+    Körs vid utlämning. Grupper med egen dragning har redan sin ordning."""
+    tilldela_id(pl)
+    alla = pl.setdefault("meta", {}).setdefault("kabel_ordning", {})
+    for g, k in _kedjor(pl).items():
+        if k.get("egen"):
+            continue
+        d = alla.setdefault(g, [])
+        d.extend(o["uid"] for o in k["noder"] if o["uid"] not in d)
+
+
+def _parnyckel(a, b):
+    """Kabeln mellan två apparater, oavsett riktning: deras fasta nyckel (uid), som är densamma även om namnet byts."""
+    return "|".join(sorted(str(o.get("uid") or o.get("id") or f"{round(o.get('x', 0))},{round(o.get('y', 0))}") for o in (a, b)))
+
+
+def _unika(nycklar):
+    """Två kablar mellan samma par får #2, #3 ..., i listans ordning."""
+    sett, ut = {}, []
+    for n in nycklar:
+        sett[n] = sett.get(n, 0) + 1
+        ut.append(n if n is None or sett[n] == 1 else f"{n}#{sett[n]}")
+    return ut
+
+
+def kabellas(pl):
+    """Skrivs vid leverans."""
+    ut = {}
+    for p in [p for _, _, p in _syskonprojekt()] + [pl]:
+        for g, d in ((p.get("meta") or {}).get("kabel_las") or {}).items():
+            ut.setdefault(g, {}).update(d)
+    return ut
+
+
+def _lasta_nummer(rader, pl, fil):
+    """Efter en leverans behåller en kabel sitt nummer, och en ny sträcka får nästa nummer som aldrig använts. Utan lås rörs
+    ingenting. rader bär _par (kabeln) och vid behov _fil (ritningen den ligger på)."""
+    las = kabellas(pl)
+    if not las:
+        return rader
+    nasta = {g: max(d.values(), default=0) for g, d in las.items()}
+    for g, n in _nya_pa_tidigare(las, fil).items():
+        nasta[g] += n
+    nycklar = _unika([f"{r.get('_fil') or fil}|{r['_par']}" if r.get("_par") else None for r in rader])
+    for r, n in zip(rader, nycklar):
+        g = r["grupp"]
+        if not n or g not in las:
+            continue
+        nr = las[g].get(n)
+        if nr is None:
+            nr = nasta[g] = nasta[g] + 1
+        r["id"] = f"{g}-{nr}"
+    return rader
+
+
+def _nya_pa_tidigare(las, fil):
+    """För en kompletterande ritning: antal ännu inte låsta kablar på värdritningen och dem före den, så att nya nummer inte krockar."""
+    vard = _nummervard()
+    if not vard:
+        return {}
+    cfg, p = vard
+    namn = cfg.get("kompletterande_ritningar") or []
+    egen = Path(CFG["_fil"]).name
+    fore = [(f, pl) for f, c, pl in _syskonprojekt() if egen in (c.get("kompletterande_ritningar") or [])]
+    fore += [(f, pl) for f, _, pl in _syskonprojekt() if f in namn and egen in namn and namn.index(f) < namn.index(egen)]
+    ut = {}
+    for f, pl in fore:
+        for g, k in _gruppkablar(pl).items():
+            if g in las:
+                ut[g] = ut.get(g, 0) + sum(1 for n in k[3] if f"{f}|{n}" not in las[g])
+    return ut
+
+
+def las_kabelnumren(pl):
+    """Skriver kabellistans nummer i meta.kabel_las. Körs vid leverans. Gamla poster ligger kvar, så att ett nummer inte delas ut igen."""
+    las_kabelordningen(pl)
+    rader = _kabellista_rakna(copy.deepcopy(pl), data=False)
+    fil = Path(CFG.get("_fil") or "").name
+    nycklar = _unika([f"{r.get('_fil') or fil}|{r['_par']}" if r.get("_par") else None for r in rader])
+    las = pl.setdefault("meta", {}).setdefault("kabel_las", {})
+    for r, n in zip(rader, nycklar):
+        if n:
+            las.setdefault(r["grupp"], {})[n] = int(r["id"].rsplit("-", 1)[1])
+
+
 def _gruppkablar(pl):
     """{grupp: antal gruppkablar i kabellistans ordning, med central-id för dem som börjar i centralen} utan att ledningarna dras:
     {grupp: (antal, [löpnummer från centralen], central-id)}."""
@@ -11119,10 +11296,11 @@ def _gruppkablar(pl):
     for g, k in _kedjor(pid).items():
         noder, cen = k["noder"], k["central"]
         if not k.get("egen") and all(o["typ"] in BELYSNING_NORMAL and _pa_ranna(pl, o) for o in noder):
-            ut[g] = (1, [1], cen.get("id"))
+            ut[g] = (1, [1], cen.get("id"), ["ranna"])
         else:
             fran = k["fran"] if k.get("egen") else [cen] + noder[:-1]
-            ut[g] = (len(noder), [i + 1 for i, f in enumerate(fran) if f.get("id") == cen.get("id")], cen.get("id"))
+            ut[g] = (len(noder), [i + 1 for i, f in enumerate(fran) if f.get("id") == cen.get("id")], cen.get("id"),
+                     _unika([_parnyckel(f, n) for f, n in zip(fran, noder)]))
     return ut
 
 
@@ -11133,12 +11311,12 @@ def _nummerforskjutning():
     if not vard:
         return {}
     cfg, p = vard
-    ut = {g: n for g, (n, _, _) in _gruppkablar(p).items()}
+    ut = {g: k[0] for g, k in _gruppkablar(p).items()}
     egen = Path(CFG["_fil"]).name
     for f, _, andra in _syskonprojekt():        # tidigare kompletterande ritningar i värdens ordning
         namn = cfg.get("kompletterande_ritningar") or []
         if f in namn and namn.index(f) < namn.index(egen):
-            for g, (n, _, _) in _gruppkablar(andra).items():
+            for g, (n, *_) in _gruppkablar(andra).items():
                 ut[g] = ut.get(g, 0) + n
     return ut
 
@@ -11153,7 +11331,8 @@ def _numrera_efter(rader, forskjutning):
 
 def kabellista(pl, data=True):
     """Se _kabellista_rakna."""
-    return _minnes("kabellista", pl, lambda: _kabellista_rakna(pl, data), extra=data)
+    rader = _minnes("kabellista", pl, lambda: _kabellista_rakna(pl, data), extra=data)
+    return [{k: v for k, v in r.items() if k not in ("_par", "_fil")} for r in rader]
 
 
 def _kabellista_rakna(pl, data=True):
@@ -11161,12 +11340,16 @@ def _kabellista_rakna(pl, data=True):
     grupp och numreras efter den egna planens, övriga kabellinjer sist. Rader utan sträcka (grupp utan apparater på planen) tas inte med."""
     rader = _kabellista_egen(pl, data)
     andra = _kompletterande_placeringar()
+    egen = Path(CFG.get("_fil") or "").name
     if not andra:
-        return _numrera_efter(rader, _nummerforskjutning())
+        return _lasta_nummer(_numrera_efter(rader, _nummerforskjutning()), pl, egen)
     forsta = next((i for i, r in enumerate(rader) if r["grupp"]), 0)
     fore, grupprader = rader[:forsta], [r for r in rader if r["grupp"]]
     ovriga = [r for r in rader[forsta:] if not r["grupp"]]
-    for p in andra:
+    namn = CFG.get("kompletterande_ritningar") or []
+    filer = [f for f, _ in _syskonplaceringar() if f in namn]      # samma ordning som andra
+    for i, p in enumerate(andra):
+        fil = filer[i] if i < len(filer) else f"ritning{i + 2}"
         for r in _kabellista_egen(p, data):
             if not (r["fran"] or r["till"]):
                 continue
@@ -11174,9 +11357,9 @@ def _kabellista_rakna(pl, data=True):
                 ovriga.append(r)
                 continue
             nr = sum(1 for x in grupprader if x["grupp"] == r["grupp"]) + 1
-            grupprader.append({**r, "id": f"{r['grupp']}-{nr}"})
+            grupprader.append({**r, "id": f"{r['grupp']}-{nr}", "_fil": fil})
     ordning = _gruppnamn(med_kompletterande(pl))
-    return fore + sorted(grupprader, key=lambda r: ordning.index(r["grupp"])) + ovriga
+    return _lasta_nummer(fore + sorted(grupprader, key=lambda r: ordning.index(r["grupp"])) + ovriga, pl, egen)
 
 
 def _kabellista_egen(pl, data=True):
@@ -11305,7 +11488,7 @@ def _kabellista_egen(pl, data=True):
             elif k.get("egen") and (fler := strackans_kabeltext(info, k["stracka"][nr - 1].get("ledare"))):
                 egen = {"kabel": fler}
             infalld = bo and not any(monteras_utanpa(o, pl) for o in [fran, *mellan])      # rör i väggen; styr materialraderna
-            rader.append({**grund, **egen, "id": f"{g}-{nr}", "rum": rum_for(pl, till["x"], till["y"]) if "x" in till else "", "infalld": infalld, "utanpa": any(monteras_utanpa(o, pl) for o in [fran, *mellan]), "fran": etikett(fran),
+            rader.append({**grund, **egen, "id": f"{g}-{nr}", "_par": "ranna" if pa_ranna else _parnyckel(fran, till), "rum": rum_for(pl, till["x"], till["y"]) if "x" in till else "", "infalld": infalld, "utanpa": any(monteras_utanpa(o, pl) for o in [fran, *mellan]), "fran": etikett(fran),
                           "till": etikett(till) + (f" (sista av {len(mellan)} på kabeln)" if len(mellan) > 1 else ""),
                           "innehall": innehall(mellan), "antal": len(mellan),
                           "langd_m": round(tot / 1000.0, 1) if ok else None,
@@ -16602,7 +16785,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 if kropp.get("data") and not self._spara_fran_sidan(kropp):
                     return
                 fore = mtime()
-                r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"))
+                r = projektmapp.paket(sys.modules[__name__], las_placering(), kropp.get("sort"), godkann_namn=bool(kropp.get("godkann_namn")))
                 if mtime() != fore:
                     _SENAST["post"] = (mtime(), kropp.get("klient"))
                 import foljder
@@ -16614,16 +16797,18 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, {**d, "text": foljder.utskrift(d)})
             elif self.path == "/api/export":
                 kontrollera_projekt(kropp.get("projekt"))
-                if kropp.get("data"):
-                    if not self._spara_fran_sidan(kropp):
-                        return
-                    pl = kropp["data"]
-                else:
-                    with skrivlas():
-                        pl = las_placering()
-                        if tilldela_id(pl):      # skriv bara när något ändrats, annars ser sidorna en ändring utifrån
-                            spara_placering(pl)
-                            _SENAST["post"] = (mtime(), kropp.get("klient"))
+                if "data" in kropp and not isinstance(kropp["data"], dict):
+                    raise ValueError("Exporten nekades: data är ingen ritning")
+                if kropp.get("data") and not self._spara_fran_sidan(kropp):
+                    return
+                import namnkontroll
+                with skrivlas():
+                    pl = las_placering()
+                    fore = copy.deepcopy(pl)
+                    forberedd = namnkontroll.forbered(sys.modules[__name__], pl, bool(kropp.get("godkann_namn")))
+                    if pl != fore:      # skriv bara när något ändrats, annars ser sidorna en ändring utifrån
+                        spara_placering(pl)
+                        _SENAST["post"] = (mtime(), kropp.get("klient"))
                 bak = las_bakgrund()
                 dxf = exportera_dxf(pl, bak)
                 pdf = exportera_pdf(pl, bak)
@@ -16645,7 +16830,8 @@ class Hanterare(BaseHTTPRequestHandler):
                     hf_varn = [f"Handlingsförteckningen skrevs inte: {e}"]
                 ram, T = export_ram(pl)
                 import foljder
-                self._skicka(200, {"foljder": foljder.vid_export(CFG.get("_fil")), "dxf": str(dxf), "pdf": str(pdf), "csv": str(csv_fil),
+                namnkontroll.bokfor(sys.modules[__name__], forberedd, "export")
+                self._skicka(200, {"namn": forberedd["rad"], "foljder": foljder.vid_export(CFG.get("_fil")), "dxf": str(dxf), "pdf": str(pdf), "csv": str(csv_fil),
                                    "kabellista": str(kabel_csv) if kabel_csv else "",
                                    "objektlista": str(objekt_csv) if objekt_csv else "",
                                    "enlinje": str(enlinje_pdf) if enlinje_pdf else "",
@@ -16789,6 +16975,9 @@ def main():
     ap.add_argument("--ut", metavar="FIL.pdf", help="med --normcentral: PDF-fil att skriva")
     ap.add_argument("--effekt", action="store_true", help="skriv effektsammanställningen (belastningsuppskattningen) ur placeringen och avsluta; inställningarna står i projektfilen under effektsammanstallning")
     ap.add_argument("--trots-littera", action="store_true", help="med --export: exportera fast numreringen av armaturerna inte stämmer (en arbetsexport som inte går ut)")
+    ap.add_argument("--namnkontroll", action="store_true", help="jämför dagens namn med det som lämnats ut; skriver ingenting")
+    ap.add_argument("--godkann-namn", action="store_true", help="med --export, --granskning, --leverans: ändrade namn är avsiktliga; det loggas i namnfacit")
+    ap.add_argument("--dra-om", metavar="GRUPP", help="släpp gruppens bundna kedjeordning så att den dras om; ändrade kabelnummer får godkännas vid nästa export")
     ap.add_argument("--kontroll", action="store_true", help="skriv Lösa trådar och varningarna som JSON och avsluta (ingen server behövs)")
     ap.add_argument("--skap", action="store_true", help="lägg eller märk uttagen vid skåpen på arkitektens plan (DM, K/F, VS/M, KM)")
     ap.add_argument("--skap-torr", action="store_true", help="som --skap men sparar inget")
@@ -16907,7 +17096,7 @@ def main():
         return
     if a.projekt:
         oppna_projekt(a.projekt, spara_senaste=False)
-    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar or a.serier or a.brytarserie or a.material_sok or a.materialkoll):
+    elif not (a.bygg or a.export or a.granskning or a.leverans or a.kontroll or a.namnkontroll or a.dra_om or a.symboler or a.material or a.lagg_in or a.rikta or a.placera or a.placera_torr or a.regler or a.regler_slapp or a.skap or a.skap_torr or a.klasskoder or a.klasskoder_torr or a.recept_lar or a.recept_fyll or a.dorrar or a.fragor or a.innehall or a.underlag or a.underlag_tillampa or a.underlag_spara or a.varfor or a.kopplingar or a.serier or a.brytarserie or a.material_sok or a.materialkoll):
         try:
             s = senaste_fil().read_text(encoding="utf-8").strip() if senaste_fil().exists() else ""
             oppna_projekt(s if s and Path(s).exists() else "", spara_senaste=False)
@@ -17208,9 +17397,30 @@ def main():
         txt = f" (förväntat {fv.get('bredd_mm')} x {fv.get('djup_mm')} mm)" if fv else ""
         print(f"Projekt {CFG['namn']}. Bakgrund byggd: {len(d['figurer'])} figurer. Kontrollmått{txt}: {d['kontroll']}")
         return
+    if a.namnkontroll:
+        import namnkontroll
+        print(namnkontroll.rapport(sys.modules[__name__], las_placering()))
+        return
+    if a.dra_om:
+        with skrivlas():
+            pl = las_placering()
+            d = (pl.get("meta") or {}).get("kabel_ordning") or {}
+            if a.dra_om not in d:
+                sys.exit(f"Gruppen {a.dra_om} har ingen bunden ordning. Bundna: {', '.join(sorted(d)) or 'inga'}")
+            del d[a.dra_om]
+            # direkt till filen: spara_placering skulle föra tillbaka bindningen från disken
+            ersatt = PLACERING_FIL.with_suffix(".tmp")
+            ersatt.write_text(json.dumps(pl, ensure_ascii=False, indent=1), encoding="utf-8")
+            ersatt_fil(ersatt, PLACERING_FIL)
+        print(f"{a.dra_om} dras om från centralen. Ändrade kabelnummer visas vid nästa export och får godkännas.")
+        return
     if a.granskning or a.leverans:
         import projektmapp
-        r = projektmapp.paket(sys.modules[__name__], las_placering(), "leverans" if a.leverans else "granskning", a.skede, a.status)
+        try:
+            r = projektmapp.paket(sys.modules[__name__], las_placering(), "leverans" if a.leverans else "granskning", a.skede, a.status,
+                                  godkann_namn=a.godkann_namn)
+        except ValueError as e:
+            sys.exit(str(e))
         print(f"{len(r['filer'])} filer i {r['mapp']}", *r["filer"], sep="\n  ")
         for t in (r["zip"], r["stampel"], *r["obs"]):
             if t:
@@ -17227,12 +17437,24 @@ def main():
             sys.exit("Exporten avbröts, numreringen av armaturerna stämmer inte:\n  " + "\n  ".join(lv)
                      + "\nRätta med: python littera.py <uppdragsmapp> --skriv   (eller --trots-littera för en export som inte går ut)")
         pl, bak = las_placering(), las_bakgrund()
-        if tilldela_id(pl):
+        import namnkontroll
+        fore = copy.deepcopy(pl)
+        try:
+            forberedd = namnkontroll.forbered(sys.modules[__name__], pl, a.godkann_namn)
+        except namnkontroll.NamnAndrade as e:
+            sys.exit(f"{e}\nStämmer ändringarna: --godkann-namn.")
+        if pl != fore:
             spara_placering(pl)
         if a.sb11:
             pl.setdefault("meta", {})["export_sb11"] = True
         print(f"Projekt {CFG['namn']}:", exportera_dxf(pl, bak), exportera_pdf(pl, bak))
         print("Metadata:", kodkopplingar.skriv_json(sys.modules[__name__], pl, PDF_FIL.with_name(PDF_FIL.stem + "_metadata.json")))
+        # listorna skrivs med ritningen: en gammal kabellista får inte ligga bredvid en ny plan
+        print("Listor:", exportera_material_csv(pl), exportera_kabellista_csv(pl), exportera_kabellista_pdf(pl),
+              exportera_objektlista_csv(pl), exportera_enlinje_pdf(pl))
+        namnkontroll.bokfor(sys.modules[__name__], forberedd, "export")
+        for t in forberedd["besked"]:
+            print("NAMN:", t)
         for v in varningar(pl):
             print("VARNING:", v)
         if nyare_underlagsfiler():

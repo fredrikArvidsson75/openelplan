@@ -1,6 +1,7 @@
 """Databasen ska ge tillbaka exakt det som sparades, i varje version."""
 import copy
 import random
+import json
 import tempfile
 from pathlib import Path
 
@@ -117,8 +118,42 @@ def samtidig_oppning():
             assert all(x.returncode == 0 for x in p), [f[-300:] for f in fel if f][:1]
 
 
+def sparkontroll():
+    """Ett trasigt värde stoppas innan filen skrivs, annars går projektet inte att öppna efteråt."""
+    import elplan
+    elplan.kontrollera_fore_sparning({"objekt": [{"typ": "uttag1", "x": 1, "y": 2}, {"typ": "kabelstege", "pts": [[0, 0], [1, 1]]}],
+                                      "grupper": {"G1": {}}, "meta": {"rum": [{"namn": "Kök", "kontur": [0, 0, 1, 1]}]}})
+    trasiga = [{"objekt": [{"typ": "uttag1", "x": "abc", "y": 2}]}, {"objekt": [{"typ": "uttag1"}]},
+               {"objekt": [{"typ": "uttag1", "x": float("nan"), "y": 2}]}, {"objekt": [{"typ": "kabelstege", "pts": [[0, "a"]]}]},
+               {"objekt": [], "grupper": {"G1": 3}}, {"objekt": [], "meta": {"rum": [{"namn": "Fel", "kontur": [1]}]}}]
+    for pl in trasiga:
+        try:
+            elplan.spara_placering(pl)      # stoppas före filen, så inget skrivs
+        except ValueError as e:
+            assert "Sparningen stoppades" in str(e) or "saknar x och y" in str(e), e
+        else:
+            raise AssertionError(f"godkändes: {pl}")
+
+
+def kabellaskontroll():
+    """Ctrl+Z och återställning sparar en version utan låset; numren ska ligga kvar ändå."""
+    import elplan
+    fil = elplan.PLACERING_FIL
+    with tempfile.TemporaryDirectory() as d:
+        elplan.PLACERING_FIL = Path(d) / "placering.json"
+        try:
+            elplan.PLACERING_FIL.write_text(json.dumps({"meta": {"kabel_las": {"G1": {"a|b": 1}}}}), encoding="utf-8")
+            for data in ({"objekt": []}, {"objekt": [], "meta": {"kabel_las": {"G1": {"c|d": 2}}}}):
+                elplan.behall_kabellas(data)
+                assert data["meta"]["kabel_las"]["G1"]["a|b"] == 1, data
+        finally:
+            elplan.PLACERING_FIL = fil
+
+
 if __name__ == "__main__":
     run()
     samtidig_oppning()
     postgres_oversattning()
+    sparkontroll()
+    kabellaskontroll()
     print("Alla tester klarade")

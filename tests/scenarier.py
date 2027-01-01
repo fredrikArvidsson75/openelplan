@@ -621,7 +621,9 @@ def utdata_egen_symbol(c):
     c.pa(p, "--export")
     assert "Kamera" in pdf_text(c.arbete(p, "*_El_plan_prelim.pdf"))
     (c.tmp / "egna_symboler.json").write_text("{halv", encoding="utf-8")
-    c.pa(p, "--export")
+    # utan den egna symbolen får kameran den inbyggdas namn: ett utlämnat namn byts inte utan godkännande
+    assert "Namn har ändrats" in c.pa(p, "--export", ok=False)
+    c.pa(p, "--export", "--godkann-namn")
 
 
 @scenario
