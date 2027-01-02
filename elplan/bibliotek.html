@@ -46,7 +46,7 @@ någonstans. Läs leverantörens villkor innan du sparar filer.</p>
   <label>Leverantör <select id="vems"></select></label>
   <input type="file" id="fil" multiple accept=".ldt,.ies,.zip,.csv,.pdf,.xlsx,.xml,.ifc,.dwg,.dxf">
  </div>
- <div class="dampad">eller släpp filerna här. Ljusfiler och zip läses direkt, en produktlista i CSV kopplar du nedan. Övriga sparas bara.</div>
+ <div class="dampad">eller släpp filerna här. Ljusfiler och zip läses direkt, en produktlista i CSV kopplar du nedan. Övriga sparas bara.<br>Vilken armatur som använder en ljusfil anges i projektfilen (fältet <code>ldt</code>), till exempel av din AI.</div>
 </div>
 <div id="besked"></div>
 <div id="csv"></div>
@@ -151,7 +151,7 @@ async function koppla(fil) {
     const r = await post("/api/bibliotek/koppla", {fil, kolumner});
     $("csv").replaceChildren();
     await ladda();
-    visa("Klart. " + r.produkter + " produkter i dina kataloger går att söka bland materialen.");
+    visa("Klart. " + r.produkter + " produkter inlästa. De hittas med materialsökningen (kommandot --material-sök, eller fråga din AI).");
   })}));
   $("csv").replaceChildren(ruta);
 }

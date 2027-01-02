@@ -264,12 +264,17 @@ def produkter():
 
 
 def varning_land():
-    """Text när valet inte är svenskt: kontrollerna får då inte läsas som godkännande. None för Sverige eller inget val."""
-    land = val()["land"]
+    """Text när valet inte är svensk el: kontrollerna får då inte läsas som godkännande. None för svensk el eller inget val."""
+    v = val()
+    land, yrke = v["land"], v["yrke"]
+    ut = []
+    if yrke and yrke != "el":
+        ut.append("Kabelberäkningen och kontrollerna gäller elinstallationer. De säger inget om "
+                  + ("VVS." if yrke == "vvs" else "ditt område."))
     if land and land != "SE":
-        return ("Kabelberäkningen och kontrollerna bygger på svenska regler. De säger inget om vad som gäller i "
-                + grund()["lander"].get(land, land) + ".")
-    return None
+        ut.append("Kabelberäkningen och kontrollerna bygger på svenska regler. De säger inget om vad som gäller i "
+                  + grund()["lander"].get(land, land) + ".")
+    return " ".join(ut) or None
 
 
 def lage():
