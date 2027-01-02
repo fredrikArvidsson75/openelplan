@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mina kataloger</title>
+<style>
+ body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:24px;max-width:860px;color:#1c1c1c;background:#fff}
+ h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 8px}
+ .dampad{color:#666} .kort{border:1px solid #d5d5d5;border-radius:8px;padding:12px 14px;margin:8px 0}
+ select,input,button{font:inherit;padding:6px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;color:inherit}
+ button{cursor:pointer} .rad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #e5e5e5;padding:5px 8px;text-align:left;vertical-align:top}
+ #slapp{border:2px dashed #aaa;border-radius:8px;padding:18px;text-align:center}
+ #varning{background:#fff4d6;border:1px solid #e3c36a;border-radius:8px;padding:10px 12px;margin:12px 0}
+ #besked{margin:10px 0;white-space:pre-line}
+ @media (prefers-color-scheme:dark){a{color:#8ec7ff}body,select,input,button{background:#1b1b1b;color:#eee}.dampad{color:#aaa}
+  .kort,td,th{border-color:#444}#varning{background:#3a3217;border-color:#7a672a}}
+</style>
+</head>
+<body>
+<p><a href="/">← Till ritningen</a></p>
+<h1>Mina kataloger</h1>
+<p class="dampad">Du hämtar filerna hos leverantören och läser in dem här. Programmet hämtar ingenting själv och skickar ingenting
+någonstans. Läs leverantörens villkor innan du sparar filer.</p>
+
+<div class="rad">
+ <label>Land <select id="land"></select></label>
+ <label>Område <select id="yrke"></select></label>
+ <button id="spara">Spara valet</button>
+ <button id="nej">Nej tack</button>
+</div>
+<div id="varning" hidden></div>
+
+<h2>Leverantörer</h2>
+<div id="lev"></div>
+<div class="rad">
+ <input id="nyttnamn" placeholder="Egen leverantör">
+ <input id="nysida" placeholder="https://… (valfritt)" size="30">
+ <button id="lagg">Lägg till</button>
+</div>
+
+<h2>Läs in filer</h2>
+<div id="slapp">
+ <div class="rad" style="justify-content:center">
+  <label>Leverantör <select id="vems"></select></label>
+  <input type="file" id="fil" multiple accept=".ldt,.ies,.zip,.csv,.pdf,.xlsx,.xml,.ifc,.dwg,.dxf">
+ </div>
+ <div class="dampad">eller släpp filerna här. Ljusfiler och zip läses direkt, en produktlista i CSV kopplar du nedan. Övriga sparas bara.</div>
+</div>
+<div id="besked"></div>
+<div id="csv"></div>
+
+<h2>Inlästa filer</h2>
+<div id="filer"></div>
+<p class="dampad" id="mapp"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const FALTNAMN = {namn: "Namn", artikelnr: "Artikelnummer", e_nr: "E-nummer (valfritt)", tillverkare: "Tillverkare", lank: "Länk"};
+let L;
+
+function el(tag, text, attr) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  Object.assign(e, attr || {});
+  return e;
+}
+
+async function anrop(vag, kropp, huvuden) {
+  const svar = await fetch(vag, kropp === undefined ? {} : {method: "POST", body: kropp, headers: huvuden || {}});
+  const d = await svar.json();
+  if (d.fel) throw new Error(d.fel);
+  return d;
+}
+const post = (vag, d) => anrop(vag, JSON.stringify(d), {"Content-Type": "application/json"});
+const visa = t => $("besked").textContent = t;
+const forsok = f => async (...a) => { try { await f(...a); } catch (e) { visa(e.message); } };
+
+function val(select, alternativ, valt) {
+  select.replaceChildren(el("option", "Välj…", {value: ""}),
+    ...Object.entries(alternativ).map(([k, n]) => el("option", n, {value: k, selected: k === valt})));
+}
+
+async function ladda() {
+  L = await anrop("/api/bibliotek");
+  val($("land"), L.lander, L.val.land);
+  val($("yrke"), L.yrken, L.val.yrke);
+  $("varning").hidden = !L.varning;
+  $("varning").textContent = L.varning || "";
+  $("lev").replaceChildren(...L.leverantorer.map(x => {
+    const k = el("div", null, {className: "kort"});
+    k.append(el("strong", x.namn), el("div", x.hamta || "", {className: "dampad"}));
+    if (x.sida) k.append(el("a", "Öppna sidan", {href: x.sida, target: "_blank", rel: "noopener noreferrer"}));
+    return k;
+  }));
+  if (!L.leverantorer.length) $("lev").append(el("p", "Inga förslag för det här valet. Lägg till dina egna nedan.", {className: "dampad"}));
+  const vald = $("vems").value;
+  $("vems").replaceChildren(...L.leverantorer.map(x => el("option", x.namn, {value: x.id, selected: x.id === vald})));
+  const tabell = el("table");
+  for (const f of [...L.filer].reverse()) {
+    const tr = el("tr");
+    const status = f.inlast ? (f.kolumner ? "produktlista" : "ljusfil") : "sparad, inte inläst";
+    tr.append(el("td", f.fil), el("td", status), el("td", f.datum));
+    const td = el("td");
+    if (f.fil.endsWith(".csv")) td.append(el("button", "Koppla kolumner", {onclick: forsok(() => koppla(f.fil))}));
+    tr.append(td);
+    tabell.append(tr);
+  }
+  $("filer").replaceChildren(L.filer.length ? tabell : el("p", "Inga än.", {className: "dampad"}));
+  $("mapp").textContent = "Filerna ligger i " + L.mapp;
+}
+
+const lasIn = forsok(async filer => {
+  const lev = $("vems").value;
+  if (!lev) throw new Error("Välj land och område, eller lägg till en leverantör, först.");
+  const rader = [];
+  let csvfil = null;
+  for (const f of filer) {
+    visa("Läser in " + f.name + "…");
+    try {
+      const d = await anrop("/api/bibliotek/fil", f, {"X-Filnamn": encodeURIComponent(f.name), "X-Leverantor": encodeURIComponent(lev)});
+      for (const s of d.sparade) {
+        rader.push((s.inlast ? "Inläst: " : "Sparad, inte inläst: ") + s.fil);
+        if (s.fil.endsWith(".csv")) csvfil = s.fil;
+      }
+      rader.push(...d.redan.map(n => "Fanns redan: " + n), ...d.hoppade.map(n => "Hoppades över: " + n));
+    } catch (e) { rader.push(f.name + ": " + e.message); }
+  }
+  await ladda();
+  visa(rader.join("\n"));
+  if (csvfil) await koppla(csvfil);
+});
+
+async function koppla(fil) {
+  const d = await post("/api/bibliotek/kolumner", {fil});
+  const ruta = el("div", null, {className: "kort"});
+  ruta.append(el("strong", "Koppla kolumnerna i " + fil), el("div", d.rader + " rader", {className: "dampad"}));
+  const tidigare = (L.filer.find(f => f.fil === fil) || {}).kolumner || {};
+  const valen = {};
+  for (const falt of L.falt) {
+    const s = el("select");
+    val(s, Object.fromEntries(d.kolumner.map(k => [k, k])), tidigare[falt]);
+    valen[falt] = s;
+    const rad = el("div", null, {className: "rad"});
+    rad.append(el("span", FALTNAMN[falt] || falt), s);
+    ruta.append(rad);
+  }
+  ruta.append(el("button", "Läs in produkterna", {onclick: forsok(async () => {
+    const kolumner = Object.fromEntries(Object.entries(valen).map(([k, s]) => [k, s.value]));
+    const r = await post("/api/bibliotek/koppla", {fil, kolumner});
+    $("csv").replaceChildren();
+    await ladda();
+    visa("Klart. " + r.produkter + " produkter i dina kataloger går att söka bland materialen.");
+  })}));
+  $("csv").replaceChildren(ruta);
+}
+
+$("spara").onclick = forsok(async () => { await post("/api/bibliotek/val", {land: $("land").value, yrke: $("yrke").value}); visa("Sparat."); await ladda(); });
+$("nej").onclick = forsok(async () => { await post("/api/bibliotek/val", {land: "", yrke: ""}); location.href = "/"; });
+$("lagg").onclick = forsok(async () => {
+  if (!L.val.land || !L.val.yrke) throw new Error("Välj och spara land och område först.");
+  await post("/api/bibliotek/leverantor", {namn: $("nyttnamn").value, sida: $("nysida").value});
+  $("nyttnamn").value = $("nysida").value = "";
+  await ladda();
+});
+$("fil").onchange = async e => { await lasIn([...e.target.files]); e.target.value = ""; };
+$("slapp").ondragover = e => e.preventDefault();
+$("slapp").ondrop = e => { e.preventDefault(); lasIn([...e.dataTransfer.files]); };
+forsok(ladda)();
+</script>
+</body>
+</html>

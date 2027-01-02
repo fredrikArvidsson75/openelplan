@@ -17,6 +17,9 @@ elplan/firma.json
 elplan/logotyp.png
 kabeltabeller_egna.py
 
+# Filer du själv har hämtat hos leverantörer: publiceras aldrig
+mina_kataloger/
+
 # Dina egna regler och inlagda standarder: publiceras aldrig
 mina_regler/
 

@@ -1,8 +1,21 @@
 # Produktkataloger och ljusfiler
 
 Katalogfilerna (`*_katalog.json`) i `elplan/` är tomma. Materialregistret (`serier.json`, `produktexempel.json`) innehåller
-exempel på artikelnummer med källa; kontrollera dem innan du beställer. Katalogfilerna är tomma, och ljusfiler (LDT) hämtar du
-själv hos tillverkaren och lägger i `elplan/ljusdata/`. `elplan/ljusdata/exempel/` innehåller en påhittad armatur.
+exempel på artikelnummer med källa; kontrollera dem innan du beställer.
+
+## Dina egna kataloger
+
+Programmet hämtar ingenting hos någon leverantör. Du laddar ner filerna i webbläsaren och läser in dem på sidan
+**Mina kataloger** (`/bibliotek`). Första gången frågar programmet efter land och yrkesområde, och du kan svara nej.
+
+| Filtyp | Vad som händer |
+|---|---|
+| `.ldt`, `.ies` (även i zip) | ljusberäkningen kan använda filen: ange `bibliotek/<leverantör>/<fil>` i fältet `ldt` |
+| `.csv` | du kopplar kolumnerna, och produkterna går att söka bland materialen |
+| `.pdf`, `.xlsx`, `.xml`, `.ifc`, `.dwg`, `.dxf` | sparas med datum, läses inte |
+
+Filerna ligger i `mina_kataloger/`, som inte skrivs över vid en uppdatering och aldrig kommer med till GitHub. Läs
+leverantörens villkor innan du sparar filer.
 
 | Tillverkare | Adress |
 |---|---|

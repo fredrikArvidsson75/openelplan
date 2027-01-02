@@ -563,6 +563,16 @@ def _text_inne(geom, g):
 _SYMBOLER_CACHE = {}
 
 
+def _egna_lager(lista):
+    """Lägger in ritningslager som bara egna symboler använder (till exempel för ett annat yrke). Utan det kraschade exporten.
+    Symbolen får ange färgen som "farg": [r, g, b] med värden 0–1."""
+    for s in lista:
+        if s.get("lager") and s["lager"] not in LAGER:
+            farg = s.get("farg")
+            LAGER[s["lager"]] = (7, tuple(farg) if isinstance(farg, list) and len(farg) == 3 else (0.15, 0.15, 0.15))
+    return lista
+
+
 def symboler():
     """Symbolerna, inlästa på nytt bara när symboler.json eller projektets apparatmontage ändrats (förut en filläsning per anrop,
     57 per varningsberäkning). Varje anropare får en egen lista med egna symbolordböcker (grunda kopior): en tilldelning på en
@@ -572,7 +582,7 @@ def symboler():
     m = (fil.stat().st_mtime_ns, egna_symboler.stampel(), apparatmontage())
     post = _SYMBOLER_CACHE.get("p")      # nyckel och värde i samma post: flera trådar läser medan en annan byter
     if not post or post[0] != m:
-        post = _SYMBOLER_CACHE["p"] = (m, _montera(egna_symboler.lagg_pa(json.loads(fil.read_text(encoding="utf-8")))["symboler"]))
+        post = _SYMBOLER_CACHE["p"] = (m, _egna_lager(_montera(egna_symboler.lagg_pa(json.loads(fil.read_text(encoding="utf-8")))["symboler"])))
     return [dict(s) for s in post[1]]
 
 
@@ -582,7 +592,7 @@ kodkopplingar.symbolkalla = symboler
 def symbolbibliotek():
     """Symboler + kategorier, till sidans palett."""
     d = egna_symboler.lagg_pa(json.loads((HERE / "symboler.json").read_text(encoding="utf-8")))
-    return {"kategorier": d.get("kategorier", []), "symboler": _montera(d["symboler"])}
+    return {"kategorier": d.get("kategorier", []), "symboler": _egna_lager(_montera(d["symboler"]))}
 
 
 # ----------------------------------------------------------------- bakgrund ur PDF
@@ -1014,7 +1024,7 @@ def _ur_vaggen(pts, hem, s, band, fria=()):
 
 def vagg_ledning_varningar(pl):
     """En varning per grupp vars enkla ledning går längs inne i en vägg."""
-    if not (pl.get("meta") or {}).get("dragning"):
+    if not (pl.get("meta") or {}).get("dragning") or not dragning_ritas(pl):
         return []
     s, band = _rits(pl), _bakgrundens_vaggband()
     fria = [f for rad in pl["meta"]["dragning"].values() for st in rad for f in _fria_i_vagg(st)]
@@ -6898,6 +6908,12 @@ def _klipp_borjan(pts, inne):
     return pts
 
 
+def dragning_ritas(pl):
+    """Falskt när meta.dragning_ritas är false: de egna dragningarna räknas (längder, kabellista, felbortkoppling) men ritas inte
+    på bladen. För ett uppdrag vars blad inte visar gruppledningar, där en enda grupp annars fick linjer och resten inga."""
+    return (pl.get("meta") or {}).get("dragning_ritas") is not False
+
+
 def egen_dragning_ritning(pl, s, grupper=None, bladet=None):
     """Det som ritas i PDF och DXF för grupper med egen dragning (meta.dragning): {"delar": [{"pts", "grupper", "antal"}], "marken":
     [ledarmärke]}. Delarna är samma som i Elplans skärmbild (ledningsdelar: tjockis där flera matare går samma väg, 45° där en matning
@@ -6905,7 +6921,7 @@ def egen_dragning_ritning(pl, s, grupper=None, bladet=None):
     bladets egna objekt: bara de kapar ledningar.
      Grupper utan egen dragning ritas inte här (det automatiska stråket är ingen dragningsväg)."""
     egna = (pl.get("meta") or {}).get("dragning") or {}
-    if not egna:
+    if not egna or not dragning_ritas(pl):
         return {"delar": [], "marken": []}
     alla = gruppledningar(pl)
     led = {g: r for g, r in alla.items() if g in egna and (grupper is None or g in grupper)}
@@ -6954,6 +6970,8 @@ def dragning_varningar(pl):
         ur = [str(d.get("till")) for d in strackor if c is not None and d.get("fran") == c.get("id")]
         if len(ur) > 1:
             v.append(f"Dragning {g}: {len(ur)} kablar ur centralen (till {', '.join(ur)}). En grupp går in i tjockisen med en kabel: förgrena i en dosa.")
+    if not dragning_ritas(pl):      # inget ritas: varningarna om hur ledningarna ser ut gäller inte, de om ledare och utplacering gör det
+        return v + fast_fas_varningar(pl) + ram_ledare_varningar(pl) + utplacering_varningar(pl)
     centraler = {o.get("id") for o in pl.get("objekt", []) if o.get("typ") in ENLINJE_TYPER}
     for g in sorted({str(o.get("grupp")) for o in pl.get("objekt", []) if o.get("grupp") and not o.get("dold") and not o.get("bef")
                      and o.get("id") not in centraler and o.get("typ") not in ENLINJE_TYPER + ("text", "kabelstege", "markror", "armranna")
@@ -7076,7 +7094,7 @@ def ledningskontroll_varningar(pl):
     ände in i ett uttags sida eller framsida, högst två ledningar in i ett uttag, ingen korsning utan glapp och inga ledningar ovanpå
     varandra. En varning per sort och grupp eller grupppar, med en punkt att titta på."""
     egna = (pl.get("meta") or {}).get("dragning") or {}
-    if not egna:
+    if not egna or not dragning_ritas(pl):
         return []
     karta, s = _symbolkarta(), _rits(pl)
     objekt = {o.get("id"): o for o in pl.get("objekt", []) if o.get("id")}
@@ -10186,6 +10204,10 @@ def _ljusfil(sokvag):
     så att projektfilen fungerar på varje dator), eller absolut. None om fältet är tomt eller filen saknas."""
     if not sokvag:
         return None
+    import bibliotek                  # användarens egna kataloger går före det som ligger med programmet
+    egen = bibliotek.sok(sokvag)
+    if egen:
+        return egen
     for bas in (MODELL, Path(__file__).resolve().parent):
         k = Path(bas) / sokvag
         if k.exists():
@@ -11554,7 +11576,7 @@ def nodsignalkabel_typ():
 def _med_paslag(plan, lodratt, reserv, paslag):
     """(hela längden, marginalen) i mm: reserven plus påslaget i procent på allt. Marginalen är det kolumnen Reserv visar."""
     tot = (plan + lodratt + reserv) * (1 + paslag / 100.0)
-    return tot, tot - plan - lodratt
+    return tot, round(tot - plan - lodratt, 3)
 
 
 TELE_STATIV = ("telestativ",)      # teleträdets noder; inte i FORDELNINGSTYPER (huvudledningsschemat och selektiviteten är elens)
@@ -16614,6 +16636,11 @@ class Hanterare(BaseHTTPRequestHandler):
                 self._skicka(200, egenkontroll_data(las_placering()))
             elif url.path == "/api/tb":
                 self._skicka(200, tb_status())
+            elif url.path == "/bibliotek":
+                self._skicka(200, (HERE / "bibliotek.html").read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/api/bibliotek":
+                import bibliotek
+                self._skicka(200, bibliotek.lage())
             elif url.path == "/krav":
                 self._skicka(200, (HERE / "krav.html").read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/karta" and (HERE / "systemkarta.html").exists():          # hur Elplans delar hänger ihop: statisk, handskriven sida (test_elplan.py larmar när den halkar efter)
@@ -16708,11 +16735,36 @@ class Hanterare(BaseHTTPRequestHandler):
                 import ifc_vy
                 self._skicka(200, ifc_vy.spara_uppladdning(urllib.parse.unquote(self.headers.get("X-Filnamn", "uppladdad.ifc")), rå))
                 return
+            if self.path == "/api/bibliotek/fil":         # en fil användaren själv har hämtat hos en leverantör
+                import bibliotek
+                rubrik = lambda n: urllib.parse.unquote(self.headers.get(n, ""))
+                try:
+                    self._skicka(200, bibliotek.importera(rubrik("X-Filnamn"), rå, rubrik("X-Leverantor"), rubrik("X-Kalla")))
+                except ValueError as e:
+                    self._skicka(200, {"fel": str(e)})
+                return
             if self.path == "/api/underlag/ladda":
                 fn = urllib.parse.unquote(self.headers.get("X-Filnamn", "underlag.pdf"))
                 self._skicka(200, underlag_ladda(fn, rå))
                 return
             kropp = json.loads(rå.decode("utf-8")) if rå else {}
+            if self.path.startswith("/api/bibliotek/"):
+                import bibliotek
+                try:
+                    vad = self.path.rsplit("/", 1)[1]
+                    if vad == "val":
+                        self._skicka(200, bibliotek.satt_val(kropp.get("land"), kropp.get("yrke")))
+                    elif vad == "leverantor":
+                        self._skicka(200, bibliotek.lagg_till_leverantor(kropp.get("namn", ""), kropp.get("sida", "")))
+                    elif vad == "kolumner":
+                        self._skicka(200, bibliotek.csv_kolumner(kropp.get("fil", "")))
+                    elif vad == "koppla":
+                        self._skicka(200, {"produkter": bibliotek.koppla_csv(kropp.get("fil", ""), kropp.get("kolumner"))})
+                    else:
+                        self._skicka(404, {"fel": "okänd adress"})
+                except ValueError as e:
+                    self._skicka(200, {"fel": str(e)})
+                return
             if self.path == "/api/underlag/snap":
                 self._skicka(200, {"punkt": underlag_snap(kropp["id"], float(kropp["x"]), float(kropp["y"]),
                                                           float(kropp.get("tol", 8)))})
@@ -17303,8 +17355,10 @@ def main():
     if a.kontroll:
         sakra_bakgrund()
         pl = las_placering()
-        import rumskrav
-        print(json.dumps({"losa_tradar": [{"kategori": f["kategori"], "text": f["text"]} for f in losa_trad(pl)],
+        import bibliotek, rumskrav
+        land = bibliotek.varning_land()
+        print(json.dumps({**({"obs": land} if land else {}),
+                          "losa_tradar": [{"kategori": f["kategori"], "text": f["text"]} for f in losa_trad(pl)],
                           "varningar": okanda_typer(pl) + varningar(pl),
                           "inte_kontrollerat": rumskrav.inte_provat(pl)}, ensure_ascii=False, indent=1))
         return

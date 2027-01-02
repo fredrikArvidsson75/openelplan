@@ -40,6 +40,22 @@ Servern svarar på `http://127.0.0.1:8765/` (ändra med `--port`). Kör den i ba
 öppnas det senast använda. Utan server fungerar `--kontroll`, `--rikta` och `--export`. Svaret står i standardutmatningen; varningar går till
 felutmatningen.
 
+## Annat land eller annat yrke
+
+Användaren behöver inte vara svensk eller elprojektör. Fråga vid början av ett uppdrag om land och yrke, och läs
+`mina_kataloger/val.json` om den finns. Är det inte svensk el, anta ingenting ur det svenska: be om underlaget.
+
+| Be om | Spara i |
+|---|---|
+| symboler, gärna en exempelritning med förklaring | `mitt_trad/egna_symboler.json` |
+| hur saker märks, vilka blad som ingår, skalor, pappersformat, enheter, lagernamn | `mitt_trad/kunskap/` |
+| regler och mått, med källa | `mina_regler/` |
+| produktlistor och ljusfiler | användaren läser in dem på sidan **Mina kataloger** |
+
+Säg rakt ut vad programmet inte gör för dem: kabelberäkningen och kontrollerna bygger på svenska elregler, ledningar och
+centraler är gjorda för el, och det finns inga rördimensioner, flöden, tum eller AWG. En tom varningslista betyder då
+inte att något är kontrollerat. Saknas en funktion: säg det, och föreslå en ändring i koden eller en ändringsbegäran.
+
 ## Var en ändring hör hemma
 
 | Användaren vill | Lägg den i | Överlever en uppdatering |

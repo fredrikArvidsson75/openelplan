@@ -154,7 +154,7 @@ Det här är ditt. Flytta med det när du hämtar en ny version:
 
 - mapparna `mitt_trad/` (även egna symboler), `mina_regler/`, `mina_projekt/` och dina egna mappar i `projekt/`
 - `min_projektmall.json`, `elplan/firma.json`, `elplan/logotyp.png`
-- `elplan/serier_egna.json`, `elplan/kabeltabeller_egna.py` och dina ljusfiler i `elplan/ljusdata/`
+- `elplan/serier_egna.json`, `elplan/kabeltabeller_egna.py` och dina ljusfiler i `elplan/ljusdata/` och mappen `mina_kataloger/`
 - det du själv fyllt i: katalogfilerna `elplan/*_katalog.json` och `armaturtyper.json`, `normprodukter.json`, `produkter.json`,
   `regler.json`, `rumsregler.json`, `rumschecklistor.json`, `rumsrecept.json`, `rumsinnehall.json`
 - databas- och navfiler, om du lagt dem i programmappen

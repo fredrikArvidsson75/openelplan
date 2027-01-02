@@ -104,6 +104,9 @@ body.eget #bollhuvud{cursor:default}
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div id="bibfraga" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;max-width:min(640px,92vw);background:#1d2025;color:#e8e8e8;border:1px solid #777;border-radius:8px;padding:10px 14px;font-size:13px">
+  <span id="bibtext"></span> <a id="biblank" href="/bibliotek" style="color:#8ec7ff">Välj land och område</a> <button id="bibnej" type="button">Nej tack</button>
+</div>
 <button id="bollbtn" type="button" title="Siffrorna i bollarna och vad som står vid dem, för bladet som visas">Bollar</button>
 <div id="bollruta" hidden>
   <div id="bollhuvud"><b>Bollar</b><button id="bollut" type="button" title="Lägger listan i ett eget fönster, till exempel på en andra skärm">Öppna separat</button><button id="bollstang" type="button" title="Stäng listan">✕</button></div>
@@ -119,6 +122,7 @@ body.eget #bollhuvud{cursor:default}
   <button id="egenkontroll" style="width:100%;margin-top:2px" title="Egenkontrollen El och Tele: listan ur UPPDRAG.md §3, med fakta ur planen bredvid de punkter OpenElplan kan uttala sig om. Du bockar av och markerar ET. Öppnas i en ny flik.">Egenkontroll</button>
   <button id="regelbtn" style="width:100%;margin-top:2px" title="Visar vad som gäller i varje rum, även innan något är ritat. Klicka i ett rum.">Regler i modellen</button>
   <button id="kravbtn" style="width:100%;margin-top:2px" title="Beställarens handlingar och projektets krav: vilka handlingar som är lästa, kraven ur dem med sida och citat, och vad som avslagits i projektet. Sidan läser bara.">Krav och handlingar</button>
+  <button id="bibbtn" style="width:100%;margin-top:2px" title="Filer du själv har hämtat hos leverantörer: ljusfiler och produktlistor. Öppnas i en ny flik." onclick="window.open('/bibliotek','_blank')">Mina kataloger</button>
   <button id="modellbtn" style="width:100%;margin-top:2px" title="Öppnar IFC-filer (till exempel arkitektens modell eller elmodellen) i webbläsaren med snittlåda, våningar, klasser och sök. Öppnas i en ny flik.">IFC-modell (3D, snitt)</button>
   <button id="ifcbtn" style="width:100%;margin-top:2px" title="Skriver det placerade som IFC 2x3, med väggar ur underlaget, i utskriftsmappen. Objekt utan höjd tas inte med.">IFC-export</button>
   <div id="ifcstat" style="font-size:11px;color:var(--dim);overflow-wrap:anywhere"></div>
@@ -2798,6 +2802,13 @@ async function ladda(){
   for(const [namn,u] of Object.entries(UTE))u.win.document.title=eget_titel(namn);      // projektet kan ha bytts
   syncMetaUI();hamtaRutter();FORE=null;await foreLadda();redraw();
 }
+// Frågar en gång om land och område. Varnar när valet inte är svenskt, så att kontrollerna inte läses som godkännande.
+api('/api/bibliotek').then(b=>{
+  if(b.val.fragad&&!b.varning)return;
+  $('#bibtext').textContent=b.varning||'Vill du lägga in underlag från dina leverantörer?';
+  $('#biblank').hidden=!!b.varning;$('#bibnej').textContent=b.varning?'Stäng':'Nej tack';$('#bibfraga').hidden=false;
+  $('#bibnej').onclick=()=>{$('#bibfraga').hidden=true;if(!b.varning)api('/api/bibliotek/val',{land:'',yrke:''})};
+}).catch(()=>null);
 async function foreLadda(){                       // jämförelselagret: bara när ett byte gjorts i projektet
   const har=!!(INFO&&INFO.har_fore);$('#forerad').style.display=har?'flex':'none';$('#ufragor').style.display=har?'':'none';
   if(!har){FORE=null;$('#fore').checked=false;return}

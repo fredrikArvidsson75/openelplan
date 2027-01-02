@@ -1,0 +1,45 @@
+{
+ "_om": "Leverantörer som sidan /bibliotek föreslår, per land och yrkesområde. Bara namn och adress, inga produktuppgifter. Nytt land eller yrke: lägg rader här. Ett land utan rader får en tom lista.",
+ "lander": {
+  "SE": "Sverige",
+  "NO": "Norge",
+  "DK": "Danmark",
+  "FI": "Finland",
+  "DE": "Tyskland",
+  "GB": "Storbritannien",
+  "FR": "Frankrike",
+  "US": "USA",
+  "XX": "ett annat land"
+ },
+ "yrken": {
+  "el": "El",
+  "vvs": "VVS",
+  "annat": "Annat"
+ },
+ "leverantorer": [
+  {
+   "id": "fagerhult",
+   "land": "SE",
+   "yrke": "el",
+   "namn": "Fagerhult",
+   "sida": "https://www.fagerhult.com",
+   "hamta": "Ljusfiler (LDT, IES) på respektive armaturs sida"
+  },
+  {
+   "id": "plejd",
+   "land": "SE",
+   "yrke": "el",
+   "namn": "Plejd",
+   "sida": "https://www.plejd.com",
+   "hamta": "Produktblad, manualer och ljusfiler för DIALux"
+  },
+  {
+   "id": "hager",
+   "land": "SE",
+   "yrke": "el",
+   "namn": "Hager",
+   "sida": "https://hager.com/se/support/ladda-ner",
+   "hamta": "Broschyrer, datablad och gruppförteckningar"
+  }
+ ]
+}

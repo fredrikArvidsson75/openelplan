@@ -35,7 +35,7 @@ flowchart TB
   SRV --> D3["3D<br/>ifc_arbetsmodell, ifc_vy"]
   KAB["Kabelberäkning<br/>kabelmotor"] --> SRV
   EGNA[/"kabeltabeller_egna.py<br/>dina tabellvärden"/] --> KAB
-  KATALOG[/"Kataloger och ljusfiler<br/>du fyller på"/] --> EL
+  KATALOG[/"Mina kataloger: ljusfiler och<br/>produktlistor du läser in"/] --> EL
   KATALOG --> LJUS
   REGLER[/"Regler och checklistor"/] --> KONT
 

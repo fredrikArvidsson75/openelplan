@@ -58,6 +58,9 @@ def index():
                      **{n: x.get(n, "") for n in ("namn", "artikelnr", "e_nr", "lank", "kontrollerad")})
     for x in _las("produktexempel.json").get("produkter", []):
         post("produktexempel.json", x.get("symbol", []), **{n: x.get(n, "") for n in ("tillverkare", "namn", "artikelnr", "e_nr", "lank", "kontrollerad")})
+    import bibliotek                    # användarens egna produktlistor (/bibliotek)
+    for x in bibliotek.produkter():
+        post(x.pop("kalla"), **x)
     for x in _las("elko_katalog.json").get("produkter", []):
         post("elko_katalog.json", tillverkare="ELKO", namn=f"{x.get('benamning') or x.get('namn') or ''} {x.get('farg') or ''}".strip(),
              e_nr=x.get("enummer", ""), sida=str(x.get("sida", "")))
